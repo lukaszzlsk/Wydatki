@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v1 • Autoryzacja</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v1.2 • Autoryzacja</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v1</div>
+            <div class="text-xs font-medium text-slate-400">System v1.2</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -194,16 +194,30 @@
       </div>
     </div>
 
-    <div class="p-4 border-t border-slate-200 space-y-3 bg-white">
+    <div class="p-4 border-t border-slate-200 space-y-2.5 bg-white">
       <button
         type="button"
         onclick="exportMonthCSV()"
-        class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 transition cursor-pointer"
+        class="w-full py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 transition cursor-pointer"
       >
-        Eksport CSV / Excel
+        Eksport CSV / Excel (bieżący cykl)
       </button>
 
-      <div class="flex items-center justify-between px-1 text-xs font-semibold">
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="exportFullBackupJSON()"
+          class="py-2 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition cursor-pointer"
+        >
+          Kopia JSON
+        </button>
+        <label class="py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold text-center transition cursor-pointer">
+          <span>Wczytaj JSON</span>
+          <input type="file" accept=".json,application/json" onchange="importFullBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between px-1 pt-1 text-xs font-semibold">
         <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
         <button type="button" onclick="wipeAllSystemData()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyzeruj wszystko</button>
       </div>
@@ -309,6 +323,17 @@
         </div>
       </div>
 
+      <!-- WIZUALNY ROZKŁAD WYDATKÓW -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">Struktura wydatków w cyklu</h3>
+          <span class="text-xs text-slate-400">Kliknij kategorię, aby otworzyć tabelę</span>
+        </div>
+        <div id="dashBreakdownBars" class="space-y-2.5">
+          <div class="text-xs text-slate-400">Brak wydatków w wybranym cyklu.</div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Szybkie akcje</h3>
@@ -382,13 +407,13 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Zdjęcie paragonu</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj zdjęcie paragonu</h3>
-            <p class="text-xs text-slate-500">System odczyta paragon i wypisze w punktach: co kupiono, miejsce, datę, kategorię i kwotę.</p>
+            <p class="text-xs text-slate-500">System odczyta paragon, skompresuje zdjęcie (oszczędność miejsca) i wypisze dane w punktach.</p>
           </div>
 
           <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-5 text-center cursor-pointer bg-slate-50/70">
             <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="handleReceiptUpload(event)" class="hidden" />
             <div class="text-sm font-bold text-slate-800">Kliknij, aby dodać lub zrobić zdjęcie paragonu</div>
-            <div class="text-xs text-slate-400 mt-1">JPG / PNG • Odczyt tekstu i kwoty</div>
+            <div class="text-xs text-slate-400 mt-1">JPG / PNG • Automatyczna kompresja + OCR</div>
           </label>
 
           <div id="receiptOcrProgress" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl p-3"></div>
@@ -400,7 +425,7 @@
 
           <div id="receiptPreviewWrapper" class="hidden space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
-              <span>Podgląd zdjęcia:</span>
+              <span>Podgląd zdjęcia (skompresowanego):</span>
               <button type="button" onclick="clearReceiptImage()" class="text-rose-600 hover:underline cursor-pointer">Usuń zdjęcie</button>
             </div>
             <img id="receiptPreviewImg" src="" alt="Paragon" class="max-h-52 rounded-xl border border-slate-200 mx-auto object-contain" />
@@ -473,9 +498,9 @@
     <section id="tab-statement" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu (bezpieczne dopisywanie)</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">1) Wgraj plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong> (treść pojawi się do przejrzenia). 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — dopiero wtedy wskoczy do budżetu i pokaże się komunikat <strong>Plik wczytany</strong>.</p>
+          <p class="text-xs text-slate-500">1) Wgraj plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong>. 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — nowe operacje dopiszą się do istniejących cykli, a duplikaty i przelewy własne zostaną pominięte.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -567,9 +592,21 @@
         <input type="text" id="mNoteInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
       </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
-        <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-base font-bold text-right" />
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+          <input type="date" id="mDateInput" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
+          <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold text-right" />
+        </div>
+      </div>
+
+      <!-- PODGLĄD PARAGONU W MODALU -->
+      <div id="mReceiptPreviewBox" class="hidden space-y-1.5 pt-1">
+        <div class="text-[11px] font-bold text-slate-500">Zapisane zdjęcie paragonu:</div>
+        <img id="mReceiptPreviewImg" src="" alt="Paragon" class="max-h-44 w-full object-contain rounded-xl border border-slate-200 bg-slate-50" />
       </div>
 
       <div class="flex items-center justify-between pt-2 border-t border-slate-100">
@@ -606,35 +643,44 @@
       'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
       'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
     ];
-    const AVAILABLE_YEARS = [2025, 2026, 2027];
+    const AVAILABLE_YEARS = [2025, 2026, 2027, 2028];
 
     const BASE_CATEGORIES = [
-      { id: 'jedzenie', name: 'Jedzenie', isCustom: false },
-      { id: 'paliwo', name: 'Paliwo', isCustom: false },
-      { id: 'auto', name: 'Auto', isCustom: false },
-      { id: 'zdrowie', name: 'Zdrowie', isCustom: false },
-      { id: 'alkohol', name: 'Alkohol', isCustom: false },
-      { id: 'akcesoria', name: 'Akcesoria', isCustom: false },
-      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false },
-      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false }
+      { id: 'jedzenie', name: 'Jedzenie', isCustom: false, color: 'bg-emerald-500' },
+      { id: 'paliwo', name: 'Paliwo', isCustom: false, color: 'bg-amber-500' },
+      { id: 'auto', name: 'Auto', isCustom: false, color: 'bg-slate-600' },
+      { id: 'zdrowie', name: 'Zdrowie', isCustom: false, color: 'bg-rose-500' },
+      { id: 'alkohol', name: 'Alkohol', isCustom: false, color: 'bg-purple-500' },
+      { id: 'akcesoria', name: 'Akcesoria', isCustom: false, color: 'bg-cyan-500' },
+      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false, color: 'bg-indigo-500' },
+      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false, color: 'bg-blue-500' }
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
     const STORAGE_KEY = 'wydatki_ing_cycle_v5';
     const MAX_REASONABLE_PLN = 50000;
 
+    const NOW = new Date();
+    const DEFAULT_YEAR = AVAILABLE_YEARS.includes(NOW.getFullYear()) ? NOW.getFullYear() : 2026;
+    const DEFAULT_MONTH = NOW.getMonth() + 1;
+
     let appState = {
       pinCode: '1234',
       activeTab: 'dashboard',
       activeStripId: 'jedzenie',
-      selectedYear: 2026,
-      selectedMonth: 10,
+      selectedYear: DEFAULT_YEAR,
+      selectedMonth: DEFAULT_MONTH,
       months: {}
     };
 
     let entryMethod = 'cash';
     let receiptImageData = null;
     let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false };
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
     function getMonthKey(y, m) {
       return `${y}-${String(m).padStart(2, '0')}`;
@@ -656,6 +702,7 @@
         cycleInflows: 0,
         paydayStartDate: null,
         nextPaydayDate: null,
+        importedHashes: [],
         customColumns: [],
         entries: {
           jedzenie: [],
@@ -679,6 +726,7 @@
       obj.income = sanitizeNumber(obj.income);
       obj.cycleInflows = sanitizeNumber(obj.cycleInflows);
       if (!Array.isArray(obj.customColumns)) obj.customColumns = [];
+      if (!Array.isArray(obj.importedHashes)) obj.importedHashes = [];
       if (!obj.entries || typeof obj.entries !== 'object') obj.entries = createEmptyMonth().entries;
       return obj;
     }
@@ -688,7 +736,7 @@
     }
 
     function getAllColumns(rec) {
-      const custom = (rec.customColumns || []).map(c => ({ id: c.id, name: c.name, isCustom: true }));
+      const custom = (rec.customColumns || []).map(c => ({ id: c.id, name: c.name, isCustom: true, color: 'bg-amber-500' }));
       return [...BASE_CATEGORIES, ...custom];
     }
 
@@ -717,7 +765,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function showFileLoadedAndRefresh(subText) {
@@ -729,7 +777,7 @@
       clearTimeout(window._loadedTimer);
       window._loadedTimer = setTimeout(() => {
         banner.classList.add('hidden');
-      }, 1700);
+      }, 1900);
     }
 
     function saveState() {
@@ -740,7 +788,9 @@
           selectedMonth: appState.selectedMonth,
           months: appState.months
         }));
-      } catch (e) {}
+      } catch (e) {
+        showToast('Uwaga: pamięć przeglądarki pełna! Zrób kopię JSON.');
+      }
     }
 
     function loadState() {
@@ -757,7 +807,58 @@
       } catch (e) {}
     }
 
+    function exportFullBackupJSON() {
+      closeSidebar();
+      const payload = {
+        app: 'WydatkiSystem',
+        version: '1.2',
+        exportedAt: new Date().toISOString(),
+        data: {
+          pinCode: appState.pinCode,
+          selectedYear: appState.selectedYear,
+          selectedMonth: appState.selectedMonth,
+          months: appState.months
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Kopia_Wydatki_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Pobrano pełną kopię zapasową JSON');
+    }
+
+    function importFullBackupJSON(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const stateObj = parsed.data || parsed;
+          if (!stateObj || typeof stateObj.months !== 'object') {
+            throw new Error('Nieprawidłowy format pliku');
+          }
+          if (stateObj.pinCode) appState.pinCode = String(stateObj.pinCode);
+          if (AVAILABLE_YEARS.includes(stateObj.selectedYear)) appState.selectedYear = stateObj.selectedYear;
+          if (stateObj.selectedMonth >= 1 && stateObj.selectedMonth <= 12) appState.selectedMonth = stateObj.selectedMonth;
+          appState.months = stateObj.months;
+          saveState();
+          closeSidebar();
+          renderAll();
+          showToast('Przywrócono dane z kopii JSON');
+        } catch (err) {
+          showToast('Błąd wczytywania kopii JSON');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
     function wipeAllSystemData() {
+      if (!confirm('Na pewno wyzerować WSZYSTKIE zapisane miesiące i paragony?')) return;
       closeSidebar();
       appState.months = {};
       localStorage.removeItem(STORAGE_KEY);
@@ -970,15 +1071,15 @@
         col = 'paliwo'; sub = 'Paliwo';
       } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
         col = 'alkohol'; sub = 'Alkohol';
-      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto/.test(t)) {
+      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates/.test(t)) {
         col = 'jedzenie'; sub = 'Jedzenie';
-      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4/.test(t)) {
+      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
         col = 'auto'; sub = 'Paliwo';
-      } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia/.test(t)) {
+      } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
         col = 'zdrowie'; sub = 'Inne';
-      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1/.test(t)) {
+      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney/.test(t)) {
         col = 'rozrywka'; sub = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
-      } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka/.test(t)) {
+      } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
         col = 'akcesoria'; sub = 'Inne';
       }
 
@@ -986,10 +1087,8 @@
     }
 
     function initEntryForm() {
-      const y = appState.selectedYear;
-      const m = String(appState.selectedMonth).padStart(2, '0');
       const dInp = document.getElementById('entryDate');
-      if (!dInp.value) dInp.value = `${y}-${m}-12`;
+      if (!dInp.value) dInp.value = getTodayISO();
       setEntryMethod(entryMethod);
       populateEntryColumns();
     }
@@ -1042,26 +1141,49 @@
       }
     }
 
+    function compressReceiptImage(dataUrl, maxWidth = 850, quality = 0.62) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     async function handleReceiptUpload(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (e) => {
-        receiptImageData = e.target.result;
+        const rawDataUrl = e.target.result;
+        const prog = document.getElementById('receiptOcrProgress');
+        prog.classList.remove('hidden');
+        prog.textContent = 'Kompresuję zdjęcie i odczytuję tekst paragonu...';
+
+        receiptImageData = await compressReceiptImage(rawDataUrl);
         document.getElementById('receiptPreviewImg').src = receiptImageData;
         document.getElementById('receiptPreviewWrapper').classList.remove('hidden');
 
-        const prog = document.getElementById('receiptOcrProgress');
-        prog.classList.remove('hidden');
-        prog.textContent = 'Odczytuję treść paragonu...';
-
         let place = document.getElementById('entryWhatPlace').value.trim() || 'Zakupy z paragonu';
         let amountVal = parseAmount(document.getElementById('entryAmount').value);
-        const dateVal = document.getElementById('entryDate').value || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
+        const dateVal = document.getElementById('entryDate').value || getTodayISO();
 
         try {
           if (window.Tesseract) {
-            const { data: { text } } = await Tesseract.recognize(receiptImageData, 'pol+eng');
+            const { data: { text } } = await Tesseract.recognize(rawDataUrl, 'pol+eng');
             const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
             const foundPlace = lines.find(l => !/paragon|fiskalny|nip|pln|suma/i.test(l));
             if (foundPlace) place = foundPlace.slice(0, 40);
@@ -1105,7 +1227,7 @@
     function saveSmartEntry() {
       const note = document.getElementById('entryWhatPlace').value.trim() || 'Wydatek';
       const amount = parseAmount(document.getElementById('entryAmount').value);
-      const dateStr = document.getElementById('entryDate').value;
+      const dateStr = document.getElementById('entryDate').value || getTodayISO();
 
       if (!amount || amount <= 0) {
         showToast('Wpisz kwotę większą niż 0 zł');
@@ -1193,7 +1315,7 @@
           const extractedText = await extractTextFromPdfFile(file);
           if (extractedText && extractedText.trim().length > 0) {
             document.getElementById('statementRawText').value = extractedText;
-            pdfStatus.textContent = `Podgląd PDF gotowy (${file.name}). Kliknij „Zatwierdź i wczytaj do systemu”, aby wczytać dane.`;
+            pdfStatus.textContent = `Podgląd PDF gotowy (${file.name}). Kliknij „Zatwierdź i wczytaj do systemu”, aby dopisać dane.`;
             badge.textContent = `Oczekuje na zatwierdzenie: ${file.name}`;
             badge.classList.remove('hidden');
             showToast('PDF przygotowany — kliknij Zatwierdź i wczytaj do systemu');
@@ -1230,6 +1352,11 @@
       return Math.round(val * 100) / 100;
     }
 
+    function makeTxHash(isoDate, signedVal, desc) {
+      const normDesc = desc.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
+      return `${isoDate}|${signedVal.toFixed(2)}|${normDesc}`;
+    }
+
     function parseAndImportStatement() {
       const raw = document.getElementById('statementRawText').value || '';
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
@@ -1237,8 +1364,6 @@
         showToast('Najpierw wczytaj plik lub wklej treść wyciągu');
         return;
       }
-
-      appState.months = {};
 
       const blocks = [];
       let curBlock = null;
@@ -1287,27 +1412,49 @@
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        mRec.income = sanitizeNumber((mRec.income || 0) + gp.amount);
+        const gpHash = makeTxHash(gp.date, gp.amount, 'grupa_paszkowski');
+        if (!mRec.importedHashes.includes(gpHash)) {
+          mRec.income = sanitizeNumber((mRec.income || 0) + gp.amount);
+          mRec.importedHashes.push(gpHash);
+        }
         if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) {
           mRec.paydayStartDate = gp.date;
         }
         const nextGp = groupPayouts[pIdx + 1];
-        mRec.nextPaydayDate = nextGp ? nextGp.date : null;
+        if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
 
       let importedExpenses = 0;
+      let skippedDuplicates = 0;
 
       blocks.forEach((blk, idx) => {
         if (/blokada|zwolnienie blokady/i.test(blk.text)) return;
+        // Ignoruj przelewy własne między kontem osobistym a oszczędnościowym
+        if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(blk.text)) return;
+
         const signedVal = extractCurrencyAmount(blk.text);
         if (signedVal === null || signedVal === 0) return;
 
-        const isoDate = blk.date || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
+        const isoDate = blk.date || getTodayISO();
         const target = findTargetCycleForDate(isoDate);
         const rec = ensureMonth(target.year, target.month);
 
         const isGroupPayout = groupPayouts.some(gp => gp.blockIdx === idx);
         if (isGroupPayout) return;
+
+        const cleanDesc = blk.text
+          .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
+          .replace(/([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/gi, '')
+          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?|KONTO Mobi\s*18-26)\b/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim() || 'Operacja z wyciągu';
+
+        const txHash = makeTxHash(isoDate, signedVal, cleanDesc);
+        if (rec.importedHashes.includes(txHash)) {
+          skippedDuplicates++;
+          return;
+        }
+        rec.importedHashes.push(txHash);
 
         if (signedVal > 0) {
           rec.cycleInflows = sanitizeNumber((rec.cycleInflows || 0) + signedVal);
@@ -1319,12 +1466,6 @@
 
         const cls = classifyPurchase(blk.text, (rec.customColumns || []).length > 0);
         const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
-        const cleanDesc = blk.text
-          .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
-          .replace(/([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/gi, '')
-          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?|KONTO Mobi\s*18-26)\b/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim() || 'Operacja z wyciągu';
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
@@ -1347,9 +1488,10 @@
 
       document.getElementById('pendingFileBadge').classList.add('hidden');
       saveState();
+      const dupText = skippedDuplicates > 0 ? ` (pominięto ${skippedDuplicates} duplikatów)` : '';
       document.getElementById('statementResultInfo').textContent =
-        `Plik wczytany • uporządkowano ${importedExpenses} wydatków w cyklach do przodu.`;
-      showFileLoadedAndRefresh(`Zaakceptowano ${importedExpenses} wydatków • widok odświeżony`);
+        `Plik wczytany • dopisano ${importedExpenses} nowych wydatków${dupText}.`;
+      showFileLoadedAndRefresh(`Dopisano ${importedExpenses} wydatków${dupText}`);
     }
 
     function getColSum(rec, colId) {
@@ -1397,7 +1539,34 @@
       document.getElementById('dashIncomeVal').textContent = formatPLN(rec.income);
       const bal = sanitizeNumber((rec.income || 0) + (rec.cycleInflows || 0) - totalAll);
       document.getElementById('dashBalanceVal').textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
+      document.getElementById('dashBalanceVal').className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
+
+      // Renderowanie pasków struktury wydatków na Pulpicie
+      const breakdownWrap = document.getElementById('dashBreakdownBars');
+      const activeCols = cols
+        .map(c => ({ ...c, sum: getColSum(rec, c.id) }))
+        .filter(c => c.sum > 0)
+        .sort((a, b) => b.sum - a.sum);
+
+      if (!activeCols.length || totalAll <= 0) {
+        breakdownWrap.innerHTML = `<div class="text-xs text-slate-400">Brak wydatków w wybranym cyklu.</div>`;
+      } else {
+        breakdownWrap.innerHTML = activeCols.map(c => {
+          const pct = Math.min(100, Math.round((c.sum / totalAll) * 100));
+          return `
+            <div onclick="appState.activeStripId='${c.id}'; switchTab('categories');" class="cursor-pointer group">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-700 group-hover:text-blue-600 transition">${c.isCustom ? '★ ' + c.name : c.name}</span>
+                <span class="font-extrabold text-slate-900">${formatPLN(c.sum)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${c.color || 'bg-blue-500'}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
 
       if (!cols.some(c => c.id === appState.activeStripId)) {
         appState.activeStripId = cols[0]?.id || 'jedzenie';
@@ -1472,6 +1641,7 @@
             <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
             <td class="sheet-td px-3 text-xs font-bold text-slate-800">
               ${it.note || '-'}
+              ${it.receiptImg ? '<span title="Zapisany paragon" class="ml-1 inline-block px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px]">📷 Paragon</span>' : ''}
               ${it.subCategory ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${it.subCategory}</span>` : ''}
             </td>
             <td class="sheet-td px-3 text-xs text-slate-500">${it.date || '-'}</td>
@@ -1524,8 +1694,10 @@
       setModalMethod('cash');
       document.getElementById('cellModalTitle').textContent = `Nowy wpis — ${col.name}`;
       document.getElementById('mNoteInput').value = '';
+      document.getElementById('mDateInput').value = getTodayISO();
       document.getElementById('mAmountInput').value = '';
       document.getElementById('mSubcatWrap').classList.toggle('hidden', !col.isCustom);
+      document.getElementById('mReceiptPreviewBox').classList.add('hidden');
       document.getElementById('mDeleteBtn').classList.add('hidden');
       document.getElementById('cellModal').classList.remove('hidden');
     }
@@ -1538,9 +1710,19 @@
       setModalMethod(modalCtx.method);
       document.getElementById('cellModalTitle').textContent = `Edytuj wpis #${idx + 1}`;
       document.getElementById('mNoteInput').value = it.note || '';
+      document.getElementById('mDateInput').value = it.date || '';
       document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
       document.getElementById('mSubcatWrap').classList.toggle('hidden', !isCustom);
       if (isCustom && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
+
+      const rBox = document.getElementById('mReceiptPreviewBox');
+      if (it.receiptImg) {
+        document.getElementById('mReceiptPreviewImg').src = it.receiptImg;
+        rBox.classList.remove('hidden');
+      } else {
+        rBox.classList.add('hidden');
+      }
+
       document.getElementById('mDeleteBtn').classList.remove('hidden');
       document.getElementById('cellModal').classList.remove('hidden');
     }
@@ -1553,17 +1735,19 @@
       const amount = parseAmount(document.getElementById('mAmountInput').value);
       if (!amount || amount <= 0) { showToast('Podaj kwotę większą niż 0'); return; }
       const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek';
+      const date = document.getElementById('mDateInput').value || getTodayISO();
       const subCategory = modalCtx.isCustom ? document.getElementById('mSubcatSelect').value : null;
       const rec = getCurrentMonth();
       if (!rec.entries[modalCtx.colId]) rec.entries[modalCtx.colId] = [];
 
       if (modalCtx.isNew) {
-        rec.entries[modalCtx.colId].push({ amount, note, method: modalCtx.method, subCategory });
+        rec.entries[modalCtx.colId].push({ amount, note, date, method: modalCtx.method, subCategory });
       } else {
         const target = rec.entries[modalCtx.colId][modalCtx.idx];
         if (target) {
           target.amount = amount;
           target.note = note;
+          target.date = date;
           target.method = modalCtx.method;
           if (modalCtx.isCustom) target.subCategory = subCategory;
         }
