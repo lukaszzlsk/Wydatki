@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v1.2 • Autoryzacja</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v1.3 • Autoryzacja</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v1.2</div>
+            <div class="text-xs font-medium text-slate-400">System v1.3</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -498,9 +498,9 @@
     <section id="tab-statement" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu (bezpieczne dopisywanie)</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu ING (precyzyjny parser)</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">1) Wgraj plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong>. 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — nowe operacje dopiszą się do istniejących cykli, a duplikaty i przelewy własne zostaną pominięte.</p>
+          <p class="text-xs text-slate-500">1) Wgraj plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong>. 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — system oddzieli kwoty operacji od sald konta, rozpozna wypłaty z Grupy Paszkowski oraz pominie blokady i duplikaty.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -811,7 +811,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '1.2',
+        version: '1.3',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1071,13 +1071,13 @@
         col = 'paliwo'; sub = 'Paliwo';
       } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
         col = 'alkohol'; sub = 'Alkohol';
-      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates/.test(t)) {
+      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) {
         col = 'jedzenie'; sub = 'Jedzenie';
       } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
         col = 'auto'; sub = 'Paliwo';
       } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
         col = 'zdrowie'; sub = 'Inne';
-      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney/.test(t)) {
+      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney|pirat automaty/.test(t)) {
         col = 'rozrywka'; sub = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
       } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
         col = 'akcesoria'; sub = 'Inne';
@@ -1280,7 +1280,7 @@
 
         content.items.forEach(item => {
           if (!item.str || !item.str.trim()) return;
-          const yKey = Math.round(item.transform[5] / 4) * 4;
+          const yKey = Math.round(item.transform[5] / 3) * 3;
           if (!rowsMap.has(yKey)) rowsMap.set(yKey, []);
           rowsMap.get(yKey).push({ x: item.transform[4], str: item.str.trim() });
         });
@@ -1343,16 +1343,40 @@
       ev.target.value = '';
     }
 
-    function extractCurrencyAmount(text) {
-      const normalized = String(text || '').replace(/(\d)\s+(?=\d{3}(?:[.,]\d{2})\b)/g, '$1');
-      const match = normalized.match(/([+-]\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i) || normalized.match(/(?:^|[\s:])(\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i);
-      if (!match) return null;
-      const val = parseFloat(match[1].replace(',', '.'));
-      if (!isFinite(val) || Math.abs(val) > MAX_REASONABLE_PLN) return null;
-      return Math.round(val * 100) / 100;
+    // POPRAWIONY EKSTRAKTOR KWOTY TRANSAKCJI (IGNORA SALDA PO TRANSAKCJI)
+    function extractIngTransactionAmount(rawBlockText) {
+      // Usuwamy sekcję "Konto i saldo po transakcji" (wszystko po KONTO Mobi / Otwarte Konto Oszczędnościowe)
+      let cleaned = String(rawBlockText || '')
+        .replace(/KONTO\s*Mobi\s*18-26[\s\S]*$/i, '')
+        .replace(/Otwarte\s*Konto\s*Oszczędnościowe[\s\S]*$/i, '')
+        .replace(/\bMobi\s*18-26\s*\d[\d\s.,]*PLN/gi, '');
+
+      // Sklejamy spacje w tysiącach np. "5 000,00" -> "5000,00" lub "-1 000,00" -> "-1000,00"
+      cleaned = cleaned.replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
+
+      // 1. Szukamy kwoty z wyraźnym minusem (wydatki) np. "-35,79 PLN" lub "PLN -35,79"
+      const negMatch =
+        cleaned.match(/(-\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i) ||
+        cleaned.match(/\b(?:PLN|zł)\s*(-\d{1,5}[.,]\d{2})\b/i);
+      if (negMatch) {
+        const val = parseFloat(negMatch[1].replace(',', '.'));
+        if (isFinite(val) && Math.abs(val) <= MAX_REASONABLE_PLN) return Math.round(val * 100) / 100;
+      }
+
+      // 2. Szukamy kwoty dodatniej (uznania) np. "5000,00 PLN" lub "100,00 PLN"
+      const posMatch =
+        cleaned.match(/(?:^|[\s:|])(\+?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i) ||
+        cleaned.match(/\b(?:PLN|zł)\s*(\+?\d{1,5}[.,]\d{2})\b/i);
+      if (posMatch) {
+        const val = parseFloat(posMatch[1].replace(',', '.'));
+        if (isFinite(val) && Math.abs(val) <= MAX_REASONABLE_PLN) return Math.round(val * 100) / 100;
+      }
+
+      return null;
     }
 
-    function makeTxHash(isoDate, signedVal, desc) {
+    function makeTxHash(isoDate, signedVal, desc, txId) {
+      if (txId) return `tx_${txId}`;
       const normDesc = desc.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
       return `${isoDate}|${signedVal.toFixed(2)}|${normDesc}`;
     }
@@ -1365,56 +1389,65 @@
         return;
       }
 
-      const blocks = [];
-      let curBlock = null;
-      let lastDate = null;
+      // Filtrujemy nagłówki i stopki stron z PDF-a ING
+      const cleanLines = lines.filter(line =>
+        !/^(Data transakcji|\/data księgow\.|Dane kontrahenta|Dane|kontrahenta|Tytuł|Szczegóły \/ nr transakcji|Kwota|Konto i saldo|po transakcji|Dokument ma charakter informacyjny|ING Bank Śląski S\.A\. z siedzibą|Strona:\s*\d+\s*z\s*\d+|Lista transakcji|Dane użytkownika|ZIELIŃSKI ŁUKASZ|GŁÓWNA 53A|96-315 ŁUBNO|Wybrane rachunki|Dokument nr:|Wygenerowany dnia:|Zastosowane kryteria|Zakres dat:|Typy transakcji:|Wszystkie|Podsumowanie|Liczba transakcji:|Suma uznań|Suma obciążeń|\d{2}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4})$/i.test(line)
+      );
 
-      lines.forEach(line => {
-        if (/^(Data transakcji|Dane kontrahenta|Lista transakcji|Dokument ma charakter|ING Bank Śląski|Strona:|Suma obciążeń|Suma uznań|Liczba transakcji|Zakres dat|Wybrane rachunki|KONTO Mobi|Otwarte Konto Oszczędnościowe|Dokument nr:|Wygenerowany dnia:|Zastosowane kryteria|Typy transakcji|Wszystkie|Tytuł|Szczegóły|Kwota|Konto i saldo)/i.test(line)) {
-          return;
-        }
-        const dateMatch = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
-        if (dateMatch) {
-          lastDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
-        }
-        const amt = extractCurrencyAmount(line);
-        const hasAmount = amt !== null;
-        if (!curBlock) {
-          curBlock = { date: lastDate, text: line, hasAmount };
-        } else if (curBlock.hasAmount && (dateMatch || hasAmount)) {
-          blocks.push(curBlock);
-          curBlock = { date: lastDate, text: line, hasAmount };
-        } else {
-          if (!curBlock.date && lastDate) curBlock.date = lastDate;
-          curBlock.text += ' ' + line;
-          if (hasAmount) curBlock.hasAmount = true;
-        }
-      });
-      if (curBlock) blocks.push(curBlock);
+      // Dzielimy wyciąg na pojedyncze transakcje po zakończeniu bloku (KONTO Mobi 18-26 + saldo)
+      const rawJoined = cleanLines.join('\n');
+      const rawChunks = rawJoined.split(/(?=(?:^|\n)\d{2}\.\d{2}\.\d{4}\s+\d{2}\.\d{2}\.\d{4}\b)/);
 
-      const groupPayouts = [];
-      blocks.forEach((blk, idx) => {
-        const isGroup = /grupa\s*paszkowski/i.test(blk.text);
-        const val = extractCurrencyAmount(blk.text);
-        if (!isGroup || val === null || val <= 0 || !blk.date) return;
-        const [yy, mm] = blk.date.split('-').map(Number);
-        groupPayouts.push({
-          blockIdx: idx,
-          date: blk.date,
-          year: yy,
-          month: mm,
-          amount: val
+      const transactions = [];
+
+      rawChunks.forEach(chunk => {
+        const text = chunk.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!text) return;
+
+        // Ignorujemy blokady i zwolnienia blokad (są rozliczane osobną transakcją TR.KART / TR.BLIK)
+        if (/blokada:|zwolnienie blokady:|blokada pod trans/i.test(text)) return;
+
+        // Ignorujemy przelewy własne
+        if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(text)) return;
+
+        // Wyciągamy datę transakcji (pierwsza data DD.MM.RRRR)
+        const dateMatch = text.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/);
+        if (!dateMatch) return;
+        const isoDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
+
+        // Wyciągamy unikalny numer transakcji ING (np. 202631697208460893)
+        const txIdMatch = text.match(/Nr tr\.:\s*(\d{12,22})/i);
+        const txId = txIdMatch ? txIdMatch[1] : null;
+
+        const signedVal = extractIngTransactionAmount(text);
+        if (signedVal === null || signedVal === 0) return;
+
+        const isGroupPayout = /grupa\s*paszkowski/i.test(text) && signedVal > 0;
+
+        transactions.push({
+          date: isoDate,
+          signedVal,
+          txId,
+          isGroupPayout,
+          text
         });
       });
 
-      groupPayouts.sort((a, b) => a.date.localeCompare(b.date));
+      // 1. Najpierw lokalizujemy wszystkie wypłaty z GRUPA PASZKOWSKI i układamy cykle chronologicznie
+      const groupPayouts = transactions
+        .filter(t => t.isGroupPayout)
+        .map(t => {
+          const [yy, mm] = t.date.split('-').map(Number);
+          return { ...t, year: yy, month: mm };
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
 
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpHash = makeTxHash(gp.date, gp.amount, 'grupa_paszkowski');
+        const gpHash = makeTxHash(gp.date, gp.signedVal, 'grupa_paszkowski', gp.txId);
         if (!mRec.importedHashes.includes(gpHash)) {
-          mRec.income = sanitizeNumber((mRec.income || 0) + gp.amount);
+          mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
           mRec.importedHashes.push(gpHash);
         }
         if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) {
@@ -1424,55 +1457,49 @@
         if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
 
+      // 2. Przypisujemy pozostałe transakcje do odpowiednich cykli
       let importedExpenses = 0;
       let skippedDuplicates = 0;
 
-      blocks.forEach((blk, idx) => {
-        if (/blokada|zwolnienie blokady/i.test(blk.text)) return;
-        // Ignoruj przelewy własne między kontem osobistym a oszczędnościowym
-        if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(blk.text)) return;
+      transactions.forEach(tx => {
+        if (tx.isGroupPayout) return;
 
-        const signedVal = extractCurrencyAmount(blk.text);
-        if (signedVal === null || signedVal === 0) return;
-
-        const isoDate = blk.date || getTodayISO();
-        const target = findTargetCycleForDate(isoDate);
+        const target = findTargetCycleForDate(tx.date);
         const rec = ensureMonth(target.year, target.month);
 
-        const isGroupPayout = groupPayouts.some(gp => gp.blockIdx === idx);
-        if (isGroupPayout) return;
-
-        const cleanDesc = blk.text
-          .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
+        const cleanDesc = tx.text
+          .replace(/KONTO\s*Mobi\s*18-26[\s\S]*$/i, '')
+          .replace(/(\d{2}\.\d{2}\.\d{4}\s*)+/g, '')
           .replace(/([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/gi, '')
-          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?|KONTO Mobi\s*18-26)\b/gi, '')
+          .replace(/\b(?:PLN|zł)\s*([+-]?\d{1,5}[.,]\d{2})\b/gi, '')
+          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|P\.BLIK|PRZELEW|Nr tr\.:\s*\d+|1915031\/19730|Nr transakcji\s*\d+)\b/gi, '')
           .replace(/\s+/g, ' ')
           .trim() || 'Operacja z wyciągu';
 
-        const txHash = makeTxHash(isoDate, signedVal, cleanDesc);
+        const txHash = makeTxHash(tx.date, tx.signedVal, cleanDesc, tx.txId);
         if (rec.importedHashes.includes(txHash)) {
           skippedDuplicates++;
           return;
         }
         rec.importedHashes.push(txHash);
 
-        if (signedVal > 0) {
-          rec.cycleInflows = sanitizeNumber((rec.cycleInflows || 0) + signedVal);
+        if (tx.signedVal > 0) {
+          rec.cycleInflows = sanitizeNumber((rec.cycleInflows || 0) + tx.signedVal);
           return;
         }
 
-        const amount = sanitizeNumber(Math.abs(signedVal));
+        const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
-        const cls = classifyPurchase(blk.text, (rec.customColumns || []).length > 0);
+        const cls = classifyPurchase(tx.text, (rec.customColumns || []).length > 0);
         const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
           amount,
-          note: cleanDesc.slice(0, 60),
+          note: cleanDesc.slice(0, 65),
           method: 'card',
-          date: isoDate,
+          date: tx.date,
           subCategory: colId.startsWith('custom_') ? cls.sub : null
         });
         importedExpenses++;
@@ -1542,7 +1569,6 @@
       document.getElementById('dashBalanceVal').className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
 
-      // Renderowanie pasków struktury wydatków na Pulpicie
       const breakdownWrap = document.getElementById('dashBreakdownBars');
       const activeCols = cols
         .map(c => ({ ...c, sum: getColSum(rec, c.id) }))
