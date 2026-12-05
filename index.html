@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v4.1</title>
+  <title>Wydatki — System Budżetu v4.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v4.1 • Czysty odczyt tabeli ING PDF</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v4.2 • Kolumnowy odczyt tabeli ING PDF</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v4.1</div>
+            <div class="text-xs font-medium text-slate-400">System v4.2</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -499,9 +499,9 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.1 (odcina podsumowanie nagłówka)</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.2 (rozdzielanie po kolumnach X i Nr tr.)</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
-            <p class="text-xs text-slate-500">Ignoruje tabelkę „Podsumowanie” ze strony 1, wycina 26-cyfrowe numery kont i jako wypłatę zaznacza wyłącznie prawdziwe wynagrodzenie.</p>
+            <p class="text-xs text-slate-500">Odczytuje osobno każdą pojedynczą transakcję z kolumny „Kwota”, oddziela wypłaty od Grupa Paszkowski i nie myli ich z saldem.</p>
           </div>
           <button
             type="button"
@@ -526,8 +526,8 @@
         <!-- DIAGNOSTYKA: SUROWY TEKST Z KARTKI A4 -->
         <div id="rawPdfTextWrap" class="hidden rounded-2xl border border-slate-300 bg-slate-900 text-slate-100 p-4 space-y-2">
           <div class="flex items-center justify-between text-xs font-bold text-amber-300">
-            <span>Surowe linijki odczytane bezpośrednio ze stron PDF:</span>
-            <span id="rawPdfLinesCount">0 linijek</span>
+            <span>Surowe operacje odczytane bezpośrednio ze stron PDF:</span>
+            <span id="rawPdfLinesCount">0 operacji</span>
           </div>
           <pre id="rawPdfTextContent" class="max-h-60 overflow-y-auto text-[11px] leading-relaxed font-mono whitespace-pre-wrap text-slate-200"></pre>
         </div>
@@ -701,7 +701,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v4_1_clean';
+    const STORAGE_KEY = 'wydatki_ing_v4_2_cols';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -857,7 +857,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '4.1',
+        version: '4.2',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1312,12 +1312,11 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v4.1:
-       1. Ignoruje wszystko powyżej linii nagłówka tabeli "Data transakcji" na stronie 1
-          (odcina "Suma uznań", "Liczba operacji 77", "Saldo początkowe").
-       2. Usuwa z opisów 26-cyfrowe numery rachunków bankowych, zostawiając nazwy firm/osób.
-       3. Jako WYPŁATĘ (Start cyklu) zaznacza domyślnie tylko wpływy >= 1400 zł
-          (a nie 20 zł czy 100 zł z przelewów od znajomych).
+       SILNIK ING PDF v4.2:
+       Rozpoznaje współrzędne X kolumn tabeli ING z nagłówka ("Data transakcji",
+       "Dane kontrahenta", "Tytuł", "Szczegóły", "Kwota", "Konto i saldo").
+       Dzieli każdą operację po unikalnym "Nr tr.:" w kolumnie Szczegóły i pobiera
+       kwotę WYŁĄCZNIE z kolumny "Kwota" (nigdy z kolumny "Konto i saldo").
        ========================================================================= */
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
@@ -1325,141 +1324,133 @@
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const pdfStatus = document.getElementById('statementPdfStatus');
 
-      const allLines = [];
+      const parsedTransactions = [];
+      rawDebugLinesBuffer = [];
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        pdfStatus.textContent = `Czytam tekst ze strony ${pageNum} z ${pdf.numPages}...`;
+        pdfStatus.textContent = `Analizuję tabelę ze strony ${pageNum} z ${pdf.numPages}...`;
         const page = await pdf.getPage(pageNum);
         const content = await page.getTextContent();
 
-        const items = content.items
+        const rawItems = content.items
           .filter(it => it.str && it.str.trim().length > 0)
           .map(it => ({
             x: it.transform[4],
             y: it.transform[5],
+            w: it.width || 0,
             str: it.str.trim()
           }));
 
-        items.sort((a, b) => {
-          if (Math.abs(b.y - a.y) > 4.5) return b.y - a.y;
-          return a.x - b.x;
-        });
+        // Wykrywamy pozycję Y i X nagłówków kolumn tabeli na danej stronie
+        const headerDateItem = rawItems.find(it => /Data transakcji/i.test(it.str));
+        const headerContraItem = rawItems.find(it => /Dane kontrahenta/i.test(it.str));
+        const headerDetailsItem = rawItems.find(it => /Szczegóły/i.test(it.str));
+        const headerAmountItem = rawItems.find(it => /^Kwota$/i.test(it.str));
+        const headerBalanceItem = rawItems.find(it => /Konto i saldo/i.test(it.str));
 
-        const pageLines = [];
-        for (const item of items) {
-          const lastLine = pageLines[pageLines.length - 1];
-          if (lastLine && Math.abs(lastLine.y - item.y) <= 4.5) {
-            lastLine.parts.push(item);
-          } else {
-            pageLines.push({ y: item.y, page: pageNum, parts: [item] });
+        const tableTopY = headerDateItem ? headerDateItem.y - 6 : 800;
+        const summaryFooterItem = rawItems.find(it => /Podsumowanie|Dokument ma charakter informacyjny/i.test(it.str));
+        const tableBottomY = summaryFooterItem ? summaryFooterItem.y + 4 : 30;
+
+        // Progi poziome X dla kolumn tabeli ING
+        const xDateMax = headerContraItem ? headerContraItem.x - 5 : 95;
+        const xDetailsMin = headerDetailsItem ? headerDetailsItem.x - 8 : 300;
+        const xAmountMin = headerAmountItem ? headerAmountItem.x - 32 : 395;
+        const xBalanceMin = headerBalanceItem ? headerBalanceItem.x - 12 : 475;
+
+        const tableItems = rawItems.filter(it => it.y < tableTopY && it.y > tableBottomY);
+
+        // Znajdujemy punkty zakotwiczenia każdej pojedynczej operacji:
+        // W ING każda zaksięgowana operacja ma swój wiersz "Nr tr.: 2026..." w kolumnie Szczegóły
+        const txAnchors = tableItems
+          .filter(it => it.x >= xDetailsMin - 15 && it.x < xAmountMin && /Nr\s*tr\.?:/i.test(it.str))
+          .sort((a, b) => b.y - a.y);
+
+        for (let i = 0; i < txAnchors.length; i++) {
+          const anchor = txAnchors[i];
+          const prevAnchorY = i > 0 ? txAnchors[i - 1].y : tableTopY;
+          const nextAnchorY = i + 1 < txAnchors.length ? txAnchors[i + 1].y : tableBottomY;
+
+          // Okno pionowe Y należące do tej konkretnej operacji
+          const yUpper = i === 0 ? tableTopY : (prevAnchorY + anchor.y) / 2;
+          const yLower = i + 1 === txAnchors.length ? tableBottomY : (anchor.y + nextAnchorY) / 2;
+
+          const rowItems = tableItems.filter(it => it.y <= yUpper && it.y > yLower);
+
+          // 1. Kolumna KWOTA (tylko między xAmountMin a xBalanceMin!)
+          const amountTokens = rowItems
+            .filter(it => it.x >= xAmountMin && it.x < xBalanceMin)
+            .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x));
+
+          const amountJoined = amountTokens.map(t => t.str).join(' ').replace(/\s+/g, ' ');
+          const normalizedAmt = amountJoined
+            .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2})/g, '$1')
+            .replace(/([+-])\s+(\d)/g, '$1$2');
+
+          const amtMatch = normalizedAmt.match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)?/i);
+          if (!amtMatch) continue;
+
+          const signedVal = parseFloat(amtMatch[1].replace(',', '.'));
+          if (!isFinite(signedVal) || signedVal === 0 || Math.abs(signedVal) > MAX_REASONABLE_PLN) continue;
+
+          // 2. Kolumna DATA TRANSAKCJI (szukamy daty w oknie wiersza lub najbliższej powyżej w tej samej grupie)
+          const dateCandidates = tableItems
+            .filter(it => it.x < xDateMax && it.y <= yUpper + 18 && it.y > yLower)
+            .sort((a, b) => b.y - a.y);
+
+          let dateStrFound = null;
+          for (const dc of dateCandidates) {
+            const m = dc.str.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/);
+            if (m) {
+              dateStrFound = `${m[3]}-${m[2]}-${m[1]}`;
+              break;
+            }
           }
+          if (!dateStrFound) continue;
+
+          // 3. Kolumny DANE KONTRAHENTA + TYTUŁ (między xDateMax a xDetailsMin)
+          const descTokens = rowItems
+            .filter(it => it.x >= xDateMax && it.x < xDetailsMin)
+            .sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
+
+          const rawDesc = descTokens.map(t => t.str).join(' ').replace(/\s+/g, ' ').trim();
+
+          let cleanPlace = rawDesc
+            .replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '')
+            .replace(/\b\d{20,28}\b/g, '')
+            .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
+            .replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '')
+            .replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '')
+            .replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '')
+            .replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '')
+            .replace(/Nr\s*transakcji:?\s*\d+/gi, '')
+            .replace(/Od\s+ŁUKASZ\s+JAKUB\s+ZIELIŃSKI/gi, '')
+            .replace(/\+48[xX*\d]+/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 75) || 'Operacja z wyciągu';
+
+          // Wykrywanie wypłaty od GRUPA PASZKOWSKI lub innego wynagrodzenia
+          const isPaszkowski = /paszkowski/i.test(rawDesc);
+          const isSalary = signedVal > 0 && (
+            isPaszkowski ||
+            /wynagrodz|pensj|wypłat/i.test(rawDesc) ||
+            signedVal >= 1800
+          );
+
+          rawDebugLinesBuffer.push(
+            `[Str.${pageNum}] ${dateStrFound} | ${signedVal > 0 ? '+' : ''}${signedVal.toFixed(2)} PLN | ${cleanPlace}`
+          );
+
+          parsedTransactions.push({
+            id: `tx_${pageNum}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            date: dateStrFound,
+            place: cleanPlace,
+            rawFull: rawDesc,
+            signedVal: Math.round(signedVal * 100) / 100,
+            isGroupPayout: isSalary
+          });
         }
-
-        // Na każdej stronie szukamy linii nagłówka tabeli ("Data transakcji"),
-        // żeby całkowicie odciąć górne podsumowanie z "Suma uznań" i "Liczbą operacji"
-        let headerSeenOnPage = false;
-
-        for (const line of pageLines) {
-          line.parts.sort((a, b) => a.x - b.x);
-          const joined = line.parts.map(p => p.str).join(' ').replace(/\s+/g, ' ').trim();
-          if (!joined) continue;
-
-          if (/Data transakcji/i.test(joined)) {
-            headerSeenOnPage = true;
-            continue;
-          }
-
-          if (!headerSeenOnPage) continue;
-          if (/^Dokument ma charakter informacyjny/i.test(joined)) continue;
-          if (/^Strona \d+ z \d+/i.test(joined)) continue;
-
-          allLines.push({ page: pageNum, text: joined });
-        }
-      }
-
-      rawDebugLinesBuffer = allLines.map(l => `[Str. ${l.page}] ${l.text}`);
-
-      // Dzielimy strumień linijek na bloki pojedynczych transakcji po dacie DD.MM.RRRR na początku linijki
-      const txBlocks = [];
-      let currentBlock = null;
-
-      for (const lineObj of allLines) {
-        const line = lineObj.text;
-        const startDateMatch = line.match(/^(\d{2}\.\d{2}\.\d{4})\b(.*)$/);
-        if (startDateMatch) {
-          if (currentBlock) txBlocks.push(currentBlock);
-          currentBlock = {
-            dateRaw: startDateMatch[1],
-            lines: [line]
-          };
-        } else if (currentBlock) {
-          currentBlock.lines.push(line);
-        }
-      }
-      if (currentBlock) txBlocks.push(currentBlock);
-
-      const parsedTransactions = [];
-
-      for (let idx = 0; idx < txBlocks.length; idx++) {
-        const block = txBlocks[idx];
-        const fullText = block.lines.join(' ').replace(/\s+/g, ' ').trim();
-
-        // Bezpiecznik: odrzucamy linie podsumowań i blokad
-        if (/suma uznań|suma obciążeń|liczba operacji|saldo początkowe|saldo końcowe/i.test(fullText)) continue;
-        if (/blokada|zwolnienie blokady/i.test(fullText)) continue;
-        if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(fullText)) continue;
-
-        const normalizedAmountsText = fullText
-          .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\s*(?:PLN|zł))/gi, '$1')
-          .replace(/([+-])\s+(\d)/g, '$1$2');
-
-        const plnMatches = [...normalizedAmountsText.matchAll(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/gi)];
-        if (!plnMatches.length) continue;
-
-        // Przedostatnia kwota z PLN to KWOTA OPERACJI, ostatnia to SALDO PO OPERACJI
-        const opMatch = plnMatches.length >= 2
-          ? plnMatches[plnMatches.length - 2]
-          : plnMatches[0];
-
-        const signedVal = parseFloat(opMatch[1].replace(',', '.'));
-        if (!isFinite(signedVal) || signedVal === 0 || Math.abs(signedVal) > MAX_REASONABLE_PLN) continue;
-
-        const dm = block.dateRaw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-        if (!dm) continue;
-        const isoDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
-
-        // Czyścimy opis ze zbędnych dat, kwot PLN, numerów kont (26 cyfr) i technicznych kodów ING
-        let cleanPlace = normalizedAmountsText
-          .replace(/^\d{2}\.\d{2}\.\d{4}\s*(?:\d{2}\.\d{2}\.\d{4})?/, '')
-          .replace(/[+-]?\d{1,6}[.,]\d{2}\s*(?:PLN|zł)\b/gi, '')
-          .replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '')
-          .replace(/\b\d{20,28}\b/g, '')
-          .replace(/Nr\s*rachunku:?\s*/gi, '')
-          .replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '')
-          .replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '')
-          .replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '')
-          .replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '')
-          .replace(/Nr\s*tr\.?:?\s*[\w/-]+/gi, '')
-          .replace(/Data\s*waluty:?\s*\d{2}\.\d{2}\.\d{4}/gi, '')
-          .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
-          .replace(/\b\d{2}\.\d{2}\.\d{4}\b/g, '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 75) || 'Operacja z wyciągu';
-
-        // Tylko realne wynagrodzenie (wpływ >= 1400 zł lub wyraźne wynagrodzenie/Grupa Paszkowski >= 800 zł)
-        const isLikelySalary = signedVal >= 1400 || (
-          signedVal >= 800 && /paszkowski|grupa|wynagrodz|pensj|wypłat/i.test(fullText)
-        );
-
-        parsedTransactions.push({
-          id: `tx_${idx}_${Math.random().toString(36).slice(2, 7)}`,
-          date: isoDate,
-          place: cleanPlace,
-          rawFull: fullText,
-          signedVal: Math.round(signedVal * 100) / 100,
-          isGroupPayout: isLikelySalary
-        });
       }
 
       return parsedTransactions;
@@ -1557,7 +1548,7 @@
         parsedStatementBuffer = await extractIngPdfTransactions(file);
 
         rawBtn.classList.remove('hidden');
-        document.getElementById('rawPdfLinesCount').textContent = `${rawDebugLinesBuffer.length} linijek`;
+        document.getElementById('rawPdfLinesCount').textContent = `${rawDebugLinesBuffer.length} operacji`;
         document.getElementById('rawPdfTextContent').textContent = rawDebugLinesBuffer.join('\n') || '(Brak warstwy tekstowej w PDF)';
 
         renderDetectedInflowsAndPreview();
@@ -1566,7 +1557,7 @@
         const expensesCount = parsedStatementBuffer.filter(t => t.signedVal < 0).length;
 
         if (parsedStatementBuffer.length === 0) {
-          pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono wierszy z kwotami PLN. Kliknij „Pokaż surowy odczyt z kartki” po prawej, aby sprawdzić układ tekstu.`;
+          pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji z Nr tr. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
         } else {
           pdfStatus.textContent = `Gotowe! Odczytano ${inflowsCount} wpływów (+) oraz ${expensesCount} wydatków (-). Sprawdź listę poniżej i kliknij „Zatwierdź i wczytaj od nowa”.`;
         }
@@ -1581,9 +1572,9 @@
       ev.target.value = '';
     }
 
-    function makeTxHash(isoDate, signedVal, place) {
-      const normPlace = place.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
-      return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}`;
+    function makeTxHash(isoDate, signedVal, place, idx) {
+      const normPlace = place.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 24);
+      return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}|${idx}`;
     }
 
     function parseAndImportStatement(resetBeforeImport = true) {
@@ -1611,7 +1602,7 @@
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpHash = makeTxHash(gp.date, gp.signedVal, 'wyplata_cykl');
+        const gpHash = makeTxHash(gp.date, gp.signedVal, 'wyplata_cykl', pIdx);
         if (!mRec.importedHashes.includes(gpHash)) {
           mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
           mRec.importedHashes.push(gpHash);
@@ -1625,19 +1616,15 @@
 
       // 2. Przypisujemy wszystkie wydatki i pozostałe wpływy do odpowiedniego cyklu po dacie
       let importedExpenses = 0;
-      let skippedDuplicates = 0;
 
-      transactions.forEach(tx => {
+      transactions.forEach((tx, idx) => {
         if (tx.isGroupPayout) return;
 
         const target = findTargetCycleForDate(tx.date);
         const rec = ensureMonth(target.year, target.month);
 
-        const txHash = makeTxHash(tx.date, tx.signedVal, tx.place);
-        if (rec.importedHashes.includes(txHash)) {
-          skippedDuplicates++;
-          return;
-        }
+        const txHash = makeTxHash(tx.date, tx.signedVal, tx.place, idx);
+        if (rec.importedHashes.includes(txHash)) return;
         rec.importedHashes.push(txHash);
 
         if (tx.signedVal > 0) {
@@ -1662,26 +1649,20 @@
         importedExpenses++;
       });
 
-      if (groupPayouts.length > 0) {
-        const latestGp = groupPayouts[groupPayouts.length - 1];
-        if (AVAILABLE_YEARS.includes(latestGp.year) && latestGp.month >= 1 && latestGp.month <= 12) {
-          appState.selectedYear = latestGp.year;
-          appState.selectedMonth = latestGp.month;
-        }
-      } else if (transactions.length > 0) {
-        const sortedTx = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
-        const [yy, mm] = sortedTx[0].date.split('-').map(Number);
-        if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) {
-          appState.selectedYear = yy;
-          appState.selectedMonth = mm;
-        }
+      // Ustawiamy widok na pierwszy zamknięty cykl jeśli istnieje, lub najnowszy
+      if (groupPayouts.length >= 2) {
+        const closedCycle = groupPayouts[groupPayouts.length - 2];
+        appState.selectedYear = closedCycle.year;
+        appState.selectedMonth = closedCycle.month;
+      } else if (groupPayouts.length === 1) {
+        appState.selectedYear = groupPayouts[0].year;
+        appState.selectedMonth = groupPayouts[0].month;
       }
 
       saveState();
-      const dupText = skippedDuplicates > 0 ? ` (pominięto ${skippedDuplicates} duplikatów)` : '';
       document.getElementById('statementResultInfo').textContent =
-        `Zapisano • cykle wypłat: ${groupPayouts.length} • wydatki: ${importedExpenses}${dupText}.`;
-      showFileLoadedAndRefresh(`Cykle: ${groupPayouts.length} • Wydatki: ${importedExpenses}${dupText}`);
+        `Zapisano • cykle wypłat: ${groupPayouts.length} • wydatki: ${importedExpenses}.`;
+      showFileLoadedAndRefresh(`Cykle: ${groupPayouts.length} • Wydatki: ${importedExpenses}`);
     }
 
     function getColSum(rec, colId) {
@@ -1700,7 +1681,7 @@
 
       if (rec.paydayStartDate) {
         document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
-          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamyka kolejna wypłata)`
+          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamknięty kolejną wypłatą)`
           : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnej wypłaty)`;
       } else {
         document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanej wypłaty (możesz wpisać ręcznie)`;
