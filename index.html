@@ -219,7 +219,7 @@
 
         <div>
           <h2 id="topBarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Mój pulpit</h2>
-          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Grudzień 2026 • System pusty (0,00 zł)</p>
+          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Cykl od wypłaty z Grupy • 0,00 zł</p>
         </div>
       </div>
 
@@ -241,7 +241,6 @@
       </div>
     </div>
 
-    <!-- Pasek szybkich zakładek pod nagłówkiem -->
     <div class="bg-slate-50 border-t border-slate-200">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
         <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
@@ -259,21 +258,36 @@
 
     <!-- 1. MÓJ PULPIT -->
     <section id="tab-dashboard" class="space-y-5">
+      <!-- Pasek cyklu od wpływu z Grupy do kolejnego wpływu z Grupy -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty</div>
+          <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wpływu z Grupy dla wybranego miesiąca</div>
+          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Wpływ z Grupy otwiera miesiąc, a kolejny wpływ z Grupy zamyka go tuż przed nim i przechodzi na kolejny miesiąc.</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="font-semibold text-slate-600">Wpływ z Grupy (start):</label>
+          <input type="date" id="cycleStartDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
+          <label class="font-semibold text-slate-600">Kolejny wpływ (zamknięcie):</label>
+          <input type="date" id="cycleEndDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Suma wydatków</div>
+          <div class="text-xs font-semibold text-slate-500">Suma wydatków w cyklu</div>
           <div id="dashTotalSpent" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
           <div id="dashSplitInfo" class="mt-1 text-xs text-slate-500">Gotówka: 0,00 zł • Karta: 0,00 zł</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Wydatki gotówką</div>
-          <div id="dashCashSpent" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
-          <div class="mt-1 text-xs text-slate-500">Wpisy gotówkowe i bez paragonu</div>
+          <div class="text-xs font-semibold text-slate-500">Wpływy w cyklu (poza wypłatą)</div>
+          <div id="dashCycleInflows" class="mt-1.5 text-2xl font-extrabold text-teal-600">0,00 zł</div>
+          <div class="mt-1 text-xs text-slate-500">To, co wchodzi w trakcie cyklu</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Wypłata w miesiącu</div>
+          <div class="text-xs font-semibold text-slate-500">Wypłata z Grupy (ten miesiąc)</div>
           <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
           <div class="mt-1.5 flex items-center gap-1.5">
             <input type="text" id="dashIncomeInput" placeholder="Wpisz kwotę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
@@ -282,9 +296,9 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Bilans miesiąca</div>
+          <div class="text-xs font-semibold text-slate-500">Bilans cyklu</div>
           <div id="dashBalanceVal" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
-          <div id="dashBalanceSub" class="mt-1 text-xs text-slate-500">Brak wpisów w tym miesiącu</div>
+          <div id="dashBalanceSub" class="mt-1 text-xs text-slate-500">Brak wpisów w tym cyklu</div>
         </div>
       </div>
 
@@ -307,7 +321,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i kolumn</h3>
-          <p class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny (np. Wakacje), aby otworzyć jej równą tabelę Lp. z sumą &Sigma;.</p>
+          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny (np. Wakacje), aby otworzyć jej równą tabelę Lp. z sumą &Sigma;.</p>
         </div>
         <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
           + Dodaj kolumnę (np. Wakacje)
@@ -320,7 +334,7 @@
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 id="activeTableTitle" class="text-sm font-extrabold text-slate-900">Kategoria</h4>
-            <p id="activeTableSubtitle" class="text-xs text-slate-500">Rozpiska pozycji w miesiącu</p>
+            <p id="activeTableSubtitle" class="text-xs text-slate-500">Rozpiska pozycji w cyklu</p>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="openAddCellForActiveColumn()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Dodaj wiersz</button>
@@ -390,7 +404,7 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze do okresu, kategorii i kolumny.</p>
+            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze wpis do cyklu od wypłaty z Grupy do kolejnej wypłaty.</p>
           </div>
 
           <div class="space-y-3">
@@ -437,7 +451,7 @@
             </div>
 
             <div id="entryAutoSummary" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
-              System automatycznie przypisze wpis do wybranego okresu czasowego i kategorii.
+              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty z Grupy.
             </div>
 
             <button type="button" onclick="saveSmartEntry()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition cursor-pointer">
@@ -454,7 +468,7 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">Wklej linie z wyciągu bankowego lub wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong>. System rozpozna kwoty, daty (w tym rozdział listopada i grudnia) i kategorie.</p>
+          <p class="text-xs text-slate-500">Wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong> (lub wklej treść). System wykryje wpływy z <strong>Grupy</strong>, ustawi okres od wypłaty do kolejnej wypłaty i przypisze kwotę wypłaty do miesiąca jej nadejścia.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -470,7 +484,7 @@
         <textarea
           id="statementRawText"
           rows="7"
-          placeholder="Przykład linii z wyciągu:&#10;02.12.2026 Biedronka Grodzisk -24,51 PLN&#10;03.12.2026 Orlen paliwo -180,00 PLN"
+          placeholder="Wklej wyciąg bankowy lub wgraj plik PDF z ING..."
           class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none text-xs font-mono"
         ></textarea>
 
@@ -487,7 +501,7 @@
     <section id="tab-sums" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie kategorii i kolumn</h3>
+          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie kategorii i kolumn w cyklu</h3>
           <button type="button" onclick="exportMonthCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Eksport CSV / Excel</button>
         </div>
         <div id="sumsTableWrap" class="overflow-x-auto"></div>
@@ -500,7 +514,7 @@
   <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Dodaj kolumnę do miesiąca</h3>
+        <h3 class="text-base font-extrabold text-slate-900">Dodaj kolumnę do cyklu</h3>
         <button type="button" onclick="closeAddColumnModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-slate-500">Wpisz nazwę kolumny (np. <strong>Wydatki z wakacji</strong>). Wewnątrz niej system porządkuje: Paliwo, Jedzenie, Atrakcje, Zabawa, Alkohol.</p>
@@ -599,14 +613,14 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_empty_start_v1';
+    const STORAGE_KEY = 'wydatki_grupa_cycle_v1';
 
     let appState = {
       pinCode: '1234',
       activeTab: 'dashboard',
       activeStripId: 'jedzenie',
       selectedYear: 2026,
-      selectedMonth: 12,
+      selectedMonth: 11,
       months: {}
     };
 
@@ -625,6 +639,9 @@
     function createEmptyMonth() {
       return {
         income: 0,
+        cycleInflows: 0,
+        paydayStartDate: null,
+        nextPaydayDate: null,
         customColumns: [],
         entries: {
           jedzenie: [],
@@ -646,6 +663,9 @@
       }
       if (!Array.isArray(appState.months[key].customColumns)) {
         appState.months[key].customColumns = [];
+      }
+      if (typeof appState.months[key].cycleInflows !== 'number') {
+        appState.months[key].cycleInflows = 0;
       }
       return appState.months[key];
     }
@@ -831,6 +851,34 @@
       }
     }
 
+    function updateManualCycleRange() {
+      const rec = getCurrentMonth();
+      rec.paydayStartDate = document.getElementById('cycleStartDateInput').value || null;
+      rec.nextPaydayDate = document.getElementById('cycleEndDateInput').value || null;
+      saveState();
+      renderAll();
+    }
+
+    function findTargetCycleForDate(isoDate) {
+      const keys = Object.keys(appState.months).sort();
+      for (let i = keys.length - 1; i >= 0; i--) {
+        const k = keys[i];
+        const mObj = appState.months[k];
+        if (!mObj || !mObj.paydayStartDate) continue;
+        const afterStart = isoDate >= mObj.paydayStartDate;
+        const beforeNext = !mObj.nextPaydayDate || isoDate < mObj.nextPaydayDate;
+        if (afterStart && beforeNext) {
+          const [yy, mm] = k.split('-').map(Number);
+          return { year: yy, month: mm };
+        }
+      }
+      const [yy, mm] = isoDate.split('-').map(Number);
+      return {
+        year: AVAILABLE_YEARS.includes(yy) ? yy : appState.selectedYear,
+        month: (mm >= 1 && mm <= 12) ? mm : appState.selectedMonth
+      };
+    }
+
     function openAddColumnModal() {
       closeSidebar();
       document.getElementById('newColumnNameInput').value = '';
@@ -896,7 +944,7 @@
       const y = appState.selectedYear;
       const m = String(appState.selectedMonth).padStart(2, '0');
       const dInp = document.getElementById('entryDate');
-      if (!dInp.value) dInp.value = `${y}-${m}-05`;
+      if (!dInp.value) dInp.value = `${y}-${m}-12`;
       setEntryMethod(entryMethod);
       populateEntryColumns();
     }
@@ -964,7 +1012,7 @@
 
         let place = document.getElementById('entryWhatPlace').value.trim() || 'Zakupy z paragonu';
         let amountVal = parseAmount(document.getElementById('entryAmount').value);
-        const dateVal = document.getElementById('entryDate').value || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-05`;
+        const dateVal = document.getElementById('entryDate').value || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
 
         try {
           if (window.Tesseract) {
@@ -1017,17 +1065,14 @@
         return;
       }
 
-      let y = appState.selectedYear;
-      let m = appState.selectedMonth;
+      let target = { year: appState.selectedYear, month: appState.selectedMonth };
       if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        const parts = dateStr.split('-').map(Number);
-        if (AVAILABLE_YEARS.includes(parts[0]) && parts[1] >= 1 && parts[1] <= 12) {
-          y = parts[0]; m = parts[1];
-          appState.selectedYear = y; appState.selectedMonth = m;
-        }
+        target = findTargetCycleForDate(dateStr);
+        appState.selectedYear = target.year;
+        appState.selectedMonth = target.month;
       }
 
-      const rec = ensureMonth(y, m);
+      const rec = ensureMonth(target.year, target.month);
       const colId = document.getElementById('entryColumnSelect').value;
       const isCustom = colId.startsWith('custom_');
       const subCategory = isCustom ? document.getElementById('entrySubcatSelect').value : null;
@@ -1048,7 +1093,7 @@
       appState.activeStripId = colId;
       saveState();
       switchTab('categories');
-      showToast(`Dodano ${formatPLN(amount)} (${entryMethod === 'cash' ? 'Gotówka' : 'Karta / BLIK'})`);
+      showToast(`Dodano ${formatPLN(amount)} do cyklu ${getMonthTitle(target.year, target.month)}`);
     }
 
     async function extractTextFromPdfFile(file) {
@@ -1127,75 +1172,112 @@
     function parseAndImportStatement() {
       const raw = document.getElementById('statementRawText').value || '';
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      let importedCount = 0;
-      let currentTxMonth = null;
-      let currentTxYear = null;
-      let currentTxDate = null;
+
+      // Scal bloki transakcji z wyciągu, aby nazwa kontrahenta i kwota były w jednym bloku
+      const blocks = [];
+      let curBlock = null;
+      let lastDate = null;
 
       lines.forEach(line => {
-        // Ignoruj nagłówki, stopki i podsumowania wyciągu
         if (/^(Data transakcji|Dane kontrahenta|Lista transakcji|Dokument ma charakter|ING Bank Śląski|Strona:|Suma obciążeń|Suma uznań|Liczba transakcji|Zakres dat|Wybrane rachunki|KONTO Mobi\s*\d)/i.test(line)) {
           return;
         }
-
-        // Jeśli linia zaczyna się od daty transakcji DD.MM.YYYY, zapamiętaj datę transakcji
-        const startDateMatch = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
-        if (startDateMatch) {
-          const dd = startDateMatch[1];
-          const mm = Number(startDateMatch[2]);
-          const yy = Number(startDateMatch[3]);
-          if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) {
-            currentTxYear = yy;
-            currentTxMonth = mm;
-            currentTxDate = `${yy}-${String(mm).padStart(2, '0')}-${dd}`;
-          }
+        const dateMatch = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
+        if (dateMatch) {
+          lastDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
         }
+        const hasAmount = /([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/i.test(line);
+        if (!curBlock) {
+          curBlock = { date: lastDate, text: line, hasAmount };
+        } else if (curBlock.hasAmount && dateMatch) {
+          blocks.push(curBlock);
+          curBlock = { date: lastDate, text: line, hasAmount };
+        } else {
+          if (!curBlock.date && lastDate) curBlock.date = lastDate;
+          curBlock.text += ' ' + line;
+          if (hasAmount) curBlock.hasAmount = true;
+        }
+      });
+      if (curBlock) blocks.push(curBlock);
 
-        // Szukaj kwoty z walutą PLN lub zł (np. -24,51 PLN albo -1 000,00 PLN)
-        const plnMatches = [...line.matchAll(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/gi)];
-        if (!plnMatches.length) return;
-
-        for (const mMatch of plnMatches) {
-          const cleanNumStr = mMatch[1].replace(/\s+/g, '').replace(',', '.');
-          const signedVal = parseFloat(cleanNumStr);
-          if (!isFinite(signedVal) || signedVal === 0) continue;
-
-          // Pomijaj wyraźne dodatnie uznania / wpływy
-          if (signedVal > 0 && !/blokada/i.test(line)) continue;
-
-          const amount = Math.abs(Math.round(signedVal * 100) / 100);
-          const y = currentTxYear || appState.selectedYear;
-          const m = currentTxMonth || appState.selectedMonth;
-          const isoDate = currentTxDate || `${y}-${String(m).padStart(2, '0')}-01`;
-
-          const rec = ensureMonth(y, m);
-          const cls = classifyPurchase(line, (rec.customColumns || []).length > 0);
-          const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
-          const cleanDesc = line
-            .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
-            .replace(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/gi, '')
-            .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?)\b/gi, '')
-            .replace(/\s+/g, ' ')
-            .trim() || 'Operacja z wyciągu';
-
-          if (!rec.entries[colId]) rec.entries[colId] = [];
-          rec.entries[colId].push({
-            amount,
-            note: cleanDesc.slice(0, 60),
-            method: 'card',
-            date: isoDate,
-            subCategory: colId.startsWith('custom_') ? cls.sub : null
+      // Znajdź wszystkie wpływy z Grupy (np. GRUPA PASZKOWSKI)
+      const groupPayouts = [];
+      blocks.forEach((blk, idx) => {
+        const isGroup = /grupa\s*paszkowski|\bgrupa\b/i.test(blk.text);
+        const amtMatch = blk.text.match(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/i);
+        if (!isGroup || !amtMatch) return;
+        const val = parseFloat(amtMatch[1].replace(/\s+/g, '').replace(',', '.'));
+        if (isFinite(val) && val > 0 && blk.date) {
+          const [yy, mm] = blk.date.split('-').map(Number);
+          groupPayouts.push({
+            blockIdx: idx,
+            date: blk.date,
+            year: yy,
+            month: mm,
+            amount: Math.round(val * 100) / 100
           });
-          importedCount++;
         }
+      });
+
+      // Ustaw wypłaty dla miesięcy wg daty nadejścia wypłaty i domknij poprzedni cykl kolejnym wpływem z Grupy
+      groupPayouts.forEach((gp, pIdx) => {
+        if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
+        const mRec = ensureMonth(gp.year, gp.month);
+        mRec.income = gp.amount;
+        mRec.paydayStartDate = gp.date;
+        const nextGp = groupPayouts[pIdx + 1];
+        mRec.nextPaydayDate = nextGp ? nextGp.date : null;
+      });
+
+      let importedExpenses = 0;
+
+      blocks.forEach((blk, idx) => {
+        const amtMatch = blk.text.match(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/i);
+        if (!amtMatch) return;
+        const signedVal = parseFloat(amtMatch[1].replace(/\s+/g, '').replace(',', '.'));
+        if (!isFinite(signedVal) || signedVal === 0) return;
+
+        const isoDate = blk.date || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
+        const target = findTargetCycleForDate(isoDate);
+        const rec = ensureMonth(target.year, target.month);
+
+        // Wpływ z Grupy przypisujemy jako wypłatę tego miesiąca, nie jako dodatkowy wpływ/wydatek
+        const isGroupPayout = groupPayouts.some(gp => gp.blockIdx === idx);
+        if (isGroupPayout) return;
+
+        if (signedVal > 0 && !/blokada/i.test(blk.text)) {
+          // Pozostałe wpływy/uznania w ramach cyklu
+          rec.cycleInflows = Math.round(((rec.cycleInflows || 0) + signedVal) * 100) / 100;
+          return;
+        }
+
+        const amount = Math.abs(Math.round(signedVal * 100) / 100);
+        const cls = classifyPurchase(blk.text, (rec.customColumns || []).length > 0);
+        const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
+        const cleanDesc = blk.text
+          .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
+          .replace(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/gi, '')
+          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?)\b/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim() || 'Operacja z wyciągu';
+
+        if (!rec.entries[colId]) rec.entries[colId] = [];
+        rec.entries[colId].push({
+          amount,
+          note: cleanDesc.slice(0, 60),
+          method: 'card',
+          date: isoDate,
+          subCategory: colId.startsWith('custom_') ? cls.sub : null
+        });
+        importedExpenses++;
       });
 
       saveState();
       renderAll();
-      document.getElementById('statementResultInfo').textContent = importedCount > 0
-        ? `Uporządkowano i przypisano ${importedCount} wydatków z wyciągu wg daty transakcji.`
-        : 'Nie wykryto wydatków w kwocie PLN/zł w podanym wyciągu.';
-      if (importedCount > 0) showToast(`Zaimportowano ${importedCount} wydatków`);
+      document.getElementById('statementResultInfo').textContent = importedExpenses > 0
+        ? `Uporządkowano ${importedExpenses} wydatków w cyklach od wypłaty z Grupy do kolejnej wypłaty.`
+        : 'Zaktualizowano cykl wypłat z Grupy na podstawie wyciągu.';
+      if (importedExpenses > 0) showToast(`Zaimportowano ${importedExpenses} wydatków`);
     }
 
     function getColSum(rec, colId) {
@@ -1209,6 +1291,16 @@
 
       document.getElementById('monthSelect').value = String(appState.selectedMonth);
       document.getElementById('yearSelect').value = String(appState.selectedYear);
+      document.getElementById('cycleStartDateInput').value = rec.paydayStartDate || '';
+      document.getElementById('cycleEndDateInput').value = rec.nextPaydayDate || '';
+
+      if (rec.paydayStartDate) {
+        document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
+          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamknięcie na kolejnym wpływie z Grupy)`
+          : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnego wpływu z Grupy)`;
+      } else {
+        document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanego wpływu z Grupy (możesz wpisać ręcznie)`;
+      }
 
       let totalAll = 0, totalCash = 0, totalCard = 0, countAll = 0;
       cols.forEach(c => {
@@ -1222,15 +1314,18 @@
       });
 
       document.getElementById('badge-entries-count').textContent = String(countAll);
-      document.getElementById('topBarSubtitle').textContent = `${mTitle} • Suma: ${formatPLN(totalAll)}`;
+      document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
+      document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
+        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnego wpływu z Grupy)'}`
+        : `Miesiąc ${mTitle} • kliknij pasek kategorii, aby otworzyć jej tabelę Lp. z sumą Σ.`;
 
       document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
       document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(totalCash)} • Karta: ${formatPLN(totalCard)}`;
-      document.getElementById('dashCashSpent').textContent = formatPLN(totalCash);
+      document.getElementById('dashCycleInflows').textContent = formatPLN(rec.cycleInflows || 0);
       document.getElementById('dashIncomeVal').textContent = formatPLN(rec.income);
-      const bal = rec.income - totalAll;
+      const bal = (rec.income || 0) + (rec.cycleInflows || 0) - totalAll;
       document.getElementById('dashBalanceVal').textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
-      document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym miesiącu' : `Liczba wpisów: ${countAll}`;
+      document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
 
       if (!cols.some(c => c.id === appState.activeStripId)) {
         appState.activeStripId = cols[0]?.id || 'jedzenie';
@@ -1281,7 +1376,7 @@
       card.classList.remove('hidden');
 
       document.getElementById('activeTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
-      document.getElementById('activeTableSubtitle').textContent = `Miesiąc: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`;
+      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`;
       document.getElementById('deleteActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
 
       const items = rec.entries[col.id] || [];
@@ -1422,7 +1517,7 @@
       closeSidebar();
       const rec = getCurrentMonth();
       const cols = getAllColumns(rec);
-      const rows = [['Miesiąc', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data']];
+      const rows = [['Cykl', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data']];
       cols.forEach(c => {
         (rec.entries[c.id] || []).forEach(it => {
           rows.push([
