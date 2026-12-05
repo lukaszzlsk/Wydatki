@@ -3,43 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu (Arkusz Kolumnowy)</title>
+  <title>Wydatki — System Budżetu v2</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --grid-border: #d9dee7;
-      --header-bg: #eef2f7;
-      --sum-bg: #e6ecf5;
-      --lp-bg: #f6f8fb;
-      --accent: #1d4ed8;
+      --grid-border: #e2e8f0;
+      --header-bg: #f1f5f9;
+      --sum-bg: #e8eef6;
+      --lp-bg: #f8fafc;
     }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f1f5f9;
+      background-color: #f4f6f9;
       color: #0f172a;
       margin: 0;
     }
 
-    /* Ukrycie natywnych strzałek w input[type=number] */
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type=number] {
-      -moz-appearance: textfield;
+    /* Kropki maskujące PIN na ekranie logowania */
+    .pin-dots-input {
+      -webkit-text-security: disc;
+      letter-spacing: 0.65em;
+      padding-left: 0.65em;
     }
 
-    /* Siatka arkusza kalkulacyjnego w układzie kolumnowym */
+    /* Siatka arkusza kalkulacyjnego */
     .sheet-wrapper {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       background: #ffffff;
-      border-bottom: 1px solid var(--grid-border);
     }
 
     .sheet-table {
@@ -58,14 +54,13 @@
       box-sizing: border-box;
     }
 
-    /* Przyklejona kolumna Lp. po lewej stronie */
     .sticky-lp {
       position: sticky;
       left: 0;
       z-index: 20;
-      width: 58px;
-      min-width: 58px;
-      max-width: 58px;
+      width: 54px;
+      min-width: 54px;
+      max-width: 54px;
       text-align: center;
     }
 
@@ -74,7 +69,7 @@
       position: sticky;
       top: 0;
       z-index: 15;
-      height: 48px;
+      height: 50px;
       font-weight: 700;
       font-size: 13px;
       color: #1e293b;
@@ -83,13 +78,13 @@
 
     .sheet-th.sticky-lp {
       z-index: 25;
-      color: #475569;
+      color: #64748b;
       font-weight: 600;
     }
 
     .sheet-td {
-      min-width: 175px;
-      width: 185px;
+      min-width: 185px;
+      width: 195px;
       padding: 0;
       background-color: #ffffff;
       transition: background-color 0.12s ease;
@@ -101,10 +96,6 @@
 
     .sheet-td:hover {
       background-color: #eff6ff !important;
-    }
-
-    .sheet-td.empty-cell {
-      color: transparent;
     }
 
     .sheet-td.empty-cell:hover::after {
@@ -127,7 +118,6 @@
       user-select: none;
     }
 
-    /* Wiersz sumy ∑ na dole każdej kolumny */
     .sheet-sum-row .sheet-sum-td {
       background-color: var(--sum-bg);
       font-weight: 700;
@@ -145,394 +135,594 @@
       color: #1e293b;
     }
 
-    .sheet-bar-track {
-      height: 4px;
-      width: 100%;
-      background-color: #dbeafe;
-      overflow: hidden;
-    }
-
-    .sheet-bar-fill {
-      height: 100%;
-      transition: width 0.25s ease, background-color 0.25s ease;
-    }
-
     .cash-badge {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
       padding: 1px 5px;
       border-radius: 5px;
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.02em;
       background-color: #dcfce7;
       color: #15803d;
       border: 1px solid #bbf7d0;
-      vertical-align: middle;
+    }
+
+    .vacation-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Górny pasek z wyborem miesiąca i roku -->
+  <!-- EKRAN LOGOWANIA PIN (wzorowany na zrzucie ekranu z ukrytym hasłem) -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0d1424] flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-[#1d63ed] shadow-lg shadow-blue-600/30 flex items-center justify-center text-white">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+      </div>
+
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Budżet & Wydatki</h1>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v2 • Autoryzacja</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="relative">
+          <input
+            type="password"
+            id="pinLoginInput"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="••••"
+            autocomplete="off"
+            onkeydown="if(event.key==='Enter') unlockPanel()"
+            class="pin-dots-input w-full h-14 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:ring-2 focus:ring-blue-500/20 focus:outline-none text-center text-2xl font-bold text-slate-800 bg-white transition"
+          />
+          <button
+            type="button"
+            onclick="togglePinVisibility()"
+            id="togglePinEyeBtn"
+            title="Pokaż / ukryj PIN"
+            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </button>
+        </div>
+
+        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600">Nieprawidłowy kod PIN. Spróbuj ponownie.</p>
+
+        <button
+          type="button"
+          onclick="unlockPanel()"
+          class="w-full h-13 py-3.5 rounded-2xl bg-[#0d1424] hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-bold transition cursor-pointer shadow-md"
+        >
+          Odblokuj panel
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400">Domyślny PIN: <strong class="text-slate-600">1234</strong> (możesz zmienić w menu bocznym)</p>
+    </div>
+  </div>
+
+  <!-- WYSUWANE MENU BOCZNE (Drawer wzorowany na zrzucie) -->
+  <div id="drawerBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
+
+  <aside id="sidebarDrawer" class="fixed top-0 left-0 bottom-0 z-40 w-[290px] max-w-[84vw] bg-white border-r border-slate-200 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between">
+    <div class="p-5 overflow-y-auto space-y-6">
+      <!-- Nagłówek menu -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-[#1d63ed] text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-extrabold text-slate-900 leading-tight">Budżet & Wydatki</div>
+            <div class="text-xs font-medium text-slate-400">System v2</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Sekcja 1: Budżet i Arkusz -->
+      <div class="space-y-1.5">
+        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Budżet i Arkusz</div>
+
+        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>Mój pulpit</span>
+          </span>
+        </button>
+
+        <button type="button" onclick="switchTab('sheet')" id="nav-sheet" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Arkusz kolumnowy</span>
+          </span>
+          <span id="badge-entries-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
+        </button>
+
+        <button type="button" onclick="switchTab('receipt')" id="nav-receipt" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Paragon / Dodaj wpis</span>
+          </span>
+        </button>
+
+        <button type="button" onclick="switchTab('sums')" id="nav-sums" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>Sumy kategorii</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Sekcja 2: Finanse i Dodatki -->
+      <div class="space-y-1.5">
+        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Finanse i Wyjazdy</div>
+
+        <button type="button" onclick="switchTab('receipts_archive')" id="nav-receipts_archive" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 2 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Zapisane paragony</span>
+          </span>
+          <span id="badge-receipts-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
+        </button>
+
+        <button type="button" onclick="openAddColumnModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Nowa kolumna (np. Wakacje)</span>
+          </span>
+        </button>
+
+        <button type="button" onclick="openPinSettingsModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <span>Zmień kod PIN</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dolna sekcja bocznego menu (Eksport CSV + Zablokuj PIN + Wyczyść dane) -->
+    <div class="p-4 border-t border-slate-200 space-y-3 bg-white">
+      <button
+        type="button"
+        onclick="exportMonthCSV()"
+        class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 transition cursor-pointer"
+      >
+        Eksport CSV / Excel
+      </button>
+
+      <div class="flex items-center justify-between px-1 text-xs font-semibold">
+        <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
+        <button type="button" onclick="resetCurrentMonth()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyczyść dane</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- GÓRNY PASEK NAWIGACJI -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          onclick="resetCurrentMonth()"
-          title="Przywróć domyślne wpisy dla wybranego miesiąca"
-          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition cursor-pointer shrink-0"
+          onclick="openSidebar()"
+          aria-label="Otwórz menu"
+          class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer shrink-0"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 id="mainMonthHeading" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Wydatki Grudzień 2026</h1>
-            <span id="monthDataBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-              Wyciąg ING + Gotówka
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-500">Wybierz miesiąc • Dopisuj płatności gotówką do każdej kategorii • Kliknij komórkę, aby edytować</p>
+          <h2 id="topBarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Mój pulpit</h2>
+          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Grudzień 2026 • Gotówka i Karta</p>
         </div>
       </div>
 
-      <!-- Nawigacja miesiąca i roku -->
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- Wybór miesiąca i roku + szybki przycisk dodawania -->
+      <div class="flex items-center gap-2">
         <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-          <button
-            type="button"
-            onclick="stepMonth(-1)"
-            title="Poprzedni miesiąc"
-            class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 flex items-center justify-center font-bold transition cursor-pointer"
-          >&lt;</button>
-
-          <select
-            id="monthSelect"
-            onchange="onMonthYearChange()"
-            aria-label="Wybierz miesiąc"
-            class="mx-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer"
-          ></select>
-
-          <select
-            id="yearSelect"
-            onchange="onMonthYearChange()"
-            aria-label="Wybierz rok"
-            class="mr-1 px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer"
-          ></select>
-
-          <button
-            type="button"
-            onclick="stepMonth(1)"
-            title="Następny miesiąc"
-            class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 flex items-center justify-center font-bold transition cursor-pointer"
-          >&gt;</button>
+          <button type="button" onclick="stepMonth(-1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold border border-slate-200 cursor-pointer">&lt;</button>
+          <select id="monthSelect" onchange="onMonthYearChange()" class="mx-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 cursor-pointer"></select>
+          <select id="yearSelect" onchange="onMonthYearChange()" class="mr-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 cursor-pointer"></select>
+          <button type="button" onclick="stepMonth(1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold border border-slate-200 cursor-pointer">&gt;</button>
         </div>
 
-        <!-- Szablony pomocnicze wczytywane do bieżącego miesiąca -->
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            onclick="loadTemplateIntoMonth('cuts')"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
-          >
-            Szablon cięć na zlecenie
-          </button>
-          <button
-            type="button"
-            onclick="loadTemplateIntoMonth('screenshot')"
-            class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
-          >
-            Wzór ze zrzutów
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pasek szybkiego dodawania płatności (Gotówka / Karta i BLIK) + filtr -->
-    <div class="bg-slate-50 border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-slate-700">Dodaj wydatek:</span>
-
-          <select
-            id="quickCategorySelect"
-            aria-label="Kategoria wydatku"
-            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:border-blue-600"
-          ></select>
-
-          <input
-            type="text"
-            id="quickAmountInput"
-            placeholder="Kwota np. 25,00"
-            onkeydown="if(event.key==='Enter') addQuickEntry()"
-            class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-right text-slate-900 focus:outline-none focus:border-blue-600"
-          />
-
-          <input
-            type="text"
-            id="quickNoteInput"
-            placeholder="Opis (opcjonalnie)"
-            onkeydown="if(event.key==='Enter') addQuickEntry()"
-            class="w-36 sm:w-44 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-600"
-          />
-
-          <!-- Przełącznik metody płatności: Gotówka vs Karta i BLIK -->
-          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Metoda płatności">
-            <button
-              type="button"
-              id="quickMethodCashBtn"
-              onclick="setQuickMethod('cash')"
-              class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
-            >
-              Gotówka
-            </button>
-            <button
-              type="button"
-              id="quickMethodCardBtn"
-              onclick="setQuickMethod('card')"
-              class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
-            >
-              Karta i BLIK
-            </button>
-          </div>
-
-          <button
-            type="button"
-            id="quickSubmitBtn"
-            onclick="addQuickEntry()"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer"
-          >
-            <span>+ Dodaj jako Gotówka</span>
-          </button>
-        </div>
-
-        <!-- Filtr widoku: Wszystkie | Tylko Gotówka | Karta i BLIK -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex items-center bg-white p-0.5 rounded-lg border border-slate-300">
-            <button type="button" id="filter-all" onclick="setPaymentFilter('all')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Wszystkie</button>
-            <button type="button" id="filter-cash" onclick="setPaymentFilter('cash')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Tylko Gotówka</button>
-            <button type="button" id="filter-card" onclick="setPaymentFilter('card')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Karta i BLIK</button>
-          </div>
-
-          <button
-            type="button"
-            onclick="toggleSummaryPanel()"
-            id="toggleSummaryBtn"
-            class="px-2.5 py-1.5 rounded-lg font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
-          >
-            Ukryj podsumowanie
-          </button>
-        </div>
+        <button
+          type="button"
+          onclick="switchTab('receipt')"
+          class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer shrink-0"
+        >
+          + Dodaj paragon
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Główny obszar arkusza kalkulacyjnego -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 pt-4 pb-8 space-y-5">
+  <!-- POWIADOMIENIE TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
 
-    <!-- Komunikat zwrotny (toast) -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+  <!-- GŁÓWNA ZAWARTOŚĆ ZAKŁADEK -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
 
-    <!-- Kontener arkusza z siatką -->
-    <div class="rounded-2xl border border-slate-300 bg-white shadow-xs overflow-hidden">
-      <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="sheetTitleLabel" class="font-bold text-slate-800">Arkusz: Grudzień 2026</span>
-          <span>•</span>
-          <span id="sheetDescription">Dane z wyciągu ING (01.12–04.12.2026) + Twoje ręczne dopiski gotówkowe.</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
-            <span class="cash-badge">GOTÓWKA</span> = wpis gotówkowy
-          </span>
-          <span id="rowCountLabel" class="font-semibold text-slate-500"></span>
-        </div>
-      </div>
-
-      <div class="sheet-wrapper">
-        <table id="expenseSheet" class="sheet-table" aria-label="Tabela wydatków według kategorii">
-          <thead id="sheetHead"></thead>
-          <tbody id="sheetBody"></tbody>
-          <tfoot id="sheetFoot" class="sheet-sum-row"></tfoot>
-        </table>
-      </div>
-
-      <!-- Poziome paski udziału każdej kategorii pod arkuszem (bez suwaków) -->
-      <div id="categoryMiniBars" class="px-4 py-3 bg-slate-50/90 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 border-t border-slate-200"></div>
-    </div>
-
-    <!-- Panel podsumowania wydatków, podziału Gotówka vs Karta i limitu na zlecenie -->
-    <section id="summarySection" class="bg-white rounded-2xl border border-slate-300 p-4 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
-        <div>
-          <h2 id="summaryMonthTitle" class="text-base sm:text-lg font-bold text-slate-900">Podsumowanie: Grudzień 2026</h2>
-          <p class="text-xs sm:text-sm text-slate-500">
-            Umowa zlecenie (zmienne zarobki): każdy miesiąc zapisuje osobną wypłatę, płatności gotówką oraz operacje z konta.
-          </p>
-        </div>
-
-        <!-- Wybór prognozowanej wypłaty ze zlecenia dla tego miesiąca -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-slate-600 mr-1">Wypłata w tym miesiącu:</span>
-          <button type="button" onclick="setIncomePreset(3400)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="3400">3 400 zł</button>
-          <button type="button" onclick="setIncomePreset(4200)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="4200">4 200 zł</button>
-          <button type="button" onclick="setIncomePreset(5000)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="5000">5 000 zł</button>
-          <div class="relative flex items-center">
-            <input
-              type="text"
-              id="incomeInput"
-              value="4 500,00 zł"
-              onblur="commitIncomeInput(this.value)"
-              onkeydown="if(event.key==='Enter') { commitIncomeInput(this.value); this.blur(); }"
-              class="w-32 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-xs sm:text-sm font-extrabold text-right text-slate-900 bg-slate-50"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- 4 karty podsumowania -->
+    <!-- ZAKŁADKA 1: MÓJ PULPIT -->
+    <section id="tab-dashboard" class="space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Suma wszystkich wydatków</div>
-          <div id="sumTotalAll" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
-          <div id="sumMethodBreakdown" class="mt-1 text-xs text-slate-600 font-medium">Gotówka: 0,00 zł • Karta i BLIK: 0,00 zł</div>
-          <div class="mt-2.5 w-full h-2 rounded-full bg-slate-200 overflow-hidden">
-            <div id="barTotalVsIncome" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Suma wydatków w miesiącu</div>
+          <div id="dashTotalSpent" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
+          <div id="dashSplitInfo" class="mt-1 text-xs text-slate-500">Gotówka: 0,00 zł • Karta: 0,00 zł</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Wydatki gotówką</div>
+          <div id="dashCashSpent" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
+          <div class="mt-1 text-xs text-slate-500">Zaksięgowane bezpośrednio w arkuszu</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Wypłata w miesiącu</div>
+          <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">4 500,00 zł</div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <input type="text" id="dashIncomeInput" placeholder="Zmień kwotę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
+            <span class="text-[11px] text-slate-400">Enter = zapisz</span>
           </div>
         </div>
 
-        <div class="rounded-xl bg-emerald-50/60 border border-emerald-200 p-4">
-          <div class="text-xs font-semibold text-emerald-900 uppercase tracking-wider">Suma płatności gotówką</div>
-          <div id="sumCashOnly" class="mt-1.5 text-2xl font-extrabold text-emerald-700">0,00 zł</div>
-          <div id="sumCashHint" class="mt-1 text-xs text-emerald-800">Ręcznie dopisane wydatki gotówkowe</div>
-          <div class="mt-2.5 w-full h-2 rounded-full bg-emerald-200/80 overflow-hidden">
-            <div id="barCashShare" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Docelowy limit na zlecenie</div>
-          <div id="targetLimitVal" class="mt-1.5 text-2xl font-extrabold text-blue-700">3 200,00 zł</div>
-          <div id="targetLimitStatus" class="mt-1 text-xs text-slate-500">Bezpieczny pułap przy zmiennych godzinach</div>
-          <div class="mt-2.5 flex gap-1.5">
-            <button type="button" onclick="adjustTargetLimit(-150)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">-150 zł</button>
-            <button type="button" onclick="adjustTargetLimit(150)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">+150 zł</button>
-          </div>
-        </div>
-
-        <div id="netBalanceCard" class="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
-          <div id="netBalanceLabel" class="text-xs font-semibold text-emerald-900 uppercase tracking-wider">Zostaje z wypłaty po wydatkach</div>
-          <div id="netBalanceVal" class="mt-1.5 text-2xl font-extrabold text-emerald-700">0,00 zł</div>
-          <div id="netBalanceSub" class="mt-1 text-xs text-emerald-800">Bufor na gorszy miesiąc lub oszczędności</div>
-          <div class="mt-2.5 w-full h-2 rounded-full bg-emerald-200/80 overflow-hidden">
-            <div id="barNetBuffer" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Zostaje po wydatkach</div>
+          <div id="dashBalanceVal" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
+          <div id="dashLimitBadge" class="mt-1 inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Bezpiecznie</div>
         </div>
       </div>
 
-      <!-- Gdzie przyciąć budżet w wybranym miesiącu -->
-      <div class="pt-1">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">Gdzie najłatwiej przyciąć wydatki w tym miesiącu:</h3>
-          <button
-            type="button"
-            onclick="applySmartCuts()"
-            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer"
-          >
-            Zastosuj sugerowane cięcia (Alkohol, Jedzenie, Akcesoria, Subskrypcje)
-          </button>
+      <!-- Szybkie akcje na pulpicie -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Szybkie zarządzanie miesiącem</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Dodaj zdjęcie paragonu lub utwórz osobną kolumnę (np. Wydatki z wakacji) z podziałem na kategorie.</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Dodaj paragon / wydatek</button>
+          <button type="button" onclick="switchTab('sheet')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Otwórz arkusz kolumnowy</button>
+          <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Dodaj kolumnę (np. Wakacje)</button>
+        </div>
+      </div>
 
-        <div id="cutSuggestionsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+      <!-- Podgląd kategorii na pulpicie -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">Rozkład wydatków w kategoriach</h3>
+          <button type="button" onclick="switchTab('sheet')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">Pełna tabela &rarr;</button>
+        </div>
+        <div id="dashboardCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
     </section>
+
+    <!-- ZAKŁADKA 2: ARKUSZ KOLUMNOWY (Z MOŻLIWOŚCIĄ DODAWANIA WŁASNYCH KOLUMN NP. WAKACJE) -->
+    <section id="tab-sheet" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+            <button type="button" id="filter-all" onclick="setPaymentFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Wszystkie</button>
+            <button type="button" id="filter-cash" onclick="setPaymentFilter('cash')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Gotówka</button>
+            <button type="button" id="filter-card" onclick="setPaymentFilter('card')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Karta i BLIK</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openAddColumnModal()"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition cursor-pointer shadow-2xs"
+          >
+            + Dodaj kolumnę (np. Wakacje)
+          </button>
+          <button
+            type="button"
+            onclick="switchTab('receipt')"
+            class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer"
+          >
+            + Wpisz / Skanuj paragon
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="sheetHeaderDesc" class="font-semibold">Kliknij dowolną komórkę, aby edytować wpis, lub „+ Dodaj kolumnę” dla osobnego wyjazdu/projektu.</span>
+          <span id="sheetColumnsCount" class="font-bold text-slate-500"></span>
+        </div>
+
+        <div class="sheet-wrapper">
+          <table id="expenseSheet" class="sheet-table">
+            <thead id="sheetHead"></thead>
+            <tbody id="sheetBody"></tbody>
+            <tfoot id="sheetFoot" class="sheet-sum-row"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Podsumowanie podkategorii wewnątrz własnych kolumn (np. Wakacje: Paliwo, Jedzenie, Atrakcje, Zabawa, Alkohol) -->
+      <div id="customColumnsBreakdown" class="hidden space-y-3"></div>
+    </section>
+
+    <!-- ZAKŁADKA 3: DODAJ PARAGON / AUTOMATYCZNE PORZĄDKOWANIE -->
+    <section id="tab-receipt" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Lewa karta: Zdjęcie paragonu + OCR -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Krok 1 (opcjonalnie)</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj zdjęcie paragonu</h3>
+            <p class="text-xs text-slate-500">Zrób zdjęcie aparatem lub wybierz z galerii — system spróbuje automatycznie odczytać kwotę i sklep.</p>
+          </div>
+
+          <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/60">
+            <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="handleReceiptUpload(event)" class="hidden" />
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <div class="text-sm font-bold text-slate-800">Kliknij, aby dodać zdjęcie paragonu</div>
+            <div class="text-xs text-slate-400 mt-0.5">Obsługuje aparat w telefonie oraz pliki JPG / PNG</div>
+          </label>
+
+          <div id="ocrStatusBox" class="hidden rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 font-medium"></div>
+
+          <div id="receiptPreviewWrapper" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+              <span>Podgląd paragonu (zostanie zapisany przy wpisie):</span>
+              <button type="button" onclick="clearReceiptImage()" class="text-rose-600 hover:underline cursor-pointer">Usuń zdjęcie</button>
+            </div>
+            <img id="receiptPreviewImg" src="" alt="Podgląd paragonu" class="max-h-56 rounded-xl border border-slate-200 object-contain mx-auto bg-slate-900/5" />
+          </div>
+        </div>
+
+        <!-- Prawa karta: Formularz automatycznego przypisania -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Krok 2 — Automatyczne sortowanie</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś — system sam uporządkuje</h3>
+            <p class="text-xs text-slate-500">Wpisz nazwę produktu lub sklepu (np. <em>Biedronka, Orlen, bilet do parku wodnego, piwo, kebab</em>) — system rozpozna kategorię i podkategorię.</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Co kupiłeś / opis (np. „Biedronka zakupy”, „Orlen paliwo”, „Park linowy wakacje”)</label>
+              <input
+                type="text"
+                id="smartItemName"
+                oninput="autoClassifyInput()"
+                placeholder="Wpisz co kupiłeś..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-medium"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kwota (zł)</label>
+                <input
+                  type="text"
+                  id="smartItemAmount"
+                  placeholder="np. 45,90"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-extrabold text-right"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Data zakupu (okres czasowy)</label>
+                <input
+                  type="date"
+                  id="smartItemDate"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-semibold"
+                />
+              </div>
+            </div>
+
+            <!-- Metoda płatności: Gotówka vs Karta i BLIK -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Metoda płatności</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="smartPayCashBtn" onclick="setSmartPayMethod('cash')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">
+                  Gotówka
+                </button>
+                <button type="button" id="smartPayCardBtn" onclick="setSmartPayMethod('card')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">
+                  Karta / BLIK
+                </button>
+              </div>
+            </div>
+
+            <!-- Wybór kolumny docelowej (automatyczna lub własna np. Wakacje) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kolumna docelowa w arkuszu</label>
+                <select id="smartTargetColumnSelect" onchange="onSmartColumnChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"></select>
+              </div>
+
+              <div id="smartSubcategoryWrapper" class="hidden">
+                <label class="block text-xs font-bold text-amber-800 mb-1">Podkategoria (np. w kolumnie Wakacje)</label>
+                <select id="smartSubcategorySelect" class="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+                  <option value="Jedzenie">Jedzenie</option>
+                  <option value="Paliwo">Paliwo</option>
+                  <option value="Atrakcje">Atrakcje</option>
+                  <option value="Zabawa">Zabawa</option>
+                  <option value="Alkohol">Alkohol</option>
+                  <option value="Nocleg i inne">Nocleg i inne</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="smartAutoHint" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
+              System automatycznie dopasuje kategorię i przypisze wpis do odpowiedniego miesiąca oraz kolumny.
+            </div>
+
+            <button
+              type="button"
+              onclick="submitSmartEntry()"
+              class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-extrabold transition cursor-pointer shadow-sm"
+            >
+              Zapisz i uporządkuj w arkuszu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 4: SUMY KATEGORII -->
+    <section id="tab-sums" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Podsumowanie wszystkich kolumn i kategorii</h3>
+            <p class="text-xs text-slate-500">Zestawienie gotówki oraz płatności kartą dla wybranego miesiąca.</p>
+          </div>
+          <button type="button" onclick="exportMonthCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Pobierz CSV / Excel</button>
+        </div>
+
+        <div id="sumsDetailedTable" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 5: ZAPISANE PARAGONY -->
+    <section id="tab-receipts_archive" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Archiwum zdjęć paragonów</h3>
+            <p class="text-xs text-slate-500">Wszystkie wpisane wydatki, do których dołączono zdjęcie paragonu w tym miesiącu.</p>
+          </div>
+          <button type="button" onclick="switchTab('receipt')" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Dodaj nowy paragon</button>
+        </div>
+        <div id="receiptsGallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- Modal dodawania / edycji / usuwania pojedynczej komórki z wyborem Gotówka vs Karta i BLIK -->
+  <!-- MODAL: DODAWANIE NOWEJ KOLUMNY DO MIESIĄCA (NP. WYDATKI Z WAKACJI) -->
+  <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">Nowa kolumna w arkuszu</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj dodatkową kolumnę do miesiąca</h3>
+        </div>
+        <button type="button" onclick="closeAddColumnModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Możesz utworzyć dedykowaną kolumnę (np. <strong>Wydatki z wakacji</strong>, <strong>Remont</strong>, <strong>Wyjazd weekendowy</strong>). System automatycznie będzie wewnątrz niej porządkował wydatki na: <strong>Paliwo, Jedzenie, Atrakcje, Zabawa, Alkohol</strong> itd.
+      </p>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa nowej kolumny</label>
+        <input
+          type="text"
+          id="newColumnNameInput"
+          placeholder="np. Wydatki z wakacji"
+          onkeydown="if(event.key==='Enter') createCustomColumn()"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-bold"
+        />
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wydatki z wakacji'" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer">Wydatki z wakacji</button>
+        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wyjazd weekendowy'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Wyjazd weekendowy</button>
+        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Prezent / Okazje'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Prezent / Okazje</button>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeAddColumnModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="createCustomColumn()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Utwórz kolumnę</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDYCJA / DODANIE KOMÓRKI W ARKUSZU -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
-      <div class="flex items-start justify-between gap-2">
+      <div class="flex items-start justify-between">
         <div>
-          <span id="modalCategoryTag" class="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Kategoria</span>
-          <h3 id="modalTitle" class="text-base font-bold text-slate-900 mt-1">Nowy wpis — Lp. 1</h3>
+          <span id="modalCategoryTag" class="inline-block text-[11px] font-bold uppercase text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Kategoria</span>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900 mt-1">Wpis</h3>
         </div>
-        <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none cursor-pointer">&times;</button>
+        <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
 
-      <!-- Wybór metody płatności w modalu -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Metoda płatności</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            id="modalMethodCashBtn"
-            onclick="setModalMethod('cash')"
-            class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center"
-          >
-            Gotówka
-          </button>
-          <button
-            type="button"
-            id="modalMethodCardBtn"
-            onclick="setModalMethod('card')"
-            class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center"
-          >
-            Karta i BLIK
-          </button>
-        </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="modalMethodCashBtn" onclick="setModalMethod('cash')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">Gotówka</button>
+        <button type="button" id="modalMethodCardBtn" onclick="setModalMethod('card')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">Karta i BLIK</button>
+      </div>
+
+      <div id="modalSubcategoryBox" class="hidden">
+        <label class="block text-xs font-semibold text-amber-800 mb-1">Podkategoria w kolumnie specjalnej</label>
+        <select id="modalSubcategorySelect" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+          <option value="Jedzenie">Jedzenie</option>
+          <option value="Paliwo">Paliwo</option>
+          <option value="Atrakcje">Atrakcje</option>
+          <option value="Zabawa">Zabawa</option>
+          <option value="Alkohol">Alkohol</option>
+          <option value="Nocleg i inne">Nocleg i inne</option>
+        </select>
       </div>
 
       <div>
-        <label for="modalAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">Kwota w złotówkach (np. 25,00)</label>
-        <input
-          type="text"
-          id="modalAmountInput"
-          onkeydown="if(event.key==='Enter') saveCellModal()"
-          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-base font-bold text-right text-slate-900"
-        />
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
+        <input type="text" id="modalAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-base font-bold text-right" />
       </div>
 
       <div>
-        <label for="modalNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Opis / kontrahent (opcjonalnie)</label>
-        <input
-          type="text"
-          id="modalNoteInput"
-          placeholder="np. Płatność gotówką w sklepie"
-          onkeydown="if(event.key==='Enter') saveCellModal()"
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-medium text-slate-800"
-        />
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Opis / kontrahent</label>
+        <input type="text" id="modalNoteInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-medium" />
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <button
-          type="button"
-          id="modalDeleteBtn"
-          onclick="deleteCellFromModal()"
-          class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
-        >
-          Usuń wiersz
-        </button>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick="closeCellModal()"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
-          >
-            Anuluj
-          </button>
-          <button
-            type="button"
-            onclick="saveCellModal()"
-            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer"
-          >
-            Zapisz
-          </button>
+      <div id="modalReceiptImgBox" class="hidden">
+        <img id="modalReceiptImg" src="" alt="Paragon" class="max-h-40 rounded-xl border border-slate-200 mx-auto object-contain" />
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button type="button" id="modalDeleteBtn" onclick="deleteCellFromModal()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">Usuń</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeCellModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 cursor-pointer">Anuluj</button>
+          <button type="button" onclick="saveCellModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 cursor-pointer">Zapisz</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ZMIANA KODU PIN -->
+  <div id="pinSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Zmień kod PIN logowania</h3>
+        <button type="button" onclick="closePinSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Nowy kod PIN (4–8 cyfr)</label>
+        <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closePinSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="saveNewPin()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Zapisz PIN</button>
       </div>
     </div>
   </div>
@@ -542,449 +732,113 @@
       'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
       'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
     ];
-
     const AVAILABLE_YEARS = [2025, 2026, 2027];
 
-    // 8 wymaganych kategorii wydatków
-    const CATEGORIES_META = [
-      { id: 'jedzenie', name: 'Jedzenie', cutType: 'partial', cutFactor: 0.72, tip: 'Ogranicz częste drobne zakupy i fast foody (np. McDonald’s, kebab) do 1x w tygodniu.' },
-      { id: 'paliwo', name: 'Paliwo', cutType: 'partial', cutFactor: 0.85, tip: 'Tankuj pełny bak przy okazji dłuższych tras (Orlen, Avia, Moya) zamiast drobnych dolewek.' },
-      { id: 'auto', name: 'Auto', cutType: 'partial', cutFactor: 0.75, tip: 'Ogranicz częste myjnie i drobne wydatki eksploatacyjne, gdy spada liczba godzin na zleceniu.' },
-      { id: 'zdrowie', name: 'Zdrowie', cutType: 'essential', cutFactor: 1.0, tip: 'Koszt priorytetowy (np. stomatolog / wizyty) — warto odkładać na niego z lepszych miesięcy.' },
-      { id: 'alkohol', name: 'Alkohol', cutType: 'cut', cutFactor: 0.0, tip: 'Najprostsze cięcie na start — wyzerowanie lub twardy limit (np. maks. 20–30 zł/mies.).' },
-      { id: 'akcesoria', name: 'Akcesoria', cutType: 'cut', cutFactor: 0.35, tip: 'Drobne dodatki i akcesoria łatwo przyciąć nawet o 60–70% przez zasadę 24h.' },
-      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', cutType: 'cut', cutFactor: 0.45, tip: 'Przejrzyj Apple, Google (YouTube / One), Netflix i PlayStation — zostaw tylko aktywnie używane.' },
-      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', cutType: 'partial', cutFactor: 0.55, tip: 'Ustal limit na Allegro i przelewy BLIK na osoby prywatne, aby chronić bazę pod zlecenie.' }
+    // Bazowe 8 kolumn budżetu
+    const BASE_CATEGORIES = [
+      { id: 'jedzenie', name: 'Jedzenie', isCustom: false },
+      { id: 'paliwo', name: 'Paliwo', isCustom: false },
+      { id: 'auto', name: 'Auto', isCustom: false },
+      { id: 'zdrowie', name: 'Zdrowie', isCustom: false },
+      { id: 'alkohol', name: 'Alkohol', isCustom: false },
+      { id: 'akcesoria', name: 'Akcesoria', isCustom: false },
+      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false },
+      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false }
     ];
 
-    // Predefiniowane miesiące nawiązujące do wyciągu ING (10.10.2026–04.12.2026) i wzoru ze zrzutów ekranu
-    const PRELOADED_MONTHS = {
-      '2026-10': {
-        badge: 'Wyciąg ING (10.10–31.10.2026)',
-        description: 'Transakcje z wyciągu ING za Październik 2026 (10.10–31.10.2026) + miejsce na Twoje płatności gotówkowe.',
-        income: 4200,
-        targetLimit: 3200,
-        entries: {
-          jedzenie: [
-            { amount: 20.02, note: 'Biedronka Wiskitki 10.10', method: 'card' },
-            { amount: 38.80, note: 'McDonald’s Żyrardów 10.10', method: 'card' },
-            { amount: 26.00, note: 'Marok-Pol Wiskitki 11.10', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Żyrardów 12.10', method: 'card' },
-            { amount: 56.75, note: 'Dino Waleriany 12.10', method: 'card' },
-            { amount: 9.70,  note: 'Dino Waleriany 12.10', method: 'card' },
-            { amount: 57.30, note: 'McDonald’s Skierniewice 12.10', method: 'card' },
-            { amount: 19.93, note: 'Biedronka Żyrardów 13.10', method: 'card' },
-            { amount: 73.45, note: 'Biedronka Grodzisk 13.10', method: 'card' },
-            { amount: 19.93, note: 'Biedronka Żyrardów 14.10', method: 'card' },
-            { amount: 7.97,  note: 'Dino Waleriany 14.10', method: 'card' },
-            { amount: 22.92, note: 'Biedronka Żyrardów 15.10', method: 'card' },
-            { amount: 24.65, note: 'Biedronka Żyrardów 15.10', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Żyrardów 16.10', method: 'card' },
-            { amount: 18.86, note: 'Biedronka Żyrardów 16.10', method: 'card' },
-            { amount: 38.86, note: 'Dino Waleriany 17.10', method: 'card' },
-            { amount: 36.40, note: 'McDonald’s MOP Polic 18.10', method: 'card' },
-            { amount: 56.00, note: 'McDonald’s MOP Morzęcino 18.10', method: 'card' },
-            { amount: 13.73, note: 'Biedronka Prudnik 19.10', method: 'card' },
-            { amount: 15.61, note: 'Biedronka Tychy 19.10', method: 'card' },
-            { amount: 9.93,  note: 'Biedronka Pilica 19.10', method: 'card' },
-            { amount: 12.10, note: 'McDonald’s Stobiecko 19.10', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Grodzisk 20.10', method: 'card' },
-            { amount: 24.83, note: 'Dino Waleriany 20.10', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Żyrardów 22.10', method: 'card' },
-            { amount: 32.70, note: 'Biedronka Wiskitki 23.10', method: 'card' },
-            { amount: 3.99,  note: 'Biedronka Wiskitki 23.10', method: 'card' },
-            { amount: 25.69, note: 'Dino Waleriany 23.10', method: 'card' },
-            { amount: 21.83, note: 'Biedronka Wiskitki 24.10', method: 'card' },
-            { amount: 3.95,  note: 'Biedronka Wiskitki 24.10', method: 'card' },
-            { amount: 36.00, note: 'McDonald’s Bełchów 25.10', method: 'card' },
-            { amount: 21.00, note: 'McDonald’s MOP Polic 25.10', method: 'card' },
-            { amount: 24.92, note: 'KFC Poznań Statoil 25.10', method: 'card' },
-            { amount: 36.40, note: 'McDonald’s MOP Łęka 26.10', method: 'card' },
-            { amount: 12.99, note: 'Żabka Warszawa 26.10', method: 'card' },
-            { amount: 14.93, note: 'Dino Waleriany 26.10', method: 'card' },
-            { amount: 32.92, note: 'Biedronka Żyrardów 27.10', method: 'card' },
-            { amount: 14.20, note: 'Dino Waleriany 27.10', method: 'card' },
-            { amount: 29.69, note: 'Biedronka Żyrardów 28.10', method: 'card' },
-            { amount: 20.46, note: 'Dino Waleriany 28.10', method: 'card' },
-            { amount: 22.62, note: 'Biedronka Żyrardów 29.10', method: 'card' },
-            { amount: 29.77, note: 'Dino Waleriany 29.10', method: 'card' },
-            { amount: 33.98, note: 'Biedronka Żyrardów 30.10', method: 'card' },
-            { amount: 2.69,  note: 'Auchan Żyrardów 31.10', method: 'card' },
-            { amount: 45.87, note: 'Dino Waleriany 31.10', method: 'card' }
-          ],
-          paliwo: [
-            { amount: 299.97, note: 'Stacja Paliw Avia Wiskitki 11.10', method: 'card' },
-            { amount: 15.00,  note: 'Stacja Moya Puszcza M. 11.10', method: 'card' },
-            { amount: 22.99,  note: 'Stacja Moya Puszcza M. 12.10', method: 'card' },
-            { amount: 408.43, note: 'Stacja Paliw Avia Wiskitki 18.10', method: 'card' },
-            { amount: 6.09,   note: 'Orlen Wrocław 18.10', method: 'card' },
-            { amount: 12.49,  note: 'Orlen Rawa Mazowiecka 20.10', method: 'card' },
-            { amount: 201.93, note: 'Orlen Książenice 21.10', method: 'card' },
-            { amount: 6.09,   note: 'Stacja Paliw Strzałków 25.10', method: 'card' }
-          ],
-          auto: [
-            { amount: 28.00, note: 'Ergo Hestia składka 11.10', method: 'card' },
-            { amount: 25.01, note: 'Inter Auto Żyrardów 31.10', method: 'card' }
-          ],
-          zdrowie: [
-            { amount: 700.00, note: 'Poradnia Stomatologiczna Mszczonów 16.10', method: 'card' },
-            { amount: 300.00, note: 'Atut Strefa Rozwoju (opłata za szkołę) 30.10', method: 'card' }
-          ],
-          alkohol: [
-            { amount: 40.96, note: 'Żabka Warszawa 21.10', method: 'card' }
-          ],
-          akcesoria: [
-            { amount: 70.00, note: 'Laboratorium urody 24.10', method: 'card' }
-          ],
-          rozrywka: [
-            { amount: 41.00, note: 'PlayStation Hilversum 11.10', method: 'card' },
-            { amount: 59.99, note: 'Google YouTube 12.10', method: 'card' },
-            { amount: 37.00, note: 'Netflix.com 23.10', method: 'card' },
-            { amount: 23.99, note: 'Google One 25.10', method: 'card' },
-            { amount: 4.99,  note: 'Google YouTube 27.10', method: 'card' },
-            { amount: 4.99,  note: 'Apple.com/bill 28.10', method: 'card' },
-            { amount: 4.99,  note: 'Apple.com/bill 30.10', method: 'card' }
-          ],
-          zakupy_przelewy: [
-            { amount: 150.00, note: 'Przelew CABP 11.10', method: 'card' },
-            { amount: 180.00, note: 'Przelew CABP 11.10', method: 'card' },
-            { amount: 26.00,  note: 'Przelew BLIK Masiusiak 16.10', method: 'card' },
-            { amount: 100.00, note: 'Mandat Pierwszy US Opole 17.10', method: 'card' },
-            { amount: 550.00, note: 'Przelew BLIK Mirek 21.10', method: 'card' },
-            { amount: 42.89,  note: 'Allegro.pl 24.10', method: 'card' },
-            { amount: 268.95, note: 'Allegro.pl 24.10', method: 'card' },
-            { amount: 800.00, note: 'Mandat Pierwszy US Opole 26.10', method: 'card' }
-          ]
-        }
-      },
-      '2026-11': {
-        badge: 'Wyciąg ING (01.11–30.11.2026)',
-        description: 'Pełny wyciąg z konta ING za Listopad 2026 (wpływ ze zlecenia 5 000,00 zł) + miejsce na Twoje wydatki gotówką.',
-        income: 5000,
-        targetLimit: 3500,
-        entries: {
-          jedzenie: [
-            { amount: 41.40, note: 'McDonald’s Żyrardów 01.11', method: 'card' },
-            { amount: 34.69, note: 'Biedronka Żyrardów 02.11', method: 'card' },
-            { amount: 13.01, note: 'Biedronka Żyrardów 03.11', method: 'card' },
-            { amount: 39.95, note: 'Dino Waleriany 03.11', method: 'card' },
-            { amount: 22.01, note: 'Biedronka Żyrardów 04.11', method: 'card' },
-            { amount: 32.00, note: 'Biedronka Żyrardów 05.11', method: 'card' },
-            { amount: 26.13, note: 'Carrefour Grodzisk 05.11', method: 'card' },
-            { amount: 29.90, note: 'Biedronka Żyrardów 06.11', method: 'card' },
-            { amount: 3.70,  note: 'Dino Waleriany 06.11', method: 'card' },
-            { amount: 78.70, note: 'U Koguta Jesionka 07.11', method: 'card' },
-            { amount: 67.23, note: 'Biedronka Wiskitki 07.11', method: 'card' },
-            { amount: 41.80, note: 'McDonald’s Żyrardów 07.11', method: 'card' },
-            { amount: 29.90, note: 'Biedronka Żyrardów 09.11', method: 'card' },
-            { amount: 35.06, note: 'Auchan Żyrardów 09.11', method: 'card' },
-            { amount: 10.08, note: 'Auchan Żyrardów 09.11', method: 'card' },
-            { amount: 29.90, note: 'Biedronka Żyrardów 10.11', method: 'card' },
-            { amount: 12.37, note: 'Dino Waleriany 10.11', method: 'card' },
-            { amount: 29.00, note: 'Biedronka Żyrardów 12.11', method: 'card' },
-            { amount: 18.67, note: 'Dino Waleriany 12.11', method: 'card' },
-            { amount: 29.00, note: 'Biedronka Żyrardów 13.11', method: 'card' },
-            { amount: 16.97, note: 'Dino Waleriany 13.11', method: 'card' },
-            { amount: 84.47, note: 'Żabka Żyrardów 13.11', method: 'card' },
-            { amount: 32.06, note: 'Dino Waleriany 14.11', method: 'card' },
-            { amount: 67.37, note: 'Żabka Żyrardów 14.11', method: 'card' },
-            { amount: 26.98, note: 'Żabka Żyrardów 14.11', method: 'card' },
-            { amount: 63.87, note: 'Żabka Mszczonów 15.11', method: 'card' },
-            { amount: 23.92, note: 'Biedronka Żyrardów 16.11', method: 'card' },
-            { amount: 25.65, note: 'Biedronka Grodzisk 16.11', method: 'card' },
-            { amount: 26.91, note: 'Biedronka Żyrardów 17.11', method: 'card' },
-            { amount: 52.38, note: 'Dino Waleriany 17.11', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Żyrardów 18.11', method: 'card' },
-            { amount: 27.21, note: 'Biedronka Żyrardów 19.11', method: 'card' },
-            { amount: 8.71,  note: 'Dino Waleriany 19.11', method: 'card' },
-            { amount: 19.93, note: 'Biedronka Żyrardów 20.11', method: 'card' },
-            { amount: 26.50, note: 'Alan Kebab Grodzisk 20.11', method: 'card' },
-            { amount: 11.70, note: 'U Koguta Jesionka 21.11', method: 'card' },
-            { amount: 64.00, note: 'Shahjalal Food Żyrardów 21.11', method: 'card' },
-            { amount: 56.24, note: 'Dino Waleriany 21.11', method: 'card' },
-            { amount: 99.50, note: 'McDonald’s Żyrardów 22.11', method: 'card' },
-            { amount: 35.79, note: 'Biedronka Żyrardów 23.11', method: 'card' },
-            { amount: 13.41, note: 'Dino Waleriany 23.11', method: 'card' },
-            { amount: 65.40, note: 'U Koguta Jesionka 23.11', method: 'card' },
-            { amount: 2.00,  note: 'McDonald’s Żyrardów 24.11', method: 'card' },
-            { amount: 19.93, note: 'Biedronka Żyrardów 24.11', method: 'card' },
-            { amount: 52.01, note: 'Biedronka Grodzisk 24.11', method: 'card' },
-            { amount: 20.93, note: 'Biedronka Żyrardów 25.11', method: 'card' },
-            { amount: 9.38,  note: 'Biedronka Grodzisk 25.11', method: 'card' },
-            { amount: 29.00, note: 'Biedronka Żyrardów 26.11', method: 'card' },
-            { amount: 25.91, note: 'Biedronka Żyrardów 27.11', method: 'card' },
-            { amount: 42.53, note: 'Dino Waleriany 28.11', method: 'card' },
-            { amount: 35.30, note: 'McDonald’s Żyrardów 29.11', method: 'card' },
-            { amount: 29.90, note: 'Biedronka Grodzisk 30.11', method: 'card' },
-            { amount: 24.82, note: 'Dino Waleriany 30.11', method: 'card' }
-          ],
-          paliwo: [
-            { amount: 24.39,  note: 'Orlen Żyrardów 07.11', method: 'card' },
-            { amount: 297.46, note: 'Orlen Grodzisk 12.11', method: 'card' },
-            { amount: 204.95, note: 'Orlen Grodzisk 19.11', method: 'card' },
-            { amount: 100.17, note: 'Stacja Moya Puszcza M. 27.11', method: 'card' }
-          ],
-          auto: [
-            { amount: 19.00,  note: 'Myjnia Wiskitki (5+5+2+5+2 zł) 01.11', method: 'card' },
-            { amount: 12.00,  note: 'Inter Auto Żyrardów 07.11', method: 'card' },
-            { amount: 28.00,  note: 'Ergo Hestia składka 19.11', method: 'card' },
-            { amount: 16.00,  note: 'Kolorowa Piana (5+5+5+1 zł) 21.11', method: 'card' },
-            { amount: 757.83, note: 'Ergo Hestia Polisa 911057206611 30.11', method: 'card' }
-          ],
-          zdrowie: [],
-          alkohol: [
-            { amount: 11.80, note: 'Żabka Żyrardów 01.11', method: 'card' },
-            { amount: 19.50, note: 'Żabka Grodzisk 23.11', method: 'card' }
-          ],
-          akcesoria: [
-            { amount: 8.99,   note: 'Rossmann Żyrardów 14.11', method: 'card' },
-            { amount: 163.99, note: 'LPP Cropp Żyrardów 14.11', method: 'card' },
-            { amount: 89.97,  note: 'Sinsay Suchy Las 14.11', method: 'card' },
-            { amount: 59.99,  note: 'Elmas Mrówka Żyrardów 23.11', method: 'card' }
-          ],
-          rozrywka: [
-            { amount: 8.99,  note: 'Google One 04.11', method: 'card' },
-            { amount: 41.00, note: 'PlayStation Hilversum 11.11', method: 'card' },
-            { amount: 59.99, note: 'Google YouTube 12.11', method: 'card' },
-            { amount: 4.99,  note: 'Apple.com/bill 18.11', method: 'card' },
-            { amount: 37.00, note: 'Netflix.com 23.11', method: 'card' },
-            { amount: 23.99, note: 'Google One 25.11', method: 'card' },
-            { amount: 4.99,  note: 'Google YouTube 27.11', method: 'card' },
-            { amount: 4.99,  note: 'Apple.com/bill 28.11', method: 'card' },
-            { amount: 4.99,  note: 'Apple.com/bill 30.11', method: 'card' }
-          ],
-          zakupy_przelewy: [
-            { amount: 100.00,  note: 'Przelew BLIK Masiusiak 02.11', method: 'card' },
-            { amount: 25.85,   note: 'Allegro.pl 07.11', method: 'card' },
-            { amount: 420.94,  note: 'Allegro.pl 07.11', method: 'card' },
-            { amount: 150.00,  note: 'Przelew CABP 12.11', method: 'card' },
-            { amount: 168.00,  note: 'Przelew CABP 12.11', method: 'card' },
-            { amount: 180.00,  note: 'Przelew BLIK Masiusiak 12.11', method: 'card' },
-            { amount: 65.95,   note: 'Allegro.pl 14.11', method: 'card' },
-            { amount: 1000.00, note: 'Przelew „Rachunki” Jolanta Hryń 14.11', method: 'card' },
-            { amount: 105.00,  note: 'Przelew BLIK Masiusiak 15.11', method: 'card' },
-            { amount: 139.95,  note: 'Allegro.pl 20.11', method: 'card' },
-            { amount: 20.00,   note: 'Przelew BLIK Olek Gonera 23.11', method: 'card' },
-            { amount: 100.00,  note: 'Przelew BLIK Karol 24.11', method: 'card' }
-          ]
-        }
-      },
-      '2026-12': {
-        badge: 'Wyciąg ING (01.12–04.12.2026) + na bieżąco',
-        description: 'Transakcje z wyciągu ING za początek Grudnia 2026 (01.12–04.12) — dopisuj kolejne wydatki kartą i gotówką!',
-        income: 4500,
-        targetLimit: 3200,
-        entries: {
-          jedzenie: [
-            { amount: 24.51, note: 'Biedronka Grodzisk 01.12', method: 'card' },
-            { amount: 23.18, note: 'Dino Waleriany 01.12', method: 'card' },
-            { amount: 20.63, note: 'Biedronka Grodzisk 02.12', method: 'card' },
-            { amount: 27.28, note: 'Dino Waleriany 02.12', method: 'card' },
-            { amount: 23.28, note: 'Biedronka Grodzisk 03.12', method: 'card' },
-            { amount: 20.93, note: 'Dino Waleriany 03.12', method: 'card' },
-            { amount: 24.58, note: 'Biedronka Grodzisk 04.12 (blokada)', method: 'card' }
-          ],
-          paliwo: [],
-          auto: [],
-          zdrowie: [],
-          alkohol: [],
-          akcesoria: [],
-          rozrywka: [],
-          zakupy_przelewy: []
-        }
-      }
-    };
+    const VACATION_SUBCATEGORIES = ['Jedzenie', 'Paliwo', 'Atrakcje', 'Zabawa', 'Alkohol', 'Nocleg i inne'];
 
-    // Szablony do wczytania w dowolnym miesiącu (plan cięć na zlecenie oraz wzór ze zrzutów ekranu)
-    const TEMPLATES = {
-      cuts: {
-        label: 'Plan cięć na zlecenie',
-        income: 3800,
-        targetLimit: 2450,
-        entries: {
-          jedzenie: [
-            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 1', method: 'card' },
-            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 2', method: 'card' },
-            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 3', method: 'card' },
-            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 4', method: 'card' },
-            { amount: 45.00, note: 'Limit na jedzenie na mieście', method: 'cash' }
-          ],
-          paliwo: [
-            { amount: 150.00, note: 'Paliwo — tydz. 1–2', method: 'card' },
-            { amount: 150.00, note: 'Paliwo — tydz. 3–4', method: 'card' }
-          ],
-          auto: [
-            { amount: 15.00, note: 'Myjnia bezdotykowa (limit)', method: 'cash' },
-            { amount: 85.00, note: 'Bufor na drobne części', method: 'card' }
-          ],
-          zdrowie: [
-            { amount: 150.00, note: 'Rezerwa na zdrowie', method: 'card' }
-          ],
-          alkohol: [],
-          akcesoria: [
-            { amount: 50.00, note: 'Miesięczny limit na akcesoria', method: 'cash' }
-          ],
-          rozrywka: [
-            { amount: 37.00, note: 'Wybrana 1 subskrypcja', method: 'card' },
-            { amount: 23.99, note: 'Chmura Google One', method: 'card' }
-          ],
-          zakupy_przelewy: [
-            { amount: 450.00, note: 'Część na rachunki', method: 'card' },
-            { amount: 100.00, note: 'Limit na Allegro / BLIK', method: 'card' }
-          ]
-        }
-      },
-      screenshot: {
-        label: 'Wzór ze zrzutów ekranu',
-        income: 4200,
-        targetLimit: 2750,
-        entries: {
-          jedzenie: [
-            { amount: 11.98, note: 'Wzór ze zrzutu ekranu — Lp. 1', method: 'cash' },
-            { amount: 20.76, note: 'Wzór ze zrzutu ekranu — Lp. 2', method: 'cash' },
-            { amount: 33.89, note: 'Wzór ze zrzutu ekranu — Lp. 3', method: 'cash' },
-            { amount: 19.24, note: 'Wzór ze zrzutu ekranu — Lp. 4', method: 'cash' },
-            { amount: 11.98, note: 'Wzór ze zrzutu ekranu — Lp. 5', method: 'cash' },
-            { amount: 38.00, note: 'Wzór ze zrzutu ekranu — Lp. 6', method: 'cash' },
-            { amount: 4.89,  note: 'Wzór ze zrzutu ekranu — Lp. 7', method: 'cash' },
-            { amount: 11.44, note: 'Wzór ze zrzutu ekranu — Lp. 8', method: 'cash' },
-            { amount: 6.54,  note: 'Wzór ze zrzutu ekranu — Lp. 9', method: 'cash' },
-            { amount: 21.48, note: 'Wzór ze zrzutu ekranu — Lp. 10', method: 'cash' },
-            { amount: 9.30,  note: 'Wzór ze zrzutu ekranu — Lp. 11', method: 'cash' },
-            { amount: 36.00, note: 'Wzór ze zrzutu ekranu — Lp. 12', method: 'cash' }
-          ],
-          paliwo: [
-            { amount: 100.00, note: 'Paliwo — wpis 1 (wzór)', method: 'card' },
-            { amount: 100.00, note: 'Paliwo — wpis 2 (wzór)', method: 'card' },
-            { amount: 100.00, note: 'Paliwo — wpis 3 (wzór)', method: 'card' },
-            { amount: 100.00, note: 'Paliwo — wpis 4 (wzór)', method: 'card' }
-          ],
-          auto: [
-            { amount: 901.93, note: 'Auto — wpis 1 (wzór)', method: 'card' },
-            { amount: 1.00,   note: 'Auto — wpis 2 (wzór)', method: 'cash' },
-            { amount: 9.00,   note: 'Auto — wpis 3 (wzór)', method: 'cash' }
-          ],
-          zdrowie: [
-            { amount: 149.00, note: 'Zdrowie — wpis 1 (wzór)', method: 'card' },
-            { amount: 100.00, note: 'Zdrowie — wpis 2 (wzór)', method: 'cash' },
-            { amount: 680.00, note: 'Zdrowie — wpis 3 (wzór)', method: 'card' }
-          ],
-          alkohol: [
-            { amount: 12.98, note: 'Alkohol — wpis 1 (wzór)', method: 'cash' },
-            { amount: 19.50, note: 'Alkohol — wpis 2 (wzór)', method: 'cash' }
-          ],
-          akcesoria: [
-            { amount: 15.00, note: 'Akcesoria — wpis 1 (wzór)', method: 'cash' },
-            { amount: 29.00, note: 'Akcesoria — wpis 2 (wzór)', method: 'cash' },
-            { amount: 9.47,  note: 'Akcesoria — wpis 3 (wzór)', method: 'cash' },
-            { amount: 2.69,  note: 'Akcesoria — wpis 4 (wzór)', method: 'cash' },
-            { amount: 3.00,  note: 'Akcesoria — wpis 5 (wzór)', method: 'cash' },
-            { amount: 22.40, note: 'Akcesoria — wpis 6 (wzór)', method: 'cash' },
-            { amount: 7.00,  note: 'Akcesoria — wpis 7 (wzór)', method: 'cash' },
-            { amount: 59.99, note: 'Akcesoria — wpis 8 (wzór)', method: 'card' }
-          ],
-          rozrywka: [
-            { amount: 37.00, note: 'Netflix.com', method: 'card' },
-            { amount: 41.00, note: 'PlayStation', method: 'card' },
-            { amount: 23.99, note: 'Google One', method: 'card' }
-          ],
-          zakupy_przelewy: [
-            { amount: 139.95, note: 'Allegro.pl', method: 'card' },
-            { amount: 100.00, note: 'Przelew BLIK', method: 'card' }
-          ]
-        }
-      }
-    };
-
-    const STORAGE_KEY = 'lukasz_monthly_cash_budget_ghpages_v1';
+    const STORAGE_KEY = 'wydatki_system_v2_pin_ocr';
 
     let appState = {
+      pinCode: '1234',
+      isUnlocked: false,
+      activeTab: 'dashboard',
       selectedYear: 2026,
       selectedMonth: 12,
-      quickMethod: 'cash',
       paymentFilter: 'all',
-      showSummary: true,
       months: {}
     };
 
-    let modalCtx = {
-      catId: null,
-      entryIndex: null,
-      isNew: false,
-      method: 'cash'
-    };
+    let smartPayMethod = 'cash';
+    let uploadedReceiptDataUrl = null;
+    let modalCtx = { colId: null, entryIndex: null, isNew: false, method: 'cash', isCustom: false };
 
-    function getMonthKey(year, month) {
-      return `${year}-${String(month).padStart(2, '0')}`;
+    function getMonthKey(y, m) {
+      return `${y}-${String(m).padStart(2, '0')}`;
     }
 
-    function getMonthTitle(year, month) {
-      return `${MONTH_NAMES[month - 1]} ${year}`;
+    function getMonthTitle(y, m) {
+      return `${MONTH_NAMES[m - 1]} ${y}`;
     }
 
-    function cloneEntries(obj) {
-      const copy = {};
-      CATEGORIES_META.forEach(c => {
-        copy[c.id] = Array.isArray(obj?.[c.id])
-          ? obj[c.id].map(item => ({
-              amount: Number(item.amount) || 0,
-              note: item.note || '',
-              method: item.method === 'cash' ? 'cash' : 'card'
-            }))
-          : [];
-      });
-      return copy;
-    }
+    function createDefaultMonth(y, m) {
+      const key = getMonthKey(y, m);
+      const entries = {
+        jedzenie: [],
+        paliwo: [],
+        auto: [],
+        zdrowie: [],
+        alkohol: [],
+        akcesoria: [],
+        rozrywka: [],
+        zakupy_przelewy: []
+      };
 
-    function createDefaultMonthRecord(year, month) {
-      const key = getMonthKey(year, month);
-      if (PRELOADED_MONTHS[key]) {
-        const src = PRELOADED_MONTHS[key];
-        return {
-          badge: src.badge,
-          description: src.description,
-          income: src.income,
-          targetLimit: src.targetLimit,
-          entries: cloneEntries(src.entries)
-        };
+      if (key === '2026-12') {
+        entries.jedzenie = [
+          { amount: 24.51, note: 'Biedronka Grodzisk 01.12', method: 'card', date: '2026-12-01' },
+          { amount: 23.18, note: 'Dino Waleriany 01.12', method: 'card', date: '2026-12-01' },
+          { amount: 20.63, note: 'Biedronka Grodzisk 02.12', method: 'card', date: '2026-12-02' },
+          { amount: 27.28, note: 'Dino Waleriany 02.12', method: 'card', date: '2026-12-02' },
+          { amount: 23.28, note: 'Biedronka Grodzisk 03.12', method: 'card', date: '2026-12-03' },
+          { amount: 20.93, note: 'Dino Waleriany 03.12', method: 'card', date: '2026-12-03' },
+          { amount: 24.58, note: 'Biedronka Grodzisk 04.12', method: 'card', date: '2026-12-04' }
+        ];
       }
+
       return {
-        badge: 'Własny arkusz miesiąca',
-        description: `Arkusz wydatków na ${getMonthTitle(year, month)} — dodawaj wydatki gotówką oraz kartą i BLIK.`,
-        income: 4200,
-        targetLimit: 3000,
-        entries: cloneEntries({})
+        income: 4500,
+        targetLimit: 3200,
+        customColumns: [],
+        entries
       };
     }
 
-    function ensureMonthData(year, month) {
-      const key = getMonthKey(year, month);
+    function ensureMonth(y, m) {
+      const key = getMonthKey(y, m);
       if (!appState.months[key]) {
-        appState.months[key] = createDefaultMonthRecord(year, month);
+        appState.months[key] = createDefaultMonth(y, m);
+      }
+      if (!Array.isArray(appState.months[key].customColumns)) {
+        appState.months[key].customColumns = [];
       }
       return appState.months[key];
     }
 
-    function getCurrentMonthRecord() {
-      return ensureMonthData(appState.selectedYear, appState.selectedMonth);
+    function getCurrentMonth() {
+      return ensureMonth(appState.selectedYear, appState.selectedMonth);
     }
 
-    function formatPLN(num) {
-      const safe = Number(num) || 0;
-      return safe.toLocaleString('pl-PL', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }) + ' zł';
+    function getAllColumnsForMonth(rec) {
+      const custom = (rec.customColumns || []).map(c => ({
+        id: c.id,
+        name: c.name,
+        isCustom: true
+      }));
+      return [...BASE_CATEGORIES, ...custom];
+    }
+
+    function formatPLN(val) {
+      const num = Number(val) || 0;
+      return num.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
     }
 
     function parseAmount(raw) {
       if (typeof raw === 'number') return isFinite(raw) ? Math.max(0, Math.round(raw * 100) / 100) : 0;
-      const cleaned = String(raw || '')
-        .replace(/zł/gi, '')
-        .replace(/\s+/g, '')
-        .replace(',', '.');
-      const val = parseFloat(cleaned);
-      return isNaN(val) || !isFinite(val) ? null : Math.max(0, Math.round(val * 100) / 100);
+      const cleaned = String(raw || '').replace(/zł/gi, '').replace(/\s+/g, '').replace(',', '.');
+      const v = parseFloat(cleaned);
+      return isNaN(v) || !isFinite(v) ? null : Math.max(0, Math.round(v * 100) / 100);
     }
 
     function showToast(msg) {
@@ -992,727 +846,848 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-      }, 2600);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function saveToStorage() {
+    function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          pinCode: appState.pinCode,
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
-          quickMethod: appState.quickMethod,
           paymentFilter: appState.paymentFilter,
-          showSummary: appState.showSummary,
           months: appState.months
         }));
       } catch (e) {
-        console.warn('Nie udało się zapisać stanu w localStorage:', e);
+        console.warn('Błąd zapisu:', e);
       }
     }
 
-    function loadFromStorage() {
-      ['2026-10', '2026-11', '2026-12'].forEach(k => {
-        const [y, m] = k.split('-').map(Number);
-        appState.months[k] = createDefaultMonthRecord(y, m);
-      });
-
+    function loadState() {
+      ensureMonth(2026, 12);
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.months) {
+        if (parsed) {
+          if (parsed.pinCode) appState.pinCode = String(parsed.pinCode);
           if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
           if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
-          if (parsed.quickMethod === 'cash' || parsed.quickMethod === 'card') appState.quickMethod = parsed.quickMethod;
           if (['all', 'cash', 'card'].includes(parsed.paymentFilter)) appState.paymentFilter = parsed.paymentFilter;
-          if (typeof parsed.showSummary === 'boolean') appState.showSummary = parsed.showSummary;
-
-          Object.keys(parsed.months).forEach(key => {
-            const mRec = parsed.months[key];
-            if (mRec && mRec.entries) {
-              appState.months[key] = {
-                badge: mRec.badge || 'Zapisany miesiąc',
-                description: mRec.description || '',
-                income: typeof mRec.income === 'number' ? mRec.income : 4200,
-                targetLimit: typeof mRec.targetLimit === 'number' ? mRec.targetLimit : 3000,
-                entries: cloneEntries(mRec.entries)
-              };
-            }
-          });
+          if (parsed.months && typeof parsed.months === 'object') {
+            appState.months = parsed.months;
+          }
         }
       } catch (e) {
-        console.warn('Błąd odczytu z localStorage:', e);
+        console.warn('Błąd odczytu:', e);
       }
     }
 
-    function initMonthYearControls() {
-      const mSel = document.getElementById('monthSelect');
-      const ySel = document.getElementById('yearSelect');
-
-      mSel.innerHTML = MONTH_NAMES.map((name, idx) =>
-        `<option value="${idx + 1}">${name}</option>`
-      ).join('');
-
-      ySel.innerHTML = AVAILABLE_YEARS.map(y =>
-        `<option value="${y}">${y}</option>`
-      ).join('');
+    /* ================= LOGOWANIE PIN ================= */
+    function unlockPanel() {
+      const inp = document.getElementById('pinLoginInput');
+      const err = document.getElementById('pinErrorMsg');
+      if (inp.value === appState.pinCode) {
+        appState.isUnlocked = true;
+        err.classList.add('hidden');
+        inp.value = '';
+        document.getElementById('lockScreen').classList.add('hidden');
+        renderAll();
+      } else {
+        err.classList.remove('hidden');
+        inp.value = '';
+        inp.focus();
+      }
     }
 
-    function syncMonthYearControls() {
-      document.getElementById('monthSelect').value = String(appState.selectedMonth);
-      document.getElementById('yearSelect').value = String(appState.selectedYear);
+    function lockPanel() {
+      closeSidebar();
+      appState.isUnlocked = false;
+      document.getElementById('pinLoginInput').value = '';
+      document.getElementById('pinErrorMsg').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById('pinLoginInput');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        inp.classList.remove('pin-dots-input');
+      } else {
+        inp.type = 'password';
+        inp.classList.add('pin-dots-input');
+      }
+    }
+
+    function openPinSettingsModal() {
+      closeSidebar();
+      document.getElementById('newPinInput').value = '';
+      document.getElementById('pinSettingsModal').classList.remove('hidden');
+    }
+
+    function closePinSettingsModal() {
+      document.getElementById('pinSettingsModal').classList.add('hidden');
+    }
+
+    function saveNewPin() {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4,8}$/.test(val)) {
+        showToast('PIN musi składać się z 4 do 8 cyfr');
+        return;
+      }
+      appState.pinCode = val;
+      saveState();
+      closePinSettingsModal();
+      showToast('Zapisano nowy kod PIN');
+    }
+
+    /* ================= MENU BOCZNE I ZAKŁADKI ================= */
+    function openSidebar() {
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('sidebarDrawer').classList.remove('-translate-x-full');
+    }
+
+    function closeSidebar() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('sidebarDrawer').classList.add('-translate-x-full');
+    }
+
+    function switchTab(tabId) {
+      appState.activeTab = tabId;
+      closeSidebar();
+
+      const tabs = ['dashboard', 'sheet', 'receipt', 'sums', 'receipts_archive'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabId);
+
+        const nav = document.getElementById(`nav-${t}`);
+        if (nav) {
+          if (t === tabId) {
+            nav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-blue-50 text-blue-700 transition cursor-pointer';
+          } else {
+            nav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+          }
+        }
+      });
+
+      const titles = {
+        dashboard: 'Mój pulpit',
+        sheet: 'Arkusz kolumnowy',
+        receipt: 'Paragon / Dodaj wydatek',
+        sums: 'Sumy kategorii',
+        receipts_archive: 'Zapisane paragony'
+      };
+      document.getElementById('topBarTitle').textContent = titles[tabId] || 'Budżet';
+
+      if (tabId === 'receipt') {
+        initSmartForm();
+      }
+      renderAll();
+    }
+
+    /* ================= NAWIGACJA MIESIĄCA ================= */
+    function initMonthYearSelects() {
+      document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+      document.getElementById('yearSelect').innerHTML = AVAILABLE_YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
     }
 
     function onMonthYearChange() {
-      appState.selectedMonth = Number(document.getElementById('monthSelect').value) || 12;
-      appState.selectedYear = Number(document.getElementById('yearSelect').value) || 2026;
-      ensureMonthData(appState.selectedYear, appState.selectedMonth);
-      saveToStorage();
-      render();
-      showToast(`Wybrano: Wydatki ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
+      appState.selectedMonth = Number(document.getElementById('monthSelect').value);
+      appState.selectedYear = Number(document.getElementById('yearSelect').value);
+      ensureMonth(appState.selectedYear, appState.selectedMonth);
+      saveState();
+      renderAll();
     }
 
     function stepMonth(delta) {
       let m = appState.selectedMonth + delta;
       let y = appState.selectedYear;
-      if (m < 1) {
-        m = 12;
-        y -= 1;
-      } else if (m > 12) {
-        m = 1;
-        y += 1;
-      }
-      if (!AVAILABLE_YEARS.includes(y)) {
-        showToast(`Dostępne lata: ${AVAILABLE_YEARS[0]}–${AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1]}`);
-        return;
-      }
+      if (m < 1) { m = 12; y--; }
+      if (m > 12) { m = 1; y++; }
+      if (!AVAILABLE_YEARS.includes(y)) return;
       appState.selectedYear = y;
       appState.selectedMonth = m;
-      ensureMonthData(y, m);
-      saveToStorage();
-      render();
+      ensureMonth(y, m);
+      saveState();
+      renderAll();
     }
 
     function resetCurrentMonth() {
-      const y = appState.selectedYear;
-      const m = appState.selectedMonth;
-      const key = getMonthKey(y, m);
-      appState.months[key] = createDefaultMonthRecord(y, m);
-      saveToStorage();
-      render();
-      showToast(`Przywrócono dane domyślne dla: ${getMonthTitle(y, m)}`);
+      closeSidebar();
+      const key = getMonthKey(appState.selectedYear, appState.selectedMonth);
+      appState.months[key] = createDefaultMonth(appState.selectedYear, appState.selectedMonth);
+      saveState();
+      renderAll();
+      showToast('Wyczyszczono dane bieżącego miesiąca');
     }
 
-    function loadTemplateIntoMonth(templateKey) {
-      const tpl = TEMPLATES[templateKey];
-      if (!tpl) return;
-      const rec = getCurrentMonthRecord();
-      rec.entries = cloneEntries(tpl.entries);
-      rec.income = tpl.income;
-      rec.targetLimit = tpl.targetLimit;
-      rec.badge = tpl.label;
-      rec.description = `Wczytano „${tpl.label}” do miesiąca ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}.`;
-      saveToStorage();
-      render();
-      showToast(`Wczytano „${tpl.label}” do: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
-    }
-
-    function setQuickMethod(method) {
-      appState.quickMethod = method === 'card' ? 'card' : 'cash';
-      saveToStorage();
-      updateQuickBarUI();
-    }
-
-    function updateQuickBarUI() {
-      const cashBtn = document.getElementById('quickMethodCashBtn');
-      const cardBtn = document.getElementById('quickMethodCardBtn');
-      const submitBtn = document.getElementById('quickSubmitBtn');
-
-      if (appState.quickMethod === 'cash') {
-        cashBtn.className = 'px-2.5 py-1 rounded-md font-bold transition cursor-pointer bg-emerald-600 text-white';
-        cardBtn.className = 'px-2.5 py-1 rounded-md font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
-        submitBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer';
-        submitBtn.innerHTML = '<span>+ Dodaj jako Gotówka</span>';
-      } else {
-        cashBtn.className = 'px-2.5 py-1 rounded-md font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
-        cardBtn.className = 'px-2.5 py-1 rounded-md font-bold transition cursor-pointer bg-blue-600 text-white';
-        submitBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white transition cursor-pointer';
-        submitBtn.innerHTML = '<span>+ Dodaj jako Karta i BLIK</span>';
+    function commitIncomeInput(raw) {
+      const v = parseAmount(raw);
+      if (v !== null) {
+        getCurrentMonth().income = v;
+        saveState();
+        renderAll();
+        showToast(`Zaktualizowano wypłatę: ${formatPLN(v)}`);
       }
     }
 
-    function setPaymentFilter(filter) {
-      appState.paymentFilter = filter;
-      saveToStorage();
-      render();
+    /* ================= DODAWANIE WŁASNEJ KOLUMNY (NP. WAKACJE) ================= */
+    function openAddColumnModal() {
+      closeSidebar();
+      document.getElementById('newColumnNameInput').value = '';
+      document.getElementById('addColumnModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newColumnNameInput').focus(), 40);
     }
 
-    function updateFilterButtonsUI() {
+    function closeAddColumnModal() {
+      document.getElementById('addColumnModal').classList.add('hidden');
+    }
+
+    function createCustomColumn() {
+      const name = document.getElementById('newColumnNameInput').value.trim();
+      if (!name) {
+        showToast('Wpisz nazwę kolumny, np. Wydatki z wakacji');
+        return;
+      }
+      const rec = getCurrentMonth();
+      const id = 'custom_' + Date.now();
+      rec.customColumns.push({ id, name });
+      rec.entries[id] = [];
+      saveState();
+      closeAddColumnModal();
+      switchTab('sheet');
+      showToast(`Dodano kolumnę „${name}” do miesiąca ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
+    }
+
+    /* ================= INTELIGENTNE DOPASOWYWANIE KATEGORII I PARAGONU ================= */
+    function classifyTextAutomatically(text, hasVacationColumn) {
+      const t = (text || '').toLowerCase();
+
+      const vacationWords = ['wakacj', 'urlop', 'atrakcj', 'park', 'aquapark', 'basen', 'muzeum', 'wycieczk', 'hotel', 'nocleg', 'pamiątk', 'pamiatk', 'plaż', 'plaz', 'kolejk', 'wesołe', 'wesole', 'zabaw', 'kręgl', 'kregl', 'gokart'];
+      const isVacationContext = hasVacationColumn && vacationWords.some(w => t.includes(w));
+
+      let baseCol = 'zakupy_przelewy';
+      let subCat = 'Nocleg i inne';
+
+      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg/.test(t)) {
+        baseCol = 'paliwo';
+        subCat = 'Paliwo';
+      } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
+        baseCol = 'alkohol';
+        subCat = 'Alkohol';
+      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|restauracj|lody|gofry|jedzeni|bułk|bulki|chleb|sklep spoż/.test(t)) {
+        baseCol = 'jedzenie';
+        subCat = 'Jedzenie';
+      } else if (/myjni|mechanik|olej|opony|ubezpiecz|hestia|pzu|warta|auto|samoch|części|czesci/.test(t)) {
+        baseCol = 'auto';
+        subCat = 'Paliwo';
+      } else if (/aptek|lekarz|stomatolog|dentyst|lek|badani|szpital|zdrow/.test(t)) {
+        baseCol = 'zdrowie';
+        subCat = 'Nocleg i inne';
+      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|koncert|gra/.test(t)) {
+        baseCol = 'rozrywka';
+        subCat = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
+      } else if (/rossmann|cropp|sinsay|hm|zara|reserved|ubrani|akcesori|kosmetyk|perfum/.test(t)) {
+        baseCol = 'akcesoria';
+        subCat = 'Nocleg i inne';
+      }
+
+      return { isVacationContext, baseCol, subCat };
+    }
+
+    function initSmartForm() {
+      const y = appState.selectedYear;
+      const m = String(appState.selectedMonth).padStart(2, '0');
+      const d = String(Math.min(28, new Date().getDate())).padStart(2, '0');
+      const dateInp = document.getElementById('smartItemDate');
+      if (!dateInp.value) dateInp.value = `${y}-${m}-${d}`;
+
+      setSmartPayMethod(smartPayMethod);
+      populateSmartColumnSelect();
+    }
+
+    function populateSmartColumnSelect() {
+      const rec = getCurrentMonth();
+      const cols = getAllColumnsForMonth(rec);
+      const sel = document.getElementById('smartTargetColumnSelect');
+      const prev = sel.value;
+      sel.innerHTML = cols.map(c => `<option value="${c.id}" data-custom="${c.isCustom ? '1' : '0'}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
+      if (prev && cols.some(c => c.id === prev)) sel.value = prev;
+      onSmartColumnChange();
+    }
+
+    function onSmartColumnChange() {
+      const sel = document.getElementById('smartTargetColumnSelect');
+      const opt = sel.options[sel.selectedIndex];
+      const isCustom = opt && opt.getAttribute('data-custom') === '1';
+      document.getElementById('smartSubcategoryWrapper').classList.toggle('hidden', !isCustom);
+    }
+
+    function setSmartPayMethod(method) {
+      smartPayMethod = method === 'card' ? 'card' : 'cash';
+      const cBtn = document.getElementById('smartPayCashBtn');
+      const kBtn = document.getElementById('smartPayCardBtn');
+      if (smartPayMethod === 'cash') {
+        cBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600';
+        kBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer bg-white text-slate-600 border-slate-200';
+      } else {
+        cBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer bg-white text-slate-600 border-slate-200';
+        kBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer bg-blue-50 text-blue-800 border-blue-600';
+      }
+    }
+
+    function autoClassifyInput() {
+      const text = document.getElementById('smartItemName').value;
+      const rec = getCurrentMonth();
+      const customCols = rec.customColumns || [];
+      const res = classifyTextAutomatically(text, customCols.length > 0);
+      const sel = document.getElementById('smartTargetColumnSelect');
+
+      if (res.isVacationContext && customCols.length > 0) {
+        sel.value = customCols[0].id;
+        onSmartColumnChange();
+        document.getElementById('smartSubcategorySelect').value = res.subCat;
+        document.getElementById('smartAutoHint').innerHTML =
+          `Wykryto wydatek wyjazdowy → kolumna <strong>${customCols[0].name}</strong>, podkategoria <strong>${res.subCat}</strong>.`;
+      } else {
+        sel.value = res.baseCol;
+        onSmartColumnChange();
+        document.getElementById('smartSubcategorySelect').value = res.subCat;
+        const colName = BASE_CATEGORIES.find(c => c.id === res.baseCol)?.name || res.baseCol;
+        document.getElementById('smartAutoHint').innerHTML =
+          `Automatycznie dopasowano kategorię: <strong>${colName}</strong>.`;
+      }
+    }
+
+    async function handleReceiptUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        uploadedReceiptDataUrl = e.target.result;
+        document.getElementById('receiptPreviewImg').src = uploadedReceiptDataUrl;
+        document.getElementById('receiptPreviewWrapper').classList.remove('hidden');
+
+        const statusBox = document.getElementById('ocrStatusBox');
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = 'Analizuję zdjęcie paragonu (odczyt kwoty i nazwy sklepu)...';
+
+        try {
+          if (window.Tesseract) {
+            const { data: { text } } = await Tesseract.recognize(uploadedReceiptDataUrl, 'pol+eng');
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            const firstMeaningful = lines.find(l => l.length > 3 && !/paragon|fiskalny|nip|data/i.test(l)) || 'Paragon ze zdjęcia';
+
+            // Szukanie kwoty SUMA / PLN lub najwyższej kwoty na paragonie
+            const matches = [...text.matchAll(/(\d{1,4}[.,]\d{2})/g)].map(m => parseFloat(m[1].replace(',', '.')));
+            const maxAmount = matches.length ? Math.max(...matches) : null;
+
+            const nameInp = document.getElementById('smartItemName');
+            if (!nameInp.value.trim()) {
+              nameInp.value = firstMeaningful.slice(0, 42);
+              autoClassifyInput();
+            }
+            if (maxAmount && maxAmount > 0 && !document.getElementById('smartItemAmount').value.trim()) {
+              document.getElementById('smartItemAmount').value = maxAmount.toFixed(2).replace('.', ',');
+            }
+            statusBox.textContent = maxAmount
+              ? `Odczytano paragon: kwota ${formatPLN(maxAmount)} (${firstMeaningful.slice(0, 30)}). Sprawdź dane i kliknij Zapisz.`
+              : 'Wczytano zdjęcie paragonu. Uzupełnij kwotę po prawej stronie i zapisz.';
+          } else {
+            statusBox.textContent = 'Zdjęcie paragonu gotowe. Wpisz kwotę i nazwę zakupu obok.';
+          }
+        } catch (err) {
+          statusBox.textContent = 'Zdjęcie paragonu dołączone. Uzupełnij kwotę i opis po prawej stronie.';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearReceiptImage() {
+      uploadedReceiptDataUrl = null;
+      document.getElementById('receiptFileInput').value = '';
+      document.getElementById('receiptPreviewWrapper').classList.add('hidden');
+      document.getElementById('ocrStatusBox').classList.add('hidden');
+    }
+
+    function submitSmartEntry() {
+      const note = document.getElementById('smartItemName').value.trim() || 'Zakup z paragonu';
+      const amount = parseAmount(document.getElementById('smartItemAmount').value);
+      const dateStr = document.getElementById('smartItemDate').value;
+
+      if (!amount || amount <= 0) {
+        showToast('Podaj poprawną kwotę większą niż 0 zł');
+        return;
+      }
+
+      // Okres czasowy na podstawie wybranej daty
+      let targetYear = appState.selectedYear;
+      let targetMonth = appState.selectedMonth;
+      if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const parts = dateStr.split('-').map(Number);
+        if (AVAILABLE_YEARS.includes(parts[0]) && parts[1] >= 1 && parts[1] <= 12) {
+          targetYear = parts[0];
+          targetMonth = parts[1];
+          appState.selectedYear = targetYear;
+          appState.selectedMonth = targetMonth;
+        }
+      }
+
+      const rec = ensureMonth(targetYear, targetMonth);
+      const colId = document.getElementById('smartTargetColumnSelect').value;
+      const isCustom = colId.startsWith('custom_');
+      const subCategory = isCustom ? document.getElementById('smartSubcategorySelect').value : null;
+
+      if (!rec.entries[colId]) rec.entries[colId] = [];
+      rec.entries[colId].push({
+        amount,
+        note,
+        method: smartPayMethod,
+        date: dateStr || `${targetYear}-${String(targetMonth).padStart(2, '0')}-01`,
+        subCategory,
+        receiptImg: uploadedReceiptDataUrl || null
+      });
+
+      // Reset formularza
+      document.getElementById('smartItemName').value = '';
+      document.getElementById('smartItemAmount').value = '';
+      clearReceiptImage();
+
+      saveState();
+      switchTab('sheet');
+      const colObj = getAllColumnsForMonth(rec).find(c => c.id === colId);
+      showToast(`Zapisano ${formatPLN(amount)} → ${colObj ? colObj.name : ''} (${getMonthTitle(targetYear, targetMonth)})`);
+    }
+
+    /* ================= RENDEROWANIE ARKUSZA I PODSUMOWAŃ ================= */
+    function setPaymentFilter(f) {
+      appState.paymentFilter = f;
+      saveState();
+      renderAll();
+    }
+
+    function getCategoryStats(rec, colId) {
+      const list = rec.entries[colId] || [];
+      let total = 0, cash = 0, card = 0;
+      for (const it of list) {
+        const v = Number(it.amount) || 0;
+        total += v;
+        if (it.method === 'cash') cash += v;
+        else card += v;
+      }
+      return {
+        total: Math.round(total * 100) / 100,
+        cash: Math.round(cash * 100) / 100,
+        card: Math.round(card * 100) / 100
+      };
+    }
+
+    function renderAll() {
+      const rec = getCurrentMonth();
+      const cols = getAllColumnsForMonth(rec);
+      const monthTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+
+      document.getElementById('monthSelect').value = String(appState.selectedMonth);
+      document.getElementById('yearSelect').value = String(appState.selectedYear);
+      document.getElementById('topBarSubtitle').textContent = `${monthTitle} • Gotówka i Karta`;
+
+      // Liczniki w menu bocznym
+      let totalEntriesCount = 0;
+      let receiptsCount = 0;
+      cols.forEach(c => {
+        const arr = rec.entries[c.id] || [];
+        totalEntriesCount += arr.length;
+        receiptsCount += arr.filter(x => !!x.receiptImg).length;
+      });
+      document.getElementById('badge-entries-count').textContent = String(totalEntriesCount);
+      document.getElementById('badge-receipts-count').textContent = String(receiptsCount);
+
+      // Sumy miesiąca
+      let sumAll = 0, sumCash = 0, sumCard = 0;
+      cols.forEach(c => {
+        const st = getCategoryStats(rec, c.id);
+        sumAll += st.total;
+        sumCash += st.cash;
+        sumCard += st.card;
+      });
+
+      // Pulpit
+      document.getElementById('dashTotalSpent').textContent = formatPLN(sumAll);
+      document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(sumCash)} • Karta: ${formatPLN(sumCard)}`;
+      document.getElementById('dashCashSpent').textContent = formatPLN(sumCash);
+      document.getElementById('dashIncomeVal').textContent = formatPLN(rec.income);
+      const bal = rec.income - sumAll;
+      const balEl = document.getElementById('dashBalanceVal');
+      balEl.textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
+      balEl.className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const badge = document.getElementById('dashLimitBadge');
+      if (bal >= 0) {
+        badge.textContent = 'Bezpiecznie';
+        badge.className = 'mt-1 inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        badge.textContent = 'Przekroczony budżet';
+        badge.className = 'mt-1 inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+
+      document.getElementById('dashboardCategoriesGrid').innerHTML = cols.map(c => {
+        const st = getCategoryStats(rec, c.id);
+        return `
+          <div class="rounded-xl border ${c.isCustom ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50/50'} p-3">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-slate-800 truncate">${c.isCustom ? '★ ' + c.name : c.name}</span>
+              <span class="text-xs font-extrabold text-slate-900">${formatPLN(st.total)}</span>
+            </div>
+            <div class="mt-1 text-[11px] text-slate-500">Gotówka: <strong class="text-emerald-700">${formatPLN(st.cash)}</strong></div>
+          </div>
+        `;
+      }).join('');
+
+      // Filtry arkusza
       ['all', 'cash', 'card'].forEach(f => {
         const btn = document.getElementById(`filter-${f}`);
         if (!btn) return;
-        if (appState.paymentFilter === f) {
-          btn.className = f === 'cash'
-            ? 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-emerald-600 text-white'
-            : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-slate-900 text-white';
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
-        }
-      });
-    }
-
-    function populateQuickCategorySelect() {
-      const select = document.getElementById('quickCategorySelect');
-      const prev = select.value;
-      select.innerHTML = CATEGORIES_META.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-      if (prev && CATEGORIES_META.some(c => c.id === prev)) {
-        select.value = prev;
-      }
-    }
-
-    function addQuickEntry() {
-      const catId = document.getElementById('quickCategorySelect').value;
-      const amountInp = document.getElementById('quickAmountInput');
-      const noteInp = document.getElementById('quickNoteInput');
-      const amount = parseAmount(amountInp.value);
-
-      if (amount === null || amount <= 0) {
-        showToast('Wpisz poprawną kwotę większą od 0, np. 25,00');
-        amountInp.focus();
-        return;
-      }
-
-      const method = appState.quickMethod;
-      const rawNote = noteInp.value.trim();
-      const defaultNote = method === 'cash' ? 'Płatność gotówką' : 'Karta i BLIK (wpis ręczny)';
-
-      const rec = getCurrentMonthRecord();
-      rec.entries[catId].push({
-        amount,
-        note: rawNote || defaultNote,
-        method
+        btn.className = appState.paymentFilter === f
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer text-slate-600 hover:text-slate-900';
       });
 
-      amountInp.value = '';
-      noteInp.value = '';
-      saveToStorage();
-      render();
-
-      const catName = CATEGORIES_META.find(c => c.id === catId)?.name || catId;
-      const methodLabel = method === 'cash' ? 'Gotówka' : 'Karta i BLIK';
-      showToast(`Dodano ${formatPLN(amount)} (${methodLabel}) → ${catName}`);
+      renderSpreadsheet(rec, cols);
+      renderCustomColumnsBreakdown(rec);
+      renderSumsTab(rec, cols);
+      renderReceiptsGallery(rec, cols);
     }
 
-    function getVisibleEntriesForCategory(catId) {
-      const list = getCurrentMonthRecord().entries[catId] || [];
-      return list
-        .map((item, origIndex) => ({ ...item, origIndex }))
-        .filter(item => {
-          if (appState.paymentFilter === 'cash') return item.method === 'cash';
-          if (appState.paymentFilter === 'card') return item.method !== 'cash';
-          return true;
-        });
-    }
-
-    function getCategoryStats(catId) {
-      const list = getCurrentMonthRecord().entries[catId] || [];
-      let total = 0;
-      let cash = 0;
-      let card = 0;
-      for (const item of list) {
-        const val = Number(item.amount) || 0;
-        total += val;
-        if (item.method === 'cash') cash += val;
-        else card += val;
-      }
-      return {
-        total: Math.round(total * 100) / 100,
-        cash: Math.round(cash * 100) / 100,
-        card: Math.round(card * 100) / 100
-      };
-    }
-
-    function getMonthTotals() {
-      let total = 0;
-      let cash = 0;
-      let card = 0;
-      for (const cat of CATEGORIES_META) {
-        const st = getCategoryStats(cat.id);
-        total += st.total;
-        cash += st.cash;
-        card += st.card;
-      }
-      return {
-        total: Math.round(total * 100) / 100,
-        cash: Math.round(cash * 100) / 100,
-        card: Math.round(card * 100) / 100
-      };
-    }
-
-    function setModalMethod(method) {
-      modalCtx.method = method === 'card' ? 'card' : 'cash';
-      const cashBtn = document.getElementById('modalMethodCashBtn');
-      const cardBtn = document.getElementById('modalMethodCardBtn');
-
-      if (modalCtx.method === 'cash') {
-        cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center bg-emerald-50 text-emerald-800 border-emerald-600';
-        cardBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer text-center bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-      } else {
-        cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer text-center bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-        cardBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center bg-blue-50 text-blue-800 border-blue-600';
-      }
-    }
-
-    function openAddEntryModal(catId, defaultMethod) {
-      const cat = CATEGORIES_META.find(c => c.id === catId);
-      const nextLp = (getCurrentMonthRecord().entries[catId]?.length || 0) + 1;
-      const startMethod = defaultMethod || appState.quickMethod || 'cash';
-
-      modalCtx = { catId, entryIndex: null, isNew: true, method: startMethod };
-      setModalMethod(startMethod);
-
-      document.getElementById('modalCategoryTag').textContent = cat ? cat.name : catId;
-      document.getElementById('modalTitle').textContent = `Nowy wpis (${getMonthTitle(appState.selectedYear, appState.selectedMonth)}) — Lp. ${nextLp}`;
-      document.getElementById('modalAmountInput').value = '';
-      document.getElementById('modalNoteInput').value = '';
-      document.getElementById('modalDeleteBtn').classList.add('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('modalAmountInput').focus(), 40);
-    }
-
-    function openEditEntryModal(catId, origIndex) {
-      const cat = CATEGORIES_META.find(c => c.id === catId);
-      const item = getCurrentMonthRecord().entries[catId]?.[origIndex];
-      if (!item) return;
-
-      const method = item.method === 'cash' ? 'cash' : 'card';
-      modalCtx = { catId, entryIndex: origIndex, isNew: false, method };
-      setModalMethod(method);
-
-      document.getElementById('modalCategoryTag').textContent = cat ? cat.name : catId;
-      document.getElementById('modalTitle').textContent = `Edytuj wpis — Lp. ${origIndex + 1}`;
-      document.getElementById('modalAmountInput').value = item.amount.toFixed(2).replace('.', ',');
-      document.getElementById('modalNoteInput').value = item.note || '';
-      document.getElementById('modalDeleteBtn').classList.remove('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
-      setTimeout(() => {
-        const inp = document.getElementById('modalAmountInput');
-        inp.focus();
-        inp.select();
-      }, 40);
-    }
-
-    function closeCellModal() {
-      document.getElementById('cellModal').classList.add('hidden');
-      modalCtx = { catId: null, entryIndex: null, isNew: false, method: 'cash' };
-    }
-
-    function saveCellModal() {
-      const rawAmount = document.getElementById('modalAmountInput').value;
-      const amount = parseAmount(rawAmount);
-      if (amount === null) {
-        showToast('Podaj poprawną kwotę, np. 19,50');
-        return;
-      }
-
-      const rawNote = document.getElementById('modalNoteInput').value.trim();
-      const defaultNote = modalCtx.method === 'cash' ? 'Płatność gotówką' : 'Karta i BLIK';
-      const list = getCurrentMonthRecord().entries[modalCtx.catId];
-
-      if (modalCtx.isNew) {
-        if (amount <= 0) {
-          showToast('Kwota nowego wpisu musi być większa niż 0 zł');
-          return;
-        }
-        list.push({
-          amount,
-          note: rawNote || defaultNote,
-          method: modalCtx.method
-        });
-        showToast(`Dodano ${formatPLN(amount)} (${modalCtx.method === 'cash' ? 'Gotówka' : 'Karta i BLIK'})`);
-      } else if (typeof modalCtx.entryIndex === 'number' && list[modalCtx.entryIndex]) {
-        if (amount === 0) {
-          list.splice(modalCtx.entryIndex, 1);
-          showToast('Usunięto pozycję (kwota 0,00 zł)');
-        } else {
-          list[modalCtx.entryIndex].amount = amount;
-          list[modalCtx.entryIndex].method = modalCtx.method;
-          list[modalCtx.entryIndex].note = rawNote || defaultNote;
-          showToast(`Zaktualizowano wpis na ${formatPLN(amount)}`);
-        }
-      }
-
-      closeCellModal();
-      saveToStorage();
-      render();
-    }
-
-    function deleteCellFromModal() {
-      if (modalCtx.isNew || typeof modalCtx.entryIndex !== 'number') return;
-      const list = getCurrentMonthRecord().entries[modalCtx.catId];
-      if (list && list[modalCtx.entryIndex]) {
-        list.splice(modalCtx.entryIndex, 1);
-        closeCellModal();
-        saveToStorage();
-        render();
-        showToast('Usunięto wiersz z kolumny');
-      }
-    }
-
-    function renderSpreadsheet() {
+    function renderSpreadsheet(rec, cols) {
       const thead = document.getElementById('sheetHead');
       const tbody = document.getElementById('sheetBody');
       const tfoot = document.getElementById('sheetFoot');
 
-      const visibleByCat = {};
-      let maxEntries = 0;
-      for (const cat of CATEGORIES_META) {
-        const vis = getVisibleEntriesForCategory(cat.id);
-        visibleByCat[cat.id] = vis;
-        if (vis.length > maxEntries) maxEntries = vis.length;
-      }
+      const visibleMap = {};
+      let maxRows = 0;
+      cols.forEach(c => {
+        const vis = (rec.entries[c.id] || [])
+          .map((item, origIndex) => ({ ...item, origIndex }))
+          .filter(it => {
+            if (appState.paymentFilter === 'cash') return it.method === 'cash';
+            if (appState.paymentFilter === 'card') return it.method !== 'cash';
+            return true;
+          });
+        visibleMap[c.id] = vis;
+        if (vis.length > maxRows) maxRows = vis.length;
+      });
 
-      const totalRows = Math.max(12, maxEntries + 1);
-      document.getElementById('rowCountLabel').textContent =
-        `Kolumn: ${CATEGORIES_META.length} • Wierszy Lp.: ${totalRows}`;
+      const totalRows = Math.max(10, maxRows + 1);
+      document.getElementById('sheetColumnsCount').textContent = `Kolumn: ${cols.length} • Wierszy: ${totalRows}`;
 
       thead.innerHTML = `
         <tr>
           <th class="sheet-th sticky-lp">Lp.</th>
-          ${CATEGORIES_META.map(cat => `
-            <th class="sheet-th px-2.5 text-center">
+          ${cols.map(c => `
+            <th class="sheet-th px-2.5 ${c.isCustom ? 'bg-amber-50 text-amber-900' : ''}">
               <div class="flex items-center justify-between gap-1.5">
-                <span class="truncate text-left flex-1" title="${cat.name}">${cat.name}</span>
+                <span class="truncate text-left flex-1" title="${c.name}">${c.isCustom ? '★ ' + c.name : c.name}</span>
                 <button
                   type="button"
-                  onclick="openAddEntryModal('${cat.id}', 'cash')"
-                  title="Dodaj płatność gotówką do kategorii: ${cat.name}"
-                  class="px-1.5 h-6 rounded-md bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 hover:border-emerald-600 flex items-center justify-center text-[11px] font-bold leading-none transition cursor-pointer shrink-0"
-                >+ Gotówka</button>
+                  onclick="openAddCellModal('${c.id}', ${c.isCustom})"
+                  class="px-1.5 h-6 rounded-md bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 text-[11px] font-bold cursor-pointer shrink-0"
+                >+ Wpis</button>
               </div>
             </th>
           `).join('')}
         </tr>
       `;
 
-      let bodyHtml = '';
+      let rowsHtml = '';
       for (let r = 0; r < totalRows; r++) {
-        bodyHtml += `<tr>`;
-        bodyHtml += `<td class="sheet-td sticky-lp sheet-lp-cell">${r + 1}</td>`;
-
-        for (const cat of CATEGORIES_META) {
-          const item = visibleByCat[cat.id]?.[r];
+        rowsHtml += `<tr><td class="sheet-td sticky-lp sheet-lp-cell">${r + 1}</td>`;
+        cols.forEach(c => {
+          const item = visibleMap[c.id]?.[r];
           if (item) {
             const isCash = item.method === 'cash';
-            bodyHtml += `
+            rowsHtml += `
               <td
-                class="sheet-td px-2.5 text-right font-medium text-sm text-slate-800 cursor-pointer tabular-nums"
-                onclick="openEditEntryModal('${cat.id}', ${item.origIndex})"
-                title="${item.note ? item.note + ' • ' : ''}${isCash ? 'Gotówka' : 'Karta i BLIK'} — kliknij, aby edytować"
+                onclick="openEditCellModal('${c.id}', ${item.origIndex}, ${c.isCustom})"
+                class="sheet-td px-2.5 cursor-pointer text-sm tabular-nums"
+                title="${item.note || ''}"
               >
-                <div class="flex items-center justify-between gap-1.5 h-full">
-                  ${isCash
-                    ? '<span class="cash-badge" title="Płatność gotówką">GOTÓWKA</span>'
-                    : '<span class="text-[10px] text-slate-400 truncate max-w-[68px]">' + (item.note ? item.note.split(' ')[0] : '') + '</span>'}
-                  <span class="${isCash ? 'font-bold text-emerald-900' : 'font-medium text-slate-800'} ml-auto">${formatPLN(item.amount)}</span>
+                <div class="flex items-center justify-between gap-1 h-full">
+                  <div class="flex items-center gap-1 truncate max-w-[95px]">
+                    ${isCash ? '<span class="cash-badge">GOT</span>' : ''}
+                    ${item.subCategory ? `<span class="vacation-badge">${item.subCategory}</span>` : ''}
+                    ${item.receiptImg ? '<span title="Ma zdjęcie paragonu">🧾</span>' : ''}
+                    ${!isCash && !item.subCategory ? `<span class="text-[10px] text-slate-400 truncate">${item.note || ''}</span>` : ''}
+                  </div>
+                  <span class="font-bold ${isCash ? 'text-emerald-800' : 'text-slate-800'} ml-auto">${formatPLN(item.amount)}</span>
                 </div>
               </td>
             `;
           } else {
-            bodyHtml += `
-              <td
-                class="sheet-td empty-cell px-3 text-right text-sm cursor-pointer"
-                onclick="openAddEntryModal('${cat.id}')"
-                title="Kliknij, aby dopisać gotówkę lub kartę i BLIK do kategorii ${cat.name}"
-              ></td>
-            `;
+            rowsHtml += `<td onclick="openAddCellModal('${c.id}', ${c.isCustom})" class="sheet-td empty-cell cursor-pointer"></td>`;
           }
-        }
-        bodyHtml += `</tr>`;
+        });
+        rowsHtml += '</tr>';
       }
-      tbody.innerHTML = bodyHtml;
+      tbody.innerHTML = rowsHtml;
 
       tfoot.innerHTML = `
         <tr>
           <td class="sheet-sum-td sticky-lp">&Sigma;</td>
-          ${CATEGORIES_META.map(cat => {
-            const st = getCategoryStats(cat.id);
-            const displayedVal =
-              appState.paymentFilter === 'cash' ? st.cash :
-              appState.paymentFilter === 'card' ? st.card : st.total;
-
+          ${cols.map(c => {
+            const st = getCategoryStats(rec, c.id);
+            const val = appState.paymentFilter === 'cash' ? st.cash : appState.paymentFilter === 'card' ? st.card : st.total;
             return `
-              <td class="sheet-sum-td px-2.5 py-1 text-right tabular-nums text-slate-900">
-                <div class="leading-tight font-extrabold text-sm">${formatPLN(displayedVal)}</div>
-                ${st.cash > 0 && appState.paymentFilter === 'all'
-                  ? `<div class="text-[10px] font-bold text-emerald-700 leading-tight">w tym gotówka: ${formatPLN(st.cash)}</div>`
-                  : `<div class="text-[10px] font-normal text-slate-500 leading-tight">${appState.paymentFilter === 'cash' ? 'tylko gotówka' : appState.paymentFilter === 'card' ? 'karta i BLIK' : 'gotówka: 0,00 zł'}</div>`
-                }
+              <td class="sheet-sum-td px-2.5 text-right tabular-nums ${c.isCustom ? 'bg-amber-100/70' : ''}">
+                <div class="text-sm font-extrabold leading-tight">${formatPLN(val)}</div>
+                <div class="text-[10px] font-semibold text-emerald-700 leading-tight">gotówka: ${formatPLN(st.cash)}</div>
               </td>
             `;
           }).join('')}
         </tr>
       `;
-
-      renderCategoryMiniBars();
     }
 
-    function renderCategoryMiniBars() {
-      const container = document.getElementById('categoryMiniBars');
-      const monthTotals = getMonthTotals();
-      const denom =
-        appState.paymentFilter === 'cash' ? monthTotals.cash :
-        appState.paymentFilter === 'card' ? monthTotals.card : monthTotals.total;
-
-      container.innerHTML = CATEGORIES_META.map(cat => {
-        const st = getCategoryStats(cat.id);
-        const val =
-          appState.paymentFilter === 'cash' ? st.cash :
-          appState.paymentFilter === 'card' ? st.card : st.total;
-        const share = denom > 0 ? Math.min(100, (val / denom) * 100) : 0;
-        const barColor =
-          appState.paymentFilter === 'cash' ? 'bg-emerald-600' :
-          cat.id === 'alkohol' ? 'bg-rose-500' :
-          cat.id === 'zdrowie' ? 'bg-emerald-600' : 'bg-blue-600';
-
-        return `
-          <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between gap-1.5">
-            <div class="flex items-center justify-between gap-1 text-[11px]">
-              <span class="font-semibold text-slate-700 truncate" title="${cat.name}">${cat.name}</span>
-              <span class="font-bold text-slate-500 tabular-nums shrink-0">${share.toFixed(0)}%</span>
-            </div>
-            <div class="sheet-bar-track rounded-full">
-              <div class="sheet-bar-fill ${barColor} rounded-full" style="width: ${share}%"></div>
-            </div>
-            <div class="flex items-center justify-between gap-1 text-[11px]">
-              <span class="text-emerald-700 font-semibold">${st.cash > 0 ? 'Got: ' + formatPLN(st.cash) : ''}</span>
-              <span class="font-bold text-slate-900 tabular-nums ml-auto">${formatPLN(val)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderSummaryPanel() {
-      const rec = getCurrentMonthRecord();
-      const monthLabel = getMonthTitle(appState.selectedYear, appState.selectedMonth);
-      const totals = getMonthTotals();
-      const balance = rec.income - totals.total;
-
-      document.getElementById('mainMonthHeading').textContent = `Wydatki ${monthLabel}`;
-      document.getElementById('monthDataBadge').textContent = rec.badge || 'Arkusz miesięczny';
-      document.getElementById('sheetTitleLabel').textContent = `Arkusz: ${monthLabel}`;
-      document.getElementById('sheetDescription').textContent = rec.description || '';
-      document.getElementById('summaryMonthTitle').textContent = `Podsumowanie: ${monthLabel}`;
-
-      document.querySelectorAll('.income-preset').forEach(btn => {
-        const val = Number(btn.getAttribute('data-val'));
-        if (val === rec.income) {
-          btn.className = 'income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600 text-white border-blue-600';
-        } else {
-          btn.className = 'income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
-        }
-      });
-
-      const incomeInput = document.getElementById('incomeInput');
-      if (document.activeElement !== incomeInput) {
-        incomeInput.value = formatPLN(rec.income);
+    function renderCustomColumnsBreakdown(rec) {
+      const box = document.getElementById('customColumnsBreakdown');
+      const customCols = rec.customColumns || [];
+      if (!customCols.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
       }
 
-      document.getElementById('sumTotalAll').textContent = formatPLN(totals.total);
-      document.getElementById('sumMethodBreakdown').textContent =
-        `Gotówka: ${formatPLN(totals.cash)} • Karta i BLIK: ${formatPLN(totals.card)}`;
-      const ratioToIncome = rec.income > 0 ? Math.min(100, (totals.total / rec.income) * 100) : 100;
-      const barTotal = document.getElementById('barTotalVsIncome');
-      barTotal.style.width = `${ratioToIncome}%`;
-      barTotal.className = `h-full rounded-full transition-all duration-300 ${totals.total > rec.income ? 'bg-rose-600' : 'bg-blue-600'}`;
-
-      document.getElementById('sumCashOnly').textContent = formatPLN(totals.cash);
-      const cashSharePct = totals.total > 0 ? ((totals.cash / totals.total) * 100).toFixed(1) : '0.0';
-      document.getElementById('sumCashHint').textContent =
-        totals.cash > 0
-          ? `${cashSharePct}% wszystkich wydatków w miesiącu ${monthLabel}`
-          : 'Brak wpisów gotówkowych — użyj przycisku „+ Gotówka”';
-      document.getElementById('barCashShare').style.width = `${Math.min(100, Number(cashSharePct))}%`;
-
-      document.getElementById('targetLimitVal').textContent = formatPLN(rec.targetLimit);
-      const diffLimit = totals.total - rec.targetLimit;
-      document.getElementById('targetLimitStatus').textContent =
-        diffLimit > 0
-          ? `Przekroczono limit o ${formatPLN(diffLimit)}`
-          : `Zapas pod limitem: ${formatPLN(Math.abs(diffLimit))}`;
-
-      const netCard = document.getElementById('netBalanceCard');
-      const netLabel = document.getElementById('netBalanceLabel');
-      const netVal = document.getElementById('netBalanceVal');
-      const netSub = document.getElementById('netBalanceSub');
-      const barNet = document.getElementById('barNetBuffer');
-
-      if (balance >= 0) {
-        netCard.className = 'rounded-xl bg-emerald-50 border border-emerald-200 p-4';
-        netLabel.className = 'text-xs font-semibold text-emerald-900 uppercase tracking-wider';
-        netLabel.textContent = 'Zostaje z wypłaty po wydatkach';
-        netVal.className = 'mt-1.5 text-2xl font-extrabold text-emerald-700';
-        netVal.textContent = `+${formatPLN(balance)}`;
-        netSub.className = 'mt-1 text-xs text-emerald-800';
-        netSub.textContent = 'Odłóż na gorszy miesiąc na zleceniu';
-        barNet.className = 'h-full bg-emerald-600 rounded-full transition-all duration-300';
-        const netPct = rec.income > 0 ? Math.min(100, (balance / rec.income) * 100) : 0;
-        barNet.style.width = `${netPct}%`;
-      } else {
-        netCard.className = 'rounded-xl bg-rose-50 border border-rose-200 p-4';
-        netLabel.className = 'text-xs font-semibold text-rose-900 uppercase tracking-wider';
-        netLabel.textContent = 'Brakuje do pokrycia wydatków';
-        netVal.className = 'mt-1.5 text-2xl font-extrabold text-rose-700';
-        netVal.textContent = `-${formatPLN(Math.abs(balance))}`;
-        netSub.className = 'mt-1 text-xs text-rose-800';
-        netSub.textContent = 'Przytnij kategorie zmienne lub dorób godziny';
-        barNet.className = 'h-full bg-rose-600 rounded-full transition-all duration-300';
-        barNet.style.width = '100%';
-      }
-
-      renderCutSuggestions();
-    }
-
-    function renderCutSuggestions() {
-      const focusIds = ['alkohol', 'jedzenie', 'akcesoria', 'rozrywka'];
-      const grid = document.getElementById('cutSuggestionsGrid');
-
-      grid.innerHTML = focusIds.map(id => {
-        const cat = CATEGORIES_META.find(c => c.id === id);
-        const current = getCategoryStats(id).total;
-        const suggested = Math.round(current * cat.cutFactor * 100) / 100;
-        const saved = Math.max(0, Math.round((current - suggested) * 100) / 100);
-
-        return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col justify-between gap-2.5">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-900">${cat.name}</span>
-                <span class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-100 text-emerald-800">
-                  -${formatPLN(saved)}
-                </span>
-              </div>
-              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${cat.tip}</p>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-200/80">
-              <span class="text-[11px] text-slate-500">Teraz: <strong>${formatPLN(current)}</strong></span>
-              <button
-                type="button"
-                onclick="applyCategoryCut('${id}')"
-                class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] transition cursor-pointer"
-              >
-                Ustaw ${formatPLN(suggested)}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function applyCategoryCut(catId) {
-      const cat = CATEGORIES_META.find(c => c.id === catId);
-      if (!cat) return;
-      const rec = getCurrentMonthRecord();
-      const current = getCategoryStats(catId).total;
-      const target = Math.round(current * cat.cutFactor * 100) / 100;
-      const list = rec.entries[catId];
-
-      if (target <= 0) {
-        rec.entries[catId] = [];
-      } else if (list.length > 0) {
-        const ratio = current > 0 ? target / current : 0;
-        list.forEach(item => {
-          item.amount = Math.round(item.amount * ratio * 100) / 100;
+      box.classList.remove('hidden');
+      box.innerHTML = customCols.map(col => {
+        const items = rec.entries[col.id] || [];
+        const bySub = {};
+        VACATION_SUBCATEGORIES.forEach(s => bySub[s] = 0);
+        items.forEach(it => {
+          const sc = it.subCategory || 'Nocleg i inne';
+          bySub[sc] = (bySub[sc] || 0) + (Number(it.amount) || 0);
         });
-      } else {
-        list.push({ amount: target, note: 'Limit po cięciu', method: 'cash' });
-      }
 
-      saveToStorage();
-      render();
-      showToast(`Zastosowano cięcie w kategorii „${cat.name}” → ${formatPLN(target)}`);
+        return `
+          <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-amber-900">★ Podział wewnątrz kolumny: ${col.name}</h4>
+              <button type="button" onclick="deleteCustomColumn('${col.id}')" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Usuń kolumnę</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              ${Object.entries(bySub).map(([subName, val]) => `
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5">
+                  <div class="text-[11px] font-semibold text-amber-800">${subName}</div>
+                  <div class="text-sm font-extrabold text-slate-900 mt-0.5">${formatPLN(val)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function applySmartCuts() {
-      const rec = getCurrentMonthRecord();
-      ['alkohol', 'jedzenie', 'akcesoria', 'rozrywka'].forEach(id => {
-        const cat = CATEGORIES_META.find(c => c.id === id);
-        const current = getCategoryStats(id).total;
-        const target = Math.round(current * cat.cutFactor * 100) / 100;
-        const list = rec.entries[id];
+    function deleteCustomColumn(colId) {
+      const rec = getCurrentMonth();
+      rec.customColumns = (rec.customColumns || []).filter(c => c.id !== colId);
+      delete rec.entries[colId];
+      saveState();
+      renderAll();
+      showToast('Usunięto dodatkową kolumnę');
+    }
 
-        if (target <= 0) {
-          rec.entries[id] = [];
-        } else if (list.length > 0) {
-          const ratio = current > 0 ? target / current : 0;
-          list.forEach(item => {
-            item.amount = Math.round(item.amount * ratio * 100) / 100;
-          });
-        }
+    function renderSumsTab(rec, cols) {
+      const container = document.getElementById('sumsDetailedTable');
+      container.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <th class="py-2.5 px-3">Kategoria / Kolumna</th>
+              <th class="py-2.5 px-3 text-right">Gotówka</th>
+              <th class="py-2.5 px-3 text-right">Karta / BLIK</th>
+              <th class="py-2.5 px-3 text-right">Suma razem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${cols.map(c => {
+              const st = getCategoryStats(rec, c.id);
+              return `
+                <tr>
+                  <td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + c.name : c.name}</td>
+                  <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${formatPLN(st.cash)}</td>
+                  <td class="py-2.5 px-3 text-right text-slate-600">${formatPLN(st.card)}</td>
+                  <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPLN(st.total)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderReceiptsGallery(rec, cols) {
+      const gallery = document.getElementById('receiptsGallery');
+      const cards = [];
+      cols.forEach(c => {
+        (rec.entries[c.id] || []).forEach(it => {
+          if (it.receiptImg) {
+            cards.push({ colName: c.name, ...it });
+          }
+        });
       });
 
-      saveToStorage();
-      render();
-      showToast(`Zastosowano cięcia w miesiącu: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
-    }
-
-    function setIncomePreset(val) {
-      getCurrentMonthRecord().income = val;
-      saveToStorage();
-      renderSummaryPanel();
-    }
-
-    function commitIncomeInput(raw) {
-      const parsed = parseAmount(raw);
-      if (parsed !== null) {
-        getCurrentMonthRecord().income = parsed;
-        saveToStorage();
+      if (!cards.length) {
+        gallery.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">Brak zapisanych zdjęć paragonów w tym miesiącu. Dodaj pierwszy w zakładce „Paragon / Dodaj wpis”.</div>`;
+        return;
       }
-      renderSummaryPanel();
+
+      gallery.innerHTML = cards.map(card => `
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col">
+          <img src="${card.receiptImg}" alt="Paragon" class="h-44 w-full object-cover bg-white border-b border-slate-200" />
+          <div class="p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${card.colName}${card.subCategory ? ' • ' + card.subCategory : ''}</span>
+              <span class="text-sm font-extrabold text-slate-900">${formatPLN(card.amount)}</span>
+            </div>
+            <div class="text-xs font-semibold text-slate-700 truncate">${card.note}</div>
+            <div class="text-[11px] text-slate-400">${card.date || ''} • ${card.method === 'cash' ? 'Gotówka' : 'Karta / BLIK'}</div>
+          </div>
+        </div>
+      `).join('');
     }
 
-    function adjustTargetLimit(delta) {
-      const rec = getCurrentMonthRecord();
-      rec.targetLimit = Math.max(0, rec.targetLimit + delta);
-      saveToStorage();
-      renderSummaryPanel();
+    /* ================= MODAL KOMÓRKI ARKUSZA ================= */
+    function setModalMethod(m) {
+      modalCtx.method = m === 'card' ? 'card' : 'cash';
+      document.getElementById('modalMethodCashBtn').className = modalCtx.method === 'cash'
+        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
+        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('modalMethodCardBtn').className = modalCtx.method === 'card'
+        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
+        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
 
-    function toggleSummaryPanel() {
-      appState.showSummary = !appState.showSummary;
-      saveToStorage();
-      applySummaryVisibility();
+    function openAddCellModal(colId, isCustom) {
+      const rec = getCurrentMonth();
+      const col = getAllColumnsForMonth(rec).find(c => c.id === colId);
+      modalCtx = { colId, entryIndex: null, isNew: true, method: 'cash', isCustom: !!isCustom };
+      setModalMethod('cash');
+      document.getElementById('modalCategoryTag').textContent = col ? col.name : colId;
+      document.getElementById('modalTitle').textContent = 'Nowy wpis';
+      document.getElementById('modalAmountInput').value = '';
+      document.getElementById('modalNoteInput').value = '';
+      document.getElementById('modalSubcategoryBox').classList.toggle('hidden', !isCustom);
+      document.getElementById('modalReceiptImgBox').classList.add('hidden');
+      document.getElementById('modalDeleteBtn').classList.add('hidden');
+      document.getElementById('cellModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalAmountInput').focus(), 40);
     }
 
-    function applySummaryVisibility() {
-      const sec = document.getElementById('summarySection');
-      const btn = document.getElementById('toggleSummaryBtn');
-      if (appState.showSummary) {
-        sec.classList.remove('hidden');
-        btn.textContent = 'Ukryj podsumowanie';
+    function openEditCellModal(colId, idx, isCustom) {
+      const rec = getCurrentMonth();
+      const col = getAllColumnsForMonth(rec).find(c => c.id === colId);
+      const item = rec.entries[colId]?.[idx];
+      if (!item) return;
+
+      modalCtx = { colId, entryIndex: idx, isNew: false, method: item.method === 'cash' ? 'cash' : 'card', isCustom: !!isCustom };
+      setModalMethod(modalCtx.method);
+      document.getElementById('modalCategoryTag').textContent = col ? col.name : colId;
+      document.getElementById('modalTitle').textContent = `Edytuj wpis — Lp. ${idx + 1}`;
+      document.getElementById('modalAmountInput').value = Number(item.amount).toFixed(2).replace('.', ',');
+      document.getElementById('modalNoteInput').value = item.note || '';
+      document.getElementById('modalSubcategoryBox').classList.toggle('hidden', !isCustom);
+      if (isCustom && item.subCategory) {
+        document.getElementById('modalSubcategorySelect').value = item.subCategory;
+      }
+      if (item.receiptImg) {
+        document.getElementById('modalReceiptImg').src = item.receiptImg;
+        document.getElementById('modalReceiptImgBox').classList.remove('hidden');
       } else {
-        sec.classList.add('hidden');
-        btn.textContent = 'Pokaż podsumowanie';
+        document.getElementById('modalReceiptImgBox').classList.add('hidden');
+      }
+      document.getElementById('modalDeleteBtn').classList.remove('hidden');
+      document.getElementById('cellModal').classList.remove('hidden');
+    }
+
+    function closeCellModal() {
+      document.getElementById('cellModal').classList.add('hidden');
+    }
+
+    function saveCellModal() {
+      const amount = parseAmount(document.getElementById('modalAmountInput').value);
+      if (amount === null || amount <= 0) {
+        showToast('Wpisz poprawną kwotę większą od 0');
+        return;
+      }
+      const note = document.getElementById('modalNoteInput').value.trim() || (modalCtx.method === 'cash' ? 'Gotówka' : 'Karta / BLIK');
+      const subCategory = modalCtx.isCustom ? document.getElementById('modalSubcategorySelect').value : null;
+      const rec = getCurrentMonth();
+      if (!rec.entries[modalCtx.colId]) rec.entries[modalCtx.colId] = [];
+
+      if (modalCtx.isNew) {
+        rec.entries[modalCtx.colId].push({ amount, note, method: modalCtx.method, subCategory });
+      } else {
+        const target = rec.entries[modalCtx.colId][modalCtx.entryIndex];
+        if (target) {
+          target.amount = amount;
+          target.note = note;
+          target.method = modalCtx.method;
+          if (modalCtx.isCustom) target.subCategory = subCategory;
+        }
+      }
+      closeCellModal();
+      saveState();
+      renderAll();
+      showToast('Zapisano zmiany');
+    }
+
+    function deleteCellFromModal() {
+      const rec = getCurrentMonth();
+      if (!modalCtx.isNew && rec.entries[modalCtx.colId]) {
+        rec.entries[modalCtx.colId].splice(modalCtx.entryIndex, 1);
+        closeCellModal();
+        saveState();
+        renderAll();
+        showToast('Usunięto wpis');
       }
     }
 
-    function render() {
-      syncMonthYearControls();
-      populateQuickCategorySelect();
-      updateQuickBarUI();
-      updateFilterButtonsUI();
-      renderSpreadsheet();
-      renderSummaryPanel();
-      applySummaryVisibility();
+    /* ================= EKSPORT CSV / EXCEL ================= */
+    function exportMonthCSV() {
+      closeSidebar();
+      const rec = getCurrentMonth();
+      const cols = getAllColumnsForMonth(rec);
+      const rows = [['Miesiąc', 'Kolumna', 'Podkategoria', 'Kwota (PLN)', 'Metoda płatności', 'Opis', 'Data']];
+
+      cols.forEach(c => {
+        (rec.entries[c.id] || []).forEach(it => {
+          rows.push([
+            getMonthTitle(appState.selectedYear, appState.selectedMonth),
+            c.name,
+            it.subCategory || '-',
+            Number(it.amount).toFixed(2).replace('.', ','),
+            it.method === 'cash' ? 'Gotówka' : 'Karta i BLIK',
+            `"${(it.note || '').replace(/"/g, '""')}"`,
+            it.date || ''
+          ]);
+        });
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Wydatki_${appState.selectedYear}_${String(appState.selectedMonth).padStart(2, '0')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Wyeksportowano plik CSV dla Excela');
     }
 
-    // Start aplikacji
-    initMonthYearControls();
-    loadFromStorage();
-    render();
+    /* ================= START APLIKACJI ================= */
+    initMonthYearSelects();
+    loadState();
+    switchTab('dashboard');
   </script>
 </body>
 </html>
