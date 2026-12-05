@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v2.0 • 3 Kolumny (Data, Miejsce, Kwota)</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v3.0 • Pełne wykrywanie wpływów i cykli</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v2.0</div>
+            <div class="text-xs font-medium text-slate-400">System v3.0</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -241,7 +241,7 @@
 
         <div>
           <h2 id="topBarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Mój pulpit</h2>
-          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Cykl od wypłaty z Grupy • 0,00 zł</p>
+          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Cykl od wypłaty • 0,00 zł</p>
         </div>
       </div>
 
@@ -282,14 +282,14 @@
     <section id="tab-dashboard" class="space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty (chronologicznie)</div>
-          <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wpływu z Grupy dla wybranego miesiąca</div>
-          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Miesiące idą kolejno do przodu: wpływ otwiera okres, a kolejny wpływ zamyka go tuż przed sobą.</div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty do kolejnej wypłaty (chronologicznie)</div>
+          <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wypłaty dla wybranego miesiąca</div>
+          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Wypłata otwiera okres, a kolejna wypłata zamyka go dzień przed sobą.</div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <label class="font-semibold text-slate-600">Wpływ z Grupy (start):</label>
+          <label class="font-semibold text-slate-600">Wypłata (start):</label>
           <input type="date" id="cycleStartDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
-          <label class="font-semibold text-slate-600">Kolejny wpływ (zamknięcie):</label>
+          <label class="font-semibold text-slate-600">Kolejna wypłata (zamknięcie):</label>
           <input type="date" id="cycleEndDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
         </div>
       </div>
@@ -308,7 +308,7 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Wypłata z Grupy (ten miesiąc)</div>
+          <div class="text-xs font-semibold text-slate-500">Wypłata (ten miesiąc)</div>
           <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
           <div class="mt-1.5 flex items-center gap-1.5">
             <input type="text" id="dashIncomeInput" placeholder="Wpisz kwotę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
@@ -436,7 +436,7 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze wpis do cyklu od wypłaty z Grupy do kolejnej wypłaty.</p>
+            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze wpis do cyklu od wypłaty do kolejnej wypłaty.</p>
           </div>
 
           <div class="space-y-3">
@@ -483,7 +483,7 @@
             </div>
 
             <div id="entryAutoSummary" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
-              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty z Grupy.
+              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty.
             </div>
 
             <button type="button" onclick="saveSmartEntry()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition cursor-pointer">
@@ -494,13 +494,13 @@
       </div>
     </section>
 
-    <!-- 4. WYCIĄG Z BANKU (TYLKO 3 KOLUMNY: DATA, MIEJSCE ZAKUPU, KWOTA) -->
+    <!-- 4. WYCIĄG Z BANKU (PEŁNE WYKRYWANIE WPŁAT I PODGLĄD PRZED ZATWIERDZENIEM) -->
     <section id="tab-statement" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Czytnik 3 kolumn z PDF: Data • Miejsce zakupu • Kwota</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Czytnik wierszy PDF: Data • Sklep/Nadawca • Kwota (przed Saldem)</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku (PDF)</h3>
-          <p class="text-xs text-slate-500">System pobiera ze stron PDF wyłącznie <strong>Datę transakcji</strong>, <strong>Miejsce zakupu (Dane kontrahenta)</strong> oraz <strong>Kwotę</strong> — pomija numery kart, kody i salda konta.</p>
+          <p class="text-xs text-slate-500">System odczytuje wszystkie wpływy (+) oraz wydatki (-). Przed zapisem możesz kliknąć dowolną wpłatę i oznaczyć ją jako <strong>Wypłata (Start cyklu)</strong>.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -513,6 +513,17 @@
 
         <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
+        <!-- PANEL WYKRYTYCH WPŁYWÓW (MOŻESZ ODZNACZYĆ / ZAZNACZYĆ WYPŁATĘ) -->
+        <div id="detectedInflowsBox" class="hidden rounded-2xl border-2 border-emerald-300 bg-emerald-50/50 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Wykryte wpływy na konto (+) — zaznacz, które to WYPŁATA (Start cyklu):</div>
+              <div class="text-[11px] text-emerald-700">Zaznaczone wpłaty otworzą nowy cykl od swojej daty i zamkną poprzedni dzień wcześniej. Odznaczone trafią do „Wpływów w cyklu”.</div>
+            </div>
+          </div>
+          <div id="detectedInflowsList" class="space-y-1.5"></div>
+        </div>
+
         <!-- PODGLĄD WYGENEROWANYCH ZDJĘĆ STRON PDF -->
         <div id="pdfPagesPreviewWrap" class="hidden space-y-2.5">
           <div class="flex items-center justify-between text-xs font-bold text-slate-600">
@@ -520,6 +531,15 @@
             <span id="pdfParsedSummaryChip" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"></span>
           </div>
           <div id="pdfPagesGallery" class="flex gap-2.5 overflow-x-auto pb-2"></div>
+        </div>
+
+        <!-- PODGLĄD PIERWSZYCH WYDATKÓW DO SPRAWDZENIA -->
+        <div id="detectedExpensesPreviewWrap" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Podgląd odczytanych wydatków (Data • Miejsce • Kwota):</span>
+            <span id="detectedExpensesTotalChip" class="text-xs font-bold text-slate-600"></span>
+          </div>
+          <div id="detectedExpensesSampleList" class="max-h-44 overflow-y-auto divide-y divide-slate-200 bg-white rounded-xl border border-slate-200 text-xs"></div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 pt-1">
@@ -661,7 +681,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_3cols_v9';
+    const STORAGE_KEY = 'wydatki_ing_smart_v10';
     const MAX_REASONABLE_PLN = 50000;
 
     const NOW = new Date();
@@ -816,7 +836,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '2.0',
+        version: '3.0',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -998,7 +1018,7 @@
       if (sVal && eVal && eVal < sVal) {
         rec.paydayStartDate = sVal;
         rec.nextPaydayDate = sVal;
-        showToast('Kolejny wpływ nie może być wcześniejszy niż start cyklu');
+        showToast('Kolejna wypłata nie może być wcześniejsza niż start cyklu');
       } else {
         rec.paydayStartDate = sVal;
         rec.nextPaydayDate = eVal;
@@ -1270,32 +1290,11 @@
       showToast(`Dodano ${formatPLN(amount)} do cyklu ${getMonthTitle(target.year, target.month)}`);
     }
 
-    function extractAmountFromKwotaColumn(rawKwota) {
-      const src = String(rawKwota || '')
-        .replace(/KONTO\s*Mobi[\s\S]*$/i, '')
-        .replace(/Otwarte\s*Konto[\s\S]*$/i, '')
-        .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
-
-      const negMatch = src.match(/(-\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i);
-      if (negMatch) {
-        const v = parseFloat(negMatch[1].replace(',', '.'));
-        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
-      }
-
-      const posMatch = src.match(/(\+?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i);
-      if (posMatch) {
-        const v = parseFloat(posMatch[1].replace(',', '.'));
-        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
-      }
-
-      return null;
-    }
-
-    // WYCINA WYŁĄCZNIE 3 KOLUMNY Z PDF:
-    // 1. Data transakcji (0% - 15% szerokości)
-    // 2. Dane kontrahenta / Miejsce zakupu (15% - 37.5% szerokości)
-    // 3. Kwota (70% - 83.5% szerokości)
-    async function extractThreeColumnsFromPdf(file) {
+    // Czyta cały wiersz po pozycji pionowej (Y):
+    // 1. Bierze pierwszą datę z lewej (data transakcji)
+    // 2. Bierze przedostatnią kwotę z prawej (Kwota operacji — zawsze przed Saldem po operacji)
+    // 3. Wyciąga czystą nazwę sklepu / nadawcy ze środka wiersza
+    async function extractTransactionsFromPdfRows(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -1309,7 +1308,7 @@
       const parsedTransactions = [];
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        pdfStatus.textContent = `Odczytuję 3 kolumny (Data, Miejsce, Kwota) ze strony ${pageNum} z ${pdf.numPages}...`;
+        pdfStatus.textContent = `Analizuję wiersze (Data, Miejsce/Nadawca, Kwota) ze strony ${pageNum} z ${pdf.numPages}...`;
 
         const page = await pdf.getPage(pageNum);
         const scale = 1.4;
@@ -1336,27 +1335,12 @@
 
         let tableTopY = ph;
         let tableBottomY = 45;
-        let placeMinX = pw * 0.145;
-        let placeMaxX = pw * 0.375;
-        let kwotaMinX = pw * 0.70;
-        let kwotaMaxX = pw * 0.835;
 
-        // Automatycznie kalibrujemy granice kolumn po nagłówkach tabeli ING
         content.items.forEach(it => {
           const s = (it.str || '').trim();
-          const x = it.transform[4];
           const y = it.transform[5];
           if (/Data transakcji/i.test(s)) tableTopY = y - 8;
           if (/Dokument ma charakter informacyjny/i.test(s)) tableBottomY = y + 6;
-          if (/Dane kontrahenta/i.test(s)) placeMinX = Math.max(pw * 0.13, x - 4);
-          if (/^Tytuł$/i.test(s)) placeMaxX = Math.max(pw * 0.32, x - 4);
-          if (/^Kwota$/i.test(s)) {
-            kwotaMinX = Math.max(pw * 0.66, x - 55);
-            kwotaMaxX = Math.min(pw * 0.85, x + 26);
-          }
-          if (/Konto i saldo/i.test(s)) {
-            kwotaMaxX = Math.min(kwotaMaxX, x - 4);
-          }
         });
 
         const tableItems = content.items
@@ -1368,9 +1352,9 @@
           }))
           .filter(it => it.y <= tableTopY && it.y >= tableBottomY);
 
-        // 1. Kolumna DATA (górna data = data transakcji)
+        // Kotwice wierszy = daty DD.MM.RRRR w lewej kolumnie (< 16% szerokości)
         const dateAnchors = tableItems
-          .filter(it => it.x < pw * 0.145 && /^\d{2}\.\d{2}\.\d{4}$/.test(it.str))
+          .filter(it => it.x < pw * 0.16 && /^\d{2}\.\d{2}\.\d{4}$/.test(it.str))
           .sort((a, b) => b.y - a.y);
 
         const rowBands = [];
@@ -1383,54 +1367,135 @@
         for (let r = 0; r < rowBands.length; r++) {
           const topY = rowBands[r].y;
           const botY = r + 1 < rowBands.length ? rowBands[r + 1].y : tableBottomY;
-          const bandItems = tableItems.filter(it => it.y <= topY && it.y > botY);
+          const bandItems = tableItems
+            .filter(it => it.y <= topY && it.y > botY)
+            .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x));
 
-          // 2. Kolumna MIEJSCE ZAKUPU (Dane kontrahenta)
-          const placeText = bandItems
-            .filter(it => it.x >= placeMinX && it.x < placeMaxX)
-            .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x))
+          const fullRowText = bandItems.map(it => it.str).join(' ');
+          if (/blokada|zwolnienie blokady/i.test(fullRowText)) continue;
+          if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(fullRowText)) continue;
+
+          // Szukamy wszystkich kwot z prawej strony wiersza (x > 64% szerokości strony)
+          // Pierwsza kwota z lewej (w prawej części) to Kwota operacji, druga to Saldo po operacji
+          const rightSideText = bandItems
+            .filter(it => it.x >= pw * 0.64)
             .map(it => it.str)
             .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim();
+            .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
 
-          // 3. Kolumna KWOTA
-          const kwotaText = bandItems
-            .filter(it => it.x >= kwotaMinX && it.x <= kwotaMaxX)
-            .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x))
-            .map(it => it.str)
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim();
+          const amountMatches = [...rightSideText.matchAll(/([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?/gi)];
+          if (!amountMatches.length) continue;
 
-          const fullRowCheck = bandItems.map(it => it.str).join(' ');
-          if (/blokada|zwolnienie blokady/i.test(kwotaText) || /blokada|zwolnienie blokady/i.test(fullRowCheck)) continue;
-          if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(fullRowCheck)) continue;
-
-          const signedVal = extractAmountFromKwotaColumn(kwotaText);
-          if (signedVal === null || signedVal === 0) continue;
+          // Pierwsza dopasowana kwota w prawej strefie to zawsze KWOTA OPERACJI (druga to Saldo)
+          const rawOpAmount = amountMatches[0][1].replace(',', '.');
+          const signedVal = parseFloat(rawOpAmount);
+          if (!isFinite(signedVal) || signedVal === 0 || Math.abs(signedVal) > MAX_REASONABLE_PLN) continue;
 
           const dm = rowBands[r].dateStr.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
           if (!dm) continue;
           const isoDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
 
-          const cleanPlace = (placeText || 'Operacja z wyciągu')
-            .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
-            .replace(/\s+/g, ' ')
-            .trim() || 'Operacja z wyciągu';
+          // Środek wiersza (między kolumną dat a kolumną kwot) — wyciągamy nazwę sklepu / nadawcy
+          const middleItems = bandItems
+            .filter(it => it.x >= pw * 0.14 && it.x < pw * 0.64)
+            .map(it => it.str);
 
-          const isGroupPayout = (/paszkowski|grupa/i.test(cleanPlace) && signedVal >= 1000);
+          const rawMiddle = middleItems.join(' ');
+          const cleanPlace = rawMiddle
+            .replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '')
+            .replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '')
+            .replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '')
+            .replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '')
+            .replace(/Nr\s*tr\.?:?\s*[\w/-]+/gi, '')
+            .replace(/Data\s*waluty:?\s*\d{2}\.\d{2}\.\d{4}/gi, '')
+            .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
+            .replace(/\b\d{2}\.\d{2}\.\d{4}\b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 65) || 'Operacja z wyciągu';
+
+          // Automatyczne rozpoznanie wypłaty:
+          // Wpływ (+) powyżej 1500 zł LUB zawierający słowa kluczowe wypłaty / firmy
+          const isLikelySalary = signedVal > 0 && (
+            signedVal >= 1500 ||
+            /paszkowski|grupa|wynagrodz|pensj|płac|wypłat|umowa|zleceni|etat/i.test(rawMiddle)
+          );
 
           parsedTransactions.push({
+            id: `tx_${pageNum}_${r}_${Math.random().toString(36).slice(2, 7)}`,
             date: isoDate,
             place: cleanPlace,
-            signedVal,
-            isGroupPayout
+            rawMiddle,
+            signedVal: Math.round(signedVal * 100) / 100,
+            isGroupPayout: isLikelySalary
           });
         }
       }
 
       return parsedTransactions;
+    }
+
+    function renderDetectedInflowsAndPreview() {
+      const inflowsBox = document.getElementById('detectedInflowsBox');
+      const inflowsList = document.getElementById('detectedInflowsList');
+      const expWrap = document.getElementById('detectedExpensesPreviewWrap');
+      const expList = document.getElementById('detectedExpensesSampleList');
+      const expChip = document.getElementById('detectedExpensesTotalChip');
+      const summaryChip = document.getElementById('pdfParsedSummaryChip');
+
+      const inflows = parsedStatementBuffer.filter(t => t.signedVal > 0);
+      const expenses = parsedStatementBuffer.filter(t => t.signedVal < 0);
+      const selectedSalaryCount = inflows.filter(t => t.isGroupPayout).length;
+
+      summaryChip.textContent = `Wypłaty (Start cyklu): ${selectedSalaryCount} • Wydatki: ${expenses.length}`;
+
+      if (inflows.length > 0) {
+        inflowsBox.classList.remove('hidden');
+        inflowsList.innerHTML = inflows.map((inf, idx) => `
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/70 border-slate-200'} cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input
+                type="checkbox"
+                ${inf.isGroupPayout ? 'checked' : ''}
+                onchange="toggleInflowAsSalary('${inf.id}', this.checked)"
+                class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+              />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${inf.place}</div>
+                <div class="text-[11px] text-slate-500">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">Ustawiono jako WYPŁATA (Start cyklu)</span>' : 'Zwykły wpływ w trakcie cyklu'}</div>
+              </div>
+            </div>
+            <div class="text-sm font-extrabold text-emerald-700 shrink-0">+${formatPLN(inf.signedVal)}</div>
+          </label>
+        `).join('');
+      } else {
+        inflowsBox.classList.add('hidden');
+      }
+
+      if (expenses.length > 0) {
+        expWrap.classList.remove('hidden');
+        const expSum = expenses.reduce((a, b) => a + Math.abs(b.signedVal), 0);
+        expChip.textContent = `${expenses.length} pozycji • Łącznie: ${formatPLN(expSum)}`;
+        expList.innerHTML = expenses.slice(0, 40).map(ex => `
+          <div class="px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-800">${ex.place}</span>
+              <span class="text-slate-400 ml-1.5">${ex.date}</span>
+            </div>
+            <span class="font-extrabold text-slate-900 shrink-0">${formatPLN(Math.abs(ex.signedVal))}</span>
+          </div>
+        `).join('') + (expenses.length > 40 ? `<div class="px-3 py-2 text-center text-slate-400 font-semibold">...oraz ${expenses.length - 40} kolejnych wydatków</div>` : '');
+      } else {
+        expWrap.classList.add('hidden');
+      }
+    }
+
+    function toggleInflowAsSalary(txId, isChecked) {
+      const item = parsedStatementBuffer.find(t => t.id === txId);
+      if (item) {
+        item.isGroupPayout = !!isChecked;
+        renderDetectedInflowsAndPreview();
+      }
     }
 
     async function handleStatementFile(ev) {
@@ -1439,21 +1504,21 @@
 
       const pdfStatus = document.getElementById('statementPdfStatus');
       const badge = document.getElementById('pendingFileBadge');
-      const chip = document.getElementById('pdfParsedSummaryChip');
 
       pdfStatus.classList.remove('hidden');
-      pdfStatus.textContent = `Wyciągam Datę, Miejsce zakupu i Kwotę z pliku: ${file.name}...`;
+      pdfStatus.textContent = `Odczytuję wpływy i wydatki z pliku: ${file.name}...`;
 
       try {
-        parsedStatementBuffer = await extractThreeColumnsFromPdf(file);
-        const payoutsCount = parsedStatementBuffer.filter(t => t.isGroupPayout).length;
+        parsedStatementBuffer = await extractTransactionsFromPdfRows(file);
+        renderDetectedInflowsAndPreview();
+
+        const inflowsCount = parsedStatementBuffer.filter(t => t.signedVal > 0).length;
         const expensesCount = parsedStatementBuffer.filter(t => t.signedVal < 0).length;
 
-        chip.textContent = `Wypłaty z Grupy: ${payoutsCount} • Wydatki: ${expensesCount}`;
-        pdfStatus.textContent = `Gotowe (${file.name}): odczytano ${payoutsCount} wypłat z pracy oraz ${expensesCount} wydatków (tylko Data, Miejsce i Kwota). Kliknij „Zatwierdź i wczytaj od nowa”.`;
+        pdfStatus.textContent = `Odczytano plik (${file.name}): znaleziono ${inflowsCount} wpływów (+) oraz ${expensesCount} wydatków (-). Sprawdź zaznaczone wypłaty poniżej i kliknij „Zatwierdź i wczytaj od nowa”.`;
         badge.textContent = `Gotowy: ${file.name}`;
         badge.classList.remove('hidden');
-        showToast('Odczytano 3 kolumny — kliknij Zatwierdź');
+        showToast('Sprawdź wykryte wpływy i kliknij Zatwierdź');
       } catch (err) {
         pdfStatus.textContent = `Nie udało się odczytać pliku PDF (${file.name}).`;
         showToast('Błąd odczytu PDF');
@@ -1479,9 +1544,9 @@
 
       const transactions = parsedStatementBuffer;
 
-      // 1. Ustawiamy wypłaty z pracy (Paszkowski / Grupa) i otwieramy/zamykamy cykle
+      // 1. Ustawiamy zaznaczone wypłaty jako początki i końce cykli
       const groupPayouts = transactions
-        .filter(t => t.isGroupPayout)
+        .filter(t => t.isGroupPayout && t.signedVal > 0)
         .map(t => {
           const [yy, mm] = t.date.split('-').map(Number);
           return { ...t, year: yy, month: mm };
@@ -1491,7 +1556,7 @@
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpHash = makeTxHash(gp.date, gp.signedVal, 'wyplata_grupa');
+        const gpHash = makeTxHash(gp.date, gp.signedVal, 'wyplata_cykl');
         if (!mRec.importedHashes.includes(gpHash)) {
           mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
           mRec.importedHashes.push(gpHash);
@@ -1503,7 +1568,7 @@
         if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
 
-      // 2. Przypisujemy pozostałe operacje (Data + Miejsce zakupu + Kwota)
+      // 2. Przypisujemy pozostałe operacje do odpowiedniego cyklu po dacie
       let importedExpenses = 0;
       let skippedDuplicates = 0;
 
@@ -1528,7 +1593,7 @@
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
-        const cls = classifyPurchase(tx.place, (rec.customColumns || []).length > 0);
+        const cls = classifyPurchase(tx.place + ' ' + (tx.rawMiddle || ''), (rec.customColumns || []).length > 0);
         const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
@@ -1548,14 +1613,22 @@
           appState.selectedYear = latestGp.year;
           appState.selectedMonth = latestGp.month;
         }
+      } else if (transactions.length > 0) {
+        // Jeśli nie było wypłat, przełącz na miesiąc z najnowszą transakcją z pliku
+        const sortedTx = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+        const [yy, mm] = sortedTx[0].date.split('-').map(Number);
+        if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) {
+          appState.selectedYear = yy;
+          appState.selectedMonth = mm;
+        }
       }
 
       document.getElementById('pendingFileBadge').classList.add('hidden');
       saveState();
       const dupText = skippedDuplicates > 0 ? ` (pominięto ${skippedDuplicates} duplikatów)` : '';
       document.getElementById('statementResultInfo').textContent =
-        `Wczytano • dopisano ${importedExpenses} wydatków${dupText}.`;
-      showFileLoadedAndRefresh(`Dopisano ${importedExpenses} wydatków${dupText}`);
+        `Wczytano • cykle wypłat: ${groupPayouts.length} • dopisano ${importedExpenses} wydatków${dupText}.`;
+      showFileLoadedAndRefresh(`Cykle: ${groupPayouts.length} • Wydatki: ${importedExpenses}${dupText}`);
     }
 
     function getColSum(rec, colId) {
@@ -1574,10 +1647,10 @@
 
       if (rec.paydayStartDate) {
         document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
-          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamyka kolejny wpływ z Grupy)`
-          : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnego wpływu z Grupy)`;
+          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamyka kolejna wypłata)`
+          : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnej wypłaty)`;
       } else {
-        document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanego wpływu z Grupy (możesz wpisać ręcznie)`;
+        document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanej wypłaty (możesz wpisać ręcznie)`;
       }
 
       let totalAll = 0, totalCash = 0, totalCard = 0, countAll = 0;
@@ -1594,7 +1667,7 @@
       document.getElementById('badge-entries-count').textContent = String(countAll);
       document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
       document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
-        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnego wpływu z Grupy)'}`
+        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'}`
         : `Miesiąc ${mTitle} • kliknij pasek kategorii, aby otworzyć jej tabelę Lp. z sumą Σ.`;
 
       document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
