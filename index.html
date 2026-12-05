@@ -3,371 +3,216 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu</title>
+  <title>Wydatki — Budżet</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f6f9;
-      color: #0f172a;
-      margin: 0;
-    }
-
-    .pin-dots-input {
-      -webkit-text-security: disc;
-      letter-spacing: 0.65em;
-      padding-left: 0.65em;
-    }
-
-    .sheet-table {
-      border-collapse: separate;
-      border-spacing: 0;
-      width: 100%;
-    }
-
-    .sheet-th,
-    .sheet-td,
-    .sheet-sum-td {
-      border-right: 1px solid #e2e8f0;
-      border-bottom: 1px solid #e2e8f0;
-      height: 46px;
-      box-sizing: border-box;
-    }
-
-    .sheet-th {
-      background-color: #f1f5f9;
-      font-weight: 700;
-      font-size: 13px;
-      color: #1e293b;
-    }
-
-    .sheet-sum-td {
-      background-color: #e8eef6;
-      font-weight: 800;
-      font-size: 14px;
-      color: #0f172a;
-    }
-
-    .cash-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 700;
-      background-color: #dcfce7;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
-    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f6f9; color: #0f172a; margin: 0; }
+    .pin-dots { -webkit-text-security: disc; letter-spacing: 0.6em; padding-left: 0.6em; }
+    .sheet-tbl { border-collapse: separate; border-spacing: 0; width: 100%; }
+    .sheet-th, .sheet-td, .sheet-sum { border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; height: 44px; box-sizing: border-box; }
+    .sheet-th { background: #f1f5f9; font-weight: 700; font-size: 12px; color: #1e293b; }
+    .sheet-sum { background: #e8eef6; font-weight: 800; font-size: 13px; color: #0f172a; }
+    .cash-pill { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; background: #dcfce7; color: #15803d; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- BANER NA ŚRODKU EKRANU PO ZATWIERDZENIU PLIKU -->
-  <div id="centerLoadedBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+  <!-- KOMUNIKAT NA ŚRODKU EKRANU PO ZATWIERDZENIU PLIKU -->
+  <div id="centerBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
     <div class="bg-slate-900/95 text-white px-7 py-4 rounded-2xl shadow-2xl border border-emerald-400/50 text-center">
-      <div class="text-lg font-extrabold tracking-tight text-emerald-400">Plik wczytany</div>
-      <div id="centerLoadedSub" class="text-xs text-slate-200 mt-0.5">Zaakceptowano i odświeżono dane</div>
+      <div class="text-lg font-extrabold text-emerald-400">Plik wczytany</div>
+      <div id="centerBannerSub" class="text-xs text-slate-200 mt-0.5">Zaakceptowano i odświeżono dane</div>
     </div>
   </div>
 
-  <!-- EKRAN LOGOWANIA -->
+  <!-- EKRAN PIN -->
   <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
-      <div class="mx-auto w-14 h-14 rounded-2xl bg-[#1d63ed] shadow-lg shadow-blue-600/30 flex items-center justify-center text-white">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-        </svg>
-      </div>
-
+    <div class="bg-white rounded-3xl shadow-2xl max-w-xs w-full p-7 text-center space-y-5">
+      <div class="mx-auto w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xl">W</div>
       <div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v1 • Autoryzacja</p>
+        <h1 class="text-xl font-extrabold text-slate-900">Wydatki</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Wpisz PIN, aby otworzyć</p>
       </div>
-
-      <div class="space-y-3">
-        <input
-          type="password"
-          id="pinLoginInput"
-          inputmode="numeric"
-          maxlength="8"
-          placeholder="••••"
-          autocomplete="off"
-          onkeydown="if(event.key==='Enter') unlockPanel()"
-          class="pin-dots-input w-full h-14 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-center text-2xl font-bold text-slate-800 bg-white"
-        />
-
-        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600">Błędny PIN</p>
-
-        <button
-          type="button"
-          onclick="unlockPanel()"
-          class="w-full py-3.5 rounded-2xl bg-[#0b1324] hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
-        >
-          Odblokuj panel
-        </button>
-      </div>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') unlock()" class="pin-dots w-full h-12 rounded-2xl border border-slate-200 text-center text-xl font-bold" />
+      <p id="pinErr" class="hidden text-xs font-semibold text-rose-600">Błędny PIN</p>
+      <button type="button" onclick="unlock()" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer">Odblokuj</button>
     </div>
   </div>
 
-  <!-- TŁO I BOCZNE MENU -->
-  <div id="drawerBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/40"></div>
-
-  <aside id="sidebarDrawer" class="fixed top-0 left-0 bottom-0 z-40 w-[290px] max-w-[85vw] bg-white border-r border-slate-200 shadow-2xl transform -translate-x-full transition-transform duration-200 flex flex-col justify-between">
-    <div class="p-5 overflow-y-auto space-y-6">
+  <!-- MENU BOCZNE -->
+  <div id="drawerBg" onclick="closeDrawer()" class="hidden fixed inset-0 z-40 bg-slate-900/40"></div>
+  <aside id="drawer" class="fixed top-0 left-0 bottom-0 z-40 w-72 max-w-[85vw] bg-white border-r border-slate-200 shadow-2xl -translate-x-full transition-transform duration-200 flex flex-col justify-between">
+    <div class="p-4 space-y-4 overflow-y-auto">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-[#1d63ed] text-white flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v1</div>
-          </div>
-        </div>
-        <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
+        <span class="font-extrabold text-base text-slate-900">Wydatki</span>
+        <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-lg hover:bg-slate-100 font-bold text-slate-500 cursor-pointer">&times;</button>
       </div>
-
-      <div class="space-y-1">
-        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Budżet i Kategorie</div>
-
-        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-            <span>Mój pulpit</span>
-          </span>
+      <nav class="space-y-1 text-sm">
+        <button type="button" onclick="goTab('dashboard')" id="m-dashboard" class="w-full text-left px-3 py-2.5 rounded-xl font-bold cursor-pointer">Mój pulpit</button>
+        <button type="button" onclick="goTab('categories')" id="m-categories" class="w-full text-left px-3 py-2.5 rounded-xl font-semibold cursor-pointer flex items-center justify-between">
+          <span>Paski kategorii</span>
+          <span id="cntBadge" class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-bold">0</span>
         </button>
-
-        <button type="button" onclick="switchTab('categories')" id="nav-categories" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <span>Paski kategorii</span>
-          </span>
-          <span id="badge-entries-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
-        </button>
-
-        <button type="button" onclick="switchTab('receipt')" id="nav-receipt" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            <span>Paragon / Gotówka</span>
-          </span>
-        </button>
-
-        <button type="button" onclick="switchTab('statement')" id="nav-statement" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>Wyciąg z banku</span>
-          </span>
-        </button>
-      </div>
-
-      <div class="space-y-1">
-        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Finanse i Kolumny</div>
-
-        <button type="button" onclick="switchTab('sums')" id="nav-sums" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-            <span>Podsumowanie sum</span>
-          </span>
-        </button>
-
-        <button type="button" onclick="openAddColumnModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>Dodaj kolumnę (Wakacje)</span>
-          </span>
-        </button>
-
-        <button type="button" onclick="openPinSettingsModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span>Zmień PIN</span>
-          </span>
-        </button>
+        <button type="button" onclick="goTab('receipt')" id="m-receipt" class="w-full text-left px-3 py-2.5 rounded-xl font-semibold cursor-pointer">Paragon / Gotówka</button>
+        <button type="button" onclick="goTab('statement')" id="m-statement" class="w-full text-left px-3 py-2.5 rounded-xl font-semibold cursor-pointer">Wyciąg z banku</button>
+        <button type="button" onclick="goTab('sums')" id="m-sums" class="w-full text-left px-3 py-2.5 rounded-xl font-semibold cursor-pointer">Podsumowanie sum</button>
+      </nav>
+      <div class="pt-2 border-t border-slate-100 space-y-1.5">
+        <button type="button" onclick="openColModal()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 cursor-pointer">+ Dodaj kolumnę (np. Wakacje)</button>
+        <button type="button" onclick="changePinPrompt()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Zmień PIN</button>
       </div>
     </div>
-
-    <div class="p-4 border-t border-slate-200 space-y-3 bg-white">
-      <button
-        type="button"
-        onclick="exportMonthCSV()"
-        class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 transition cursor-pointer"
-      >
-        Eksport CSV / Excel
-      </button>
-
-      <div class="flex items-center justify-between px-1 text-xs font-semibold">
-        <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
-        <button type="button" onclick="wipeAllSystemData()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyzeruj wszystko</button>
+    <div class="p-4 border-t border-slate-200 space-y-2">
+      <button type="button" onclick="exportCSV()" class="w-full py-2 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Eksport CSV / Excel</button>
+      <div class="flex items-center justify-between text-xs font-semibold pt-1">
+        <button type="button" onclick="lock()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
+        <button type="button" onclick="resetAllData()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyczyść dane</button>
       </div>
     </div>
   </aside>
 
   <!-- GÓRNY PASEK -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <button
-          type="button"
-          onclick="openSidebar()"
-          aria-label="Menu"
-          class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer shrink-0"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+        <button type="button" onclick="openDrawer()" aria-label="Menu" class="w-10 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-
         <div>
-          <h2 id="topBarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Mój pulpit</h2>
-          <p id="topBarSubtitle" class="text-[11px] text-slate-500">Cykl od wypłaty z Grupy • 0,00 zł</p>
+          <div id="hdrTitle" class="text-base font-extrabold text-slate-900 leading-tight">Mój pulpit</div>
+          <div id="hdrSub" class="text-[11px] text-slate-500">Wydatki: 0,00 zł</div>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
         <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-          <button type="button" onclick="stepMonth(-1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold border border-slate-200 cursor-pointer">&lt;</button>
-          <select id="monthSelect" onchange="onMonthYearChange()" class="mx-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 cursor-pointer"></select>
-          <select id="yearSelect" onchange="onMonthYearChange()" class="mr-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 cursor-pointer"></select>
-          <button type="button" onclick="stepMonth(1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold border border-slate-200 cursor-pointer">&gt;</button>
+          <button type="button" onclick="shiftMonth(-1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold text-xs cursor-pointer">&lt;</button>
+          <select id="selMonth" onchange="onPeriodChange()" class="mx-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer"></select>
+          <select id="selYear" onchange="onPeriodChange()" class="mr-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer"></select>
+          <button type="button" onclick="shiftMonth(1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold text-xs cursor-pointer">&gt;</button>
         </div>
-
-        <button
-          type="button"
-          onclick="switchTab('receipt')"
-          class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer shrink-0"
-        >
-          + Dodaj paragon
-        </button>
+        <button type="button" onclick="goTab('receipt')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">+ Dodaj paragon</button>
       </div>
     </div>
 
     <div class="bg-slate-50 border-t border-slate-200">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
-        <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
-        <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
-        <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
-        <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku</button>
-        <button type="button" onclick="switchTab('sums')" id="quicktab-sums" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Sumy</button>
+        <button type="button" onclick="goTab('dashboard')" id="q-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
+        <button type="button" onclick="goTab('categories')" id="q-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
+        <button type="button" onclick="goTab('receipt')" id="q-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
+        <button type="button" onclick="goTab('statement')" id="q-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku</button>
+        <button type="button" onclick="goTab('sums')" id="q-sums" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Sumy</button>
       </div>
     </div>
   </header>
 
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
 
-    <!-- 1. MÓJ PULPIT -->
-    <section id="tab-dashboard" class="space-y-5">
+    <!-- PULPIT -->
+    <section id="sec-dashboard" class="space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty (chronologicznie)</div>
-          <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wpływu z Grupy dla wybranego miesiąca</div>
-          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Miesiące idą kolejno do przodu: wpływ otwiera okres, a kolejny wpływ zamyka go tuż przed sobą.</div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty</div>
+          <div id="cycleInfo" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak zapisanego wpływu z Grupy dla wybranego miesiąca</div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <label class="font-semibold text-slate-600">Wpływ z Grupy (start):</label>
-          <input type="date" id="cycleStartDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
-          <label class="font-semibold text-slate-600">Kolejny wpływ (zamknięcie):</label>
-          <input type="date" id="cycleEndDateInput" onchange="updateManualCycleRange()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800" />
+          <span class="font-semibold text-slate-600">Wpływ z Grupy:</span>
+          <input type="date" id="inpCycleStart" onchange="saveCycleDates()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold" />
+          <span class="font-semibold text-slate-600">do przed:</span>
+          <input type="date" id="inpCycleEnd" onchange="saveCycleDates()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold" />
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Suma wydatków w cyklu</div>
-          <div id="dashTotalSpent" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
-          <div id="dashSplitInfo" class="mt-1 text-xs text-slate-500">Gotówka: 0,00 zł • Karta: 0,00 zł</div>
+          <div id="kSpent" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
+          <div id="kSplit" class="mt-1 text-xs text-slate-500">Gotówka: 0,00 zł • Karta: 0,00 zł</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Wpływy w cyklu (poza wypłatą)</div>
-          <div id="dashCycleInflows" class="mt-1.5 text-2xl font-extrabold text-teal-600">0,00 zł</div>
-          <div class="mt-1 text-xs text-slate-500">To, co wchodzi w trakcie cyklu</div>
+          <div id="kInflows" class="mt-1.5 text-2xl font-extrabold text-teal-600">0,00 zł</div>
+          <div class="mt-1 text-xs text-slate-500">Pozostałe wpływy w trakcie cyklu</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Wypłata z Grupy (ten miesiąc)</div>
-          <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
+          <div id="kPayout" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
           <div class="mt-1.5 flex items-center gap-1.5">
-            <input type="text" id="dashIncomeInput" placeholder="Wpisz kwotę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
+            <input type="text" id="inpPayout" placeholder="Wpisz kwotę..." onblur="commitPayout(this.value)" onkeydown="if(event.key==='Enter') commitPayout(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
             <span class="text-[11px] text-slate-400">Enter</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Bilans cyklu</div>
-          <div id="dashBalanceVal" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
-          <div id="dashBalanceSub" class="mt-1 text-xs text-slate-500">Brak wpisów w tym cyklu</div>
+          <div id="kBalance" class="mt-1.5 text-2xl font-extrabold text-emerald-600">0,00 zł</div>
+          <div id="kCount" class="mt-1 text-xs text-slate-500">Liczba wydatków: 0</div>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-slate-900">Szybkie akcje</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Dodaj paragon ze zdjęciem, wpisz gotówkę bez paragonu, wczytaj wyciąg z banku lub utwórz kolumnę Wakacje.</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-600">
+          <strong class="text-slate-900">Szybkie akcje:</strong> dodaj paragon lub gotówkę, wczytaj wyciąg z banku albo utwórz kolumnę na wakacje.
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
-          <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg z banku</button>
-          <button type="button" onclick="switchTab('categories')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Paski kategorii</button>
-          <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Kolumna (Wakacje)</button>
+          <button type="button" onclick="goTab('receipt')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
+          <button type="button" onclick="goTab('statement')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg</button>
+          <button type="button" onclick="goTab('categories')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Kategorie</button>
+          <button type="button" onclick="openColModal()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer">+ Kolumna (Wakacje)</button>
         </div>
       </div>
     </section>
 
-    <!-- 2. PASKI KATEGORII I ROZWIJANA TABELKA -->
-    <section id="tab-categories" class="hidden space-y-4">
+    <!-- KATEGORIE I TABELKI -->
+    <section id="sec-categories" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i kolumn</h3>
-          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny (np. Wakacje), aby otworzyć jej równą tabelę Lp. z sumą &Sigma;.</p>
+          <p class="text-xs text-slate-500">Kliknij pasek kategorii, aby otworzyć jej równą tabelę Lp. z sumą &Sigma;.</p>
         </div>
-        <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
-          + Dodaj kolumnę (np. Wakacje)
-        </button>
+        <button type="button" onclick="openColModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">+ Dodaj kolumnę</button>
       </div>
 
-      <div id="categoryStripsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="stripsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-      <div id="activeCategoryTableCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div id="catTableCard" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 id="activeTableTitle" class="text-sm font-extrabold text-slate-900">Kategoria</h4>
-            <p id="activeTableSubtitle" class="text-xs text-slate-500">Rozpiska pozycji w cyklu</p>
+            <h4 id="catTableTitle" class="text-sm font-extrabold text-slate-900">Kategoria</h4>
+            <p id="catTableSub" class="text-xs text-slate-500">Rozpiska pozycji</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="openAddCellForActiveColumn()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Dodaj wiersz</button>
-            <button type="button" id="deleteActiveCustomColBtn" onclick="deleteActiveCustomColumn()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Usuń kolumnę</button>
+            <button type="button" onclick="openRowModal(null)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Dodaj wiersz</button>
+            <button type="button" id="btnDelCustomCol" onclick="delCustomCol()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Usuń kolumnę</button>
           </div>
         </div>
 
-        <div id="activeColumnSubcatsBar" class="hidden px-4 py-2.5 bg-amber-50/70 border-b border-amber-200 flex flex-wrap gap-2 text-xs"></div>
+        <div id="subcatSummaryBar" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200 flex flex-wrap gap-2 text-xs"></div>
 
         <div class="overflow-x-auto">
-          <table class="sheet-table">
+          <table class="sheet-tbl">
             <thead>
               <tr>
-                <th class="sheet-th w-16 text-center">Lp.</th>
+                <th class="sheet-th w-14 text-center">Lp.</th>
                 <th class="sheet-th px-3 text-left">Co kupiono / Miejsce</th>
                 <th class="sheet-th px-3 text-left">Data</th>
                 <th class="sheet-th px-3 text-left">Metoda</th>
                 <th class="sheet-th px-3 text-right">Kwota</th>
               </tr>
             </thead>
-            <tbody id="activeCategoryTbody"></tbody>
+            <tbody id="catTbody"></tbody>
             <tfoot>
               <tr>
-                <td class="sheet-sum-td text-center">&Sigma;</td>
-                <td colspan="3" class="sheet-sum-td px-3 text-slate-700">Suma kategorii</td>
-                <td id="activeCategorySumCell" class="sheet-sum-td px-3 text-right">0,00 zł</td>
+                <td class="sheet-sum text-center">&Sigma;</td>
+                <td colspan="3" class="sheet-sum px-3">Suma kategorii</td>
+                <td id="catSumCell" class="sheet-sum px-3 text-right">0,00 zł</td>
               </tr>
             </tfoot>
           </table>
@@ -375,184 +220,164 @@
       </div>
     </section>
 
-    <!-- 3. PARAGON / GOTÓWKA / ZGUBIONY PARAGON -->
-    <section id="tab-receipt" class="hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-          <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Zdjęcie paragonu</span>
-            <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj zdjęcie paragonu</h3>
-            <p class="text-xs text-slate-500">System odczyta paragon i wypisze w punktach: co kupiono, miejsce, datę, kategorię i kwotę.</p>
-          </div>
-
-          <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-5 text-center cursor-pointer bg-slate-50/70">
-            <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="handleReceiptUpload(event)" class="hidden" />
-            <div class="text-sm font-bold text-slate-800">Kliknij, aby dodać lub zrobić zdjęcie paragonu</div>
-            <div class="text-xs text-slate-400 mt-1">JPG / PNG • Odczyt tekstu i kwoty</div>
-          </label>
-
-          <div id="receiptOcrProgress" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl p-3"></div>
-
-          <div id="receiptPointsCard" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Odczyt paragonu w punktach:</div>
-            <ul id="receiptPointsList" class="list-disc pl-5 space-y-1 text-xs text-slate-800 font-medium"></ul>
-          </div>
-
-          <div id="receiptPreviewWrapper" class="hidden space-y-2">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
-              <span>Podgląd zdjęcia:</span>
-              <button type="button" onclick="clearReceiptImage()" class="text-rose-600 hover:underline cursor-pointer">Usuń zdjęcie</button>
-            </div>
-            <img id="receiptPreviewImg" src="" alt="Paragon" class="max-h-52 rounded-xl border border-slate-200 mx-auto object-contain" />
-          </div>
+    <!-- PARAGON / GOTÓWKA -->
+    <section id="sec-receipt" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Zdjęcie paragonu</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj zdjęcie paragonu</h3>
+          <p class="text-xs text-slate-500">System odczyta paragon i wypisze w punktach najważniejsze informacje.</p>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-5 text-center cursor-pointer bg-slate-50">
+          <input type="file" id="receiptFile" accept="image/*" capture="environment" onchange="onReceiptFile(event)" class="hidden" />
+          <div class="text-sm font-bold text-slate-800">Kliknij, aby wybrać lub zrobić zdjęcie paragonu</div>
+          <div class="text-xs text-slate-400 mt-1">JPG / PNG</div>
+        </label>
+
+        <div id="ocrStatus" class="hidden text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-xl p-3"></div>
+
+        <div id="receiptBulletsBox" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+          <div class="text-xs font-extrabold uppercase text-slate-700">Odczyt w punktach:</div>
+          <ul id="receiptBullets" class="list-disc pl-5 text-xs text-slate-800 space-y-1"></ul>
+        </div>
+
+        <div id="receiptImgBox" class="hidden space-y-2">
+          <div class="flex justify-between text-xs font-semibold text-slate-600">
+            <span>Podgląd zdjęcia:</span>
+            <button type="button" onclick="clearReceipt()" class="text-rose-600 hover:underline cursor-pointer">Usuń</button>
+          </div>
+          <img id="receiptImg" src="" alt="Paragon" class="max-h-48 mx-auto rounded-xl border border-slate-200 object-contain" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
+          <p class="text-xs text-slate-500">System sam dopasuje kategorię i cykl od wypłaty z Grupy.</p>
+        </div>
+
+        <div class="space-y-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
-            <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze wpis do cyklu od wypłaty z Grupy do kolejnej wypłaty.</p>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Co kupiłeś / gdzie były zakupy</label>
+            <input type="text" id="inpDesc" oninput="autoClassify()" placeholder="np. Biedronka zakupy, Orlen paliwo, Park wodny wakacje" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
 
-          <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Co kupiłeś / gdzie były zakupy</label>
-              <input type="text" id="entryWhatPlace" oninput="autoSortEntry()" placeholder="np. Biedronka zakupy, Orlen paliwo, Park wodny wakacje" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-medium" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kwota (zł)</label>
+              <input type="text" id="inpAmt" placeholder="np. 34,50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold text-right" />
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kwota (zł)</label>
-                <input type="text" id="entryAmount" placeholder="np. 34,50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-extrabold text-right" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kiedy (data)</label>
-                <input type="date" id="entryDate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-semibold" />
-              </div>
-            </div>
-
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Metoda płatności</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="btnMethodCash" onclick="setEntryMethod('cash')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer">Gotówka</button>
-                <button type="button" id="btnMethodCard" onclick="setEntryMethod('card')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer">Karta / BLIK</button>
-              </div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Data</label>
+              <input type="date" id="inpDate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kolumna w arkuszu</label>
-                <select id="entryColumnSelect" onchange="toggleSubcatSelect()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
-              </div>
-              <div id="entrySubcatWrapper" class="hidden">
-                <label class="block text-xs font-bold text-amber-800 mb-1">Podkategoria (np. Wakacje)</label>
-                <select id="entrySubcatSelect" class="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
-                  <option value="Paliwo">Paliwo</option>
-                  <option value="Jedzenie">Jedzenie</option>
-                  <option value="Atrakcje">Atrakcje</option>
-                  <option value="Zabawa">Zabawa</option>
-                  <option value="Alkohol">Alkohol</option>
-                  <option value="Inne">Inne</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="entryAutoSummary" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
-              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty z Grupy.
-            </div>
-
-            <button type="button" onclick="saveSmartEntry()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition cursor-pointer">
-              Zapisz i uporządkuj wydatek
-            </button>
           </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Metoda płatności</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnCash" onclick="pickMethod('cash')" class="py-2 rounded-xl text-xs font-bold border-2 cursor-pointer">Gotówka</button>
+              <button type="button" id="btnCard" onclick="pickMethod('card')" class="py-2 rounded-xl text-xs font-bold border-2 cursor-pointer">Karta / BLIK</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kolumna</label>
+              <select id="selCol" onchange="onColSelectChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
+            </div>
+            <div id="subcatWrap" class="hidden">
+              <label class="block text-xs font-bold text-amber-800 mb-1">Podkategoria</label>
+              <select id="selSubcat" class="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+                <option value="Paliwo">Paliwo</option>
+                <option value="Jedzenie">Jedzenie</option>
+                <option value="Atrakcje">Atrakcje</option>
+                <option value="Zabawa">Zabawa</option>
+                <option value="Alkohol">Alkohol</option>
+                <option value="Inne">Inne</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="autoHint" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">Wpisz opis, aby system podpowiedział kategorię.</div>
+
+          <button type="button" onclick="saveEntry()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">Zapisz wydatek</button>
         </div>
       </div>
     </section>
 
-    <!-- 4. WYCIĄG Z BANKU -->
-    <section id="tab-statement" class="hidden space-y-5">
+    <!-- WYCIĄG Z BANKU -->
+    <section id="sec-statement" class="hidden">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">1) Wgraj plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong> (treść pojawi się do przejrzenia). 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — dopiero wtedy wskoczy do budżetu i pokaże się komunikat <strong>Plik wczytany</strong>.</p>
+          <p class="text-xs text-slate-500">1) Wybierz plik <strong>PDF</strong> / <strong>TXT</strong> / <strong>CSV</strong> (pojawi się podgląd). 2) Kliknij <strong>„Zatwierdź i wczytaj do systemu”</strong> — dopiero wtedy pojawi się napis <strong>Plik wczytany</strong> i odświeżą się dane.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
           <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-            <span>Wybierz plik wyciągu (.pdf / .txt / .csv)</span>
-            <input type="file" id="statementFileInput" accept=".pdf,.txt,.csv,application/pdf,text/*" onchange="handleStatementFile(event)" class="hidden" />
+            <span>Wybierz plik (.pdf / .txt / .csv)</span>
+            <input type="file" id="stmtFile" accept=".pdf,.txt,.csv,application/pdf,text/*" onchange="onStmtFile(event)" class="hidden" />
           </label>
-          <span id="pendingFileBadge" class="hidden px-3 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold"></span>
+          <span id="stmtPendingBadge" class="hidden px-3 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold"></span>
         </div>
 
-        <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
+        <div id="stmtStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
-        <textarea
-          id="statementRawText"
-          rows="7"
-          placeholder="Wczytaj plik PDF lub wklej treść wyciągu, a następnie kliknij przycisk zatwierdzenia poniżej..."
-          class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none text-xs font-mono"
-        ></textarea>
+        <textarea id="stmtText" rows="7" placeholder="Tu pojawi się odczytana treść pliku PDF/TXT/CSV do sprawdzenia przed zatwierdzeniem..." class="w-full p-3.5 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onclick="parseAndImportStatement()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-            Zatwierdź i wczytaj do systemu
-          </button>
-          <span id="statementResultInfo" class="text-xs font-semibold text-slate-500"></span>
+          <button type="button" onclick="confirmAndLoadStatement()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Zatwierdź i wczytaj do systemu</button>
+          <span id="stmtSummary" class="text-xs font-semibold text-slate-600"></span>
         </div>
       </div>
     </section>
 
-    <!-- 5. PODSUMOWANIE SUM -->
-    <section id="tab-sums" class="hidden space-y-4">
+    <!-- PODSUMOWANIE SUM -->
+    <section id="sec-sums" class="hidden">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie kategorii i kolumn w cyklu</h3>
-          <button type="button" onclick="exportMonthCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Eksport CSV / Excel</button>
+          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie kategorii w cyklu</h3>
+          <button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Eksport CSV / Excel</button>
         </div>
-        <div id="sumsTableWrap" class="overflow-x-auto"></div>
+        <div id="sumsWrap" class="overflow-x-auto"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- MODAL: NOWA KOLUMNA -->
-  <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <!-- MODAL NOWEJ KOLUMNY -->
+  <div id="colModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Dodaj kolumnę do cyklu</h3>
-        <button type="button" onclick="closeAddColumnModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <h3 class="text-base font-extrabold">Dodaj kolumnę</h3>
+        <button type="button" onclick="closeColModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-500">Wpisz nazwę kolumny (np. <strong>Wydatki z wakacji</strong>). Wewnątrz niej system porządkuje: Paliwo, Jedzenie, Atrakcje, Zabawa, Alkohol.</p>
-      <input type="text" id="newColumnNameInput" placeholder="np. Wydatki z wakacji" onkeydown="if(event.key==='Enter') createCustomColumn()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wydatki z wakacji'" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">Wydatki z wakacji</button>
-        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wyjazd weekendowy'" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Wyjazd weekendowy</button>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeAddColumnModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
-        <button type="button" onclick="createCustomColumn()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Dodaj kolumnę</button>
+      <input type="text" id="newColName" placeholder="np. Wydatki z wakacji" onkeydown="if(event.key==='Enter') addCustomCol()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeColModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="addCustomCol()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Dodaj</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA -->
-  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <!-- MODAL WIERSZA -->
+  <div id="rowModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="cellModalTitle" class="text-base font-extrabold text-slate-900">Wpis</h3>
-        <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <h3 id="rowModalTitle" class="text-base font-extrabold">Wpis</h3>
+        <button type="button" onclick="closeRowModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" id="mCashBtn" onclick="setModalMethod('cash')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer">Gotówka</button>
-        <button type="button" id="mCardBtn" onclick="setModalMethod('card')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer">Karta / BLIK</button>
+        <button type="button" id="rmCash" onclick="setRowMethod('cash')" class="py-2 rounded-xl text-xs font-bold border-2 cursor-pointer">Gotówka</button>
+        <button type="button" id="rmCard" onclick="setRowMethod('card')" class="py-2 rounded-xl text-xs font-bold border-2 cursor-pointer">Karta / BLIK</button>
       </div>
-
-      <div id="mSubcatWrap" class="hidden">
+      <div id="rmSubcatWrap" class="hidden">
         <label class="block text-xs font-bold text-amber-800 mb-1">Podkategoria</label>
-        <select id="mSubcatSelect" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+        <select id="rmSubcat" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold">
           <option value="Paliwo">Paliwo</option>
           <option value="Jedzenie">Jedzenie</option>
           <option value="Atrakcje">Atrakcje</option>
@@ -561,38 +386,20 @@
           <option value="Inne">Inne</option>
         </select>
       </div>
-
       <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Co kupiono / gdzie</label>
-        <input type="text" id="mNoteInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Opis / Miejsce</label>
+        <input type="text" id="rmNote" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
       </div>
-
       <div>
         <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
-        <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-base font-bold text-right" />
+        <input type="text" id="rmAmt" onkeydown="if(event.key==='Enter') saveRowModal()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-base font-bold text-right" />
       </div>
-
       <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-        <button type="button" id="mDeleteBtn" onclick="deleteCellItem()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 cursor-pointer">Usuń</button>
+        <button type="button" id="rmDel" onclick="deleteRowItem()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 cursor-pointer">Usuń</button>
         <div class="flex gap-2">
-          <button type="button" onclick="closeCellModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 cursor-pointer">Anuluj</button>
-          <button type="button" onclick="saveCellModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 cursor-pointer">Zapisz</button>
+          <button type="button" onclick="closeRowModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 cursor-pointer">Anuluj</button>
+          <button type="button" onclick="saveRowModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 cursor-pointer">Zapisz</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: ZMIANA PIN -->
-  <div id="pinSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Zmień PIN</h3>
-        <button type="button" onclick="closePinSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
-      </div>
-      <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Nowy PIN (4-8 cyfr)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold" />
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closePinSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
-        <button type="button" onclick="saveNewPin()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Zapisz</button>
       </div>
     </div>
   </div>
@@ -602,13 +409,9 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    const MONTH_NAMES = [
-      'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
-      'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
-    ];
-    const AVAILABLE_YEARS = [2025, 2026, 2027];
-
-    const BASE_CATEGORIES = [
+    const MONTHS = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+    const YEARS = [2025, 2026, 2027];
+    const BASE_COLS = [
       { id: 'jedzenie', name: 'Jedzenie', isCustom: false },
       { id: 'paliwo', name: 'Paliwo', isCustom: false },
       { id: 'auto', name: 'Auto', isCustom: false },
@@ -618,39 +421,42 @@
       { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false },
       { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false }
     ];
+    const SUBCATS = ['Paliwo','Jedzenie','Atrakcje','Zabawa','Alkohol','Inne'];
+    const KEY = 'wydatki_budzet_v3';
+    const MAX_PLN = 100000;
 
-    const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_cycle_v2';
-    const MAX_REASONABLE_PLN = 1000000;
-
-    let appState = {
-      pinCode: '1234',
-      activeTab: 'dashboard',
-      activeStripId: 'jedzenie',
-      selectedYear: 2026,
-      selectedMonth: 10,
+    let state = {
+      pin: '1234',
+      tab: 'dashboard',
+      stripId: 'jedzenie',
+      year: 2026,
+      month: 10,
       months: {}
     };
 
-    let entryMethod = 'cash';
-    let receiptImageData = null;
-    let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false };
+    let payMethod = 'cash';
+    let receiptDataUrl = null;
+    let rowEdit = { idx: null, isNew: true, method: 'cash', isCustom: false };
 
-    function getMonthKey(y, m) {
-      return `${y}-${String(m).padStart(2, '0')}`;
+    const mKey = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
+    const mLabel = (y, m) => `${MONTHS[m - 1]} ${y}`;
+    const cleanNum = (n) => {
+      const x = Number(n);
+      if (!isFinite(x) || Math.abs(x) > MAX_PLN) return 0;
+      return Math.round(x * 100) / 100;
+    };
+    const fmtPLN = (n) => cleanNum(n).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
+
+    function parsePLN(raw) {
+      if (typeof raw === 'number') return isFinite(raw) && Math.abs(raw) <= MAX_PLN ? Math.max(0, cleanNum(raw)) : null;
+      const s = String(raw || '').replace(/zł|pln/gi, '').replace(/\s+/g, '').replace(',', '.');
+      if (!/^[+-]?\d{1,6}(?:\.\d{1,2})?$/.test(s)) return null;
+      const v = parseFloat(s);
+      if (!isFinite(v) || Math.abs(v) > MAX_PLN) return null;
+      return Math.max(0, Math.round(v * 100) / 100);
     }
 
-    function getMonthTitle(y, m) {
-      return `${MONTH_NAMES[m - 1]} ${y}`;
-    }
-
-    function sanitizeNumber(val) {
-      const n = Number(val);
-      if (!isFinite(n) || Math.abs(n) > MAX_REASONABLE_PLN) return 0;
-      return Math.round(n * 100) / 100;
-    }
-
-    function createEmptyMonth() {
+    function emptyMonth() {
       return {
         income: 0,
         cycleInflows: 0,
@@ -658,946 +464,759 @@
         nextPaydayDate: null,
         customColumns: [],
         entries: {
-          jedzenie: [],
-          paliwo: [],
-          auto: [],
-          zdrowie: [],
-          alkohol: [],
-          akcesoria: [],
-          rozrywka: [],
-          zakupy_przelewy: []
+          jedzenie: [], paliwo: [], auto: [], zdrowie: [],
+          alkohol: [], akcesoria: [], rozrywka: [], zakupy_przelewy: []
         }
       };
     }
 
-    function ensureMonth(y, m) {
-      const key = getMonthKey(y, m);
-      if (!appState.months[key]) {
-        appState.months[key] = createEmptyMonth();
-      }
-      const obj = appState.months[key];
-      obj.income = sanitizeNumber(obj.income);
-      obj.cycleInflows = sanitizeNumber(obj.cycleInflows);
+    function getMonth(y, m) {
+      const k = mKey(y, m);
+      if (!state.months[k]) state.months[k] = emptyMonth();
+      const obj = state.months[k];
+      obj.income = cleanNum(obj.income);
+      obj.cycleInflows = cleanNum(obj.cycleInflows);
       if (!Array.isArray(obj.customColumns)) obj.customColumns = [];
-      if (!obj.entries || typeof obj.entries !== 'object') obj.entries = createEmptyMonth().entries;
+      if (!obj.entries) obj.entries = emptyMonth().entries;
       return obj;
     }
 
-    function getCurrentMonth() {
-      return ensureMonth(appState.selectedYear, appState.selectedMonth);
-    }
+    const curMonth = () => getMonth(state.year, state.month);
+    const allCols = (rec) => [...BASE_COLS, ...(rec.customColumns || []).map(c => ({ id: c.id, name: c.name, isCustom: true }))];
 
-    function getAllColumns(rec) {
-      const custom = (rec.customColumns || []).map(c => ({ id: c.id, name: c.name, isCustom: true }));
-      return [...BASE_CATEGORIES, ...custom];
-    }
-
-    function formatPLN(val) {
-      const safe = sanitizeNumber(val);
-      return safe.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
-    }
-
-    function parseAmount(raw) {
-      if (typeof raw === 'number') {
-        const s = sanitizeNumber(raw);
-        return s > 0 ? s : (raw === 0 ? 0 : null);
-      }
-      const cleaned = String(raw || '')
-        .replace(/zł|pln/gi, '')
-        .replace(/\s+/g, '')
-        .replace(',', '.');
-      const v = parseFloat(cleaned);
-      if (isNaN(v) || !isFinite(v) || Math.abs(v) > MAX_REASONABLE_PLN) return null;
-      return Math.max(0, Math.round(v * 100) / 100);
-    }
-
-    function showToast(msg) {
+    function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
-    function showFileLoadedAndRefresh(subText) {
-      const banner = document.getElementById('centerLoadedBanner');
-      const sub = document.getElementById('centerLoadedSub');
-      if (sub && subText) sub.textContent = subText;
-      banner.classList.remove('hidden');
-      renderAll();
-      clearTimeout(window._loadedTimer);
-      window._loadedTimer = setTimeout(() => {
-        banner.classList.add('hidden');
-      }, 1700);
+    function showLoadedBanner(sub) {
+      const b = document.getElementById('centerBanner');
+      document.getElementById('centerBannerSub').textContent = sub || 'Zaakceptowano i odświeżono dane';
+      b.classList.remove('hidden');
+      render();
+      clearTimeout(window._bt);
+      window._bt = setTimeout(() => b.classList.add('hidden'), 1700);
     }
 
-    function saveState() {
+    function save() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          pinCode: appState.pinCode,
-          selectedYear: appState.selectedYear,
-          selectedMonth: appState.selectedMonth,
-          months: appState.months
+        localStorage.setItem(KEY, JSON.stringify({
+          pin: state.pin,
+          year: state.year,
+          month: state.month,
+          months: state.months
         }));
       } catch (e) {}
     }
 
-    function loadState() {
+    function load() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(KEY);
         if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed) {
-          if (parsed.pinCode) appState.pinCode = String(parsed.pinCode);
-          if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
-          if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
-          if (parsed.months && typeof parsed.months === 'object') appState.months = parsed.months;
-        }
+        const p = JSON.parse(raw);
+        if (p.pin) state.pin = String(p.pin);
+        if (YEARS.includes(p.year)) state.year = p.year;
+        if (p.month >= 1 && p.month <= 12) state.month = p.month;
+        if (p.months && typeof p.months === 'object') state.months = p.months;
       } catch (e) {}
     }
 
-    function wipeAllSystemData() {
-      closeSidebar();
-      appState.months = {};
-      localStorage.removeItem(STORAGE_KEY);
-      ensureMonth(appState.selectedYear, appState.selectedMonth);
-      renderAll();
-      showToast('Wyzerowano wszystkie dane — system jest pusty');
+    function resetAllData() {
+      closeDrawer();
+      state.months = {};
+      localStorage.removeItem(KEY);
+      getMonth(state.year, state.month);
+      render();
+      toast('Wyczyszczono dane — system jest pusty');
     }
 
-    function unlockPanel() {
-      const inp = document.getElementById('pinLoginInput');
-      const err = document.getElementById('pinErrorMsg');
-      if (inp.value === appState.pinCode) {
-        err.classList.add('hidden');
+    function unlock() {
+      const inp = document.getElementById('pinInput');
+      if (inp.value === state.pin) {
+        document.getElementById('pinErr').classList.add('hidden');
         inp.value = '';
         document.getElementById('lockScreen').classList.add('hidden');
-        renderAll();
+        render();
       } else {
-        err.classList.remove('hidden');
+        document.getElementById('pinErr').classList.remove('hidden');
         inp.value = '';
-        inp.focus();
       }
     }
 
-    function lockPanel() {
-      closeSidebar();
-      document.getElementById('pinLoginInput').value = '';
+    function lock() {
+      closeDrawer();
       document.getElementById('lockScreen').classList.remove('hidden');
     }
 
-    function openPinSettingsModal() {
-      closeSidebar();
-      document.getElementById('newPinInput').value = '';
-      document.getElementById('pinSettingsModal').classList.remove('hidden');
+    function changePinPrompt() {
+      closeDrawer();
+      const np = prompt('Wpisz nowy PIN (4–8 cyfr):');
+      if (!np) return;
+      if (!/^\d{4,8}$/.test(np.trim())) { toast('PIN musi mieć 4–8 cyfr'); return; }
+      state.pin = np.trim();
+      save();
+      toast('Zmieniono PIN');
     }
 
-    function closePinSettingsModal() {
-      document.getElementById('pinSettingsModal').classList.add('hidden');
+    function openDrawer() {
+      document.getElementById('drawerBg').classList.remove('hidden');
+      document.getElementById('drawer').classList.remove('-translate-x-full');
     }
 
-    function saveNewPin() {
-      const val = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4,8}$/.test(val)) {
-        showToast('PIN musi mieć od 4 do 8 cyfr');
-        return;
-      }
-      appState.pinCode = val;
-      saveState();
-      closePinSettingsModal();
-      showToast('Zmieniono PIN');
+    function closeDrawer() {
+      document.getElementById('drawerBg').classList.add('hidden');
+      document.getElementById('drawer').classList.add('-translate-x-full');
     }
 
-    function openSidebar() {
-      document.getElementById('drawerBackdrop').classList.remove('hidden');
-      document.getElementById('sidebarDrawer').classList.remove('-translate-x-full');
-    }
-
-    function closeSidebar() {
-      document.getElementById('drawerBackdrop').classList.add('hidden');
-      document.getElementById('sidebarDrawer').classList.add('-translate-x-full');
-    }
-
-    function switchTab(tab) {
-      appState.activeTab = tab;
-      closeSidebar();
-      ['dashboard', 'categories', 'receipt', 'statement', 'sums'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        const nav = document.getElementById(`nav-${t}`);
-        if (nav) {
-          nav.className = t === tab
-            ? 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-blue-50 text-blue-700 cursor-pointer'
-            : 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer';
-        }
-        const qt = document.getElementById(`quicktab-${t}`);
-        if (qt) {
-          qt.className = t === tab
-            ? 'px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer bg-slate-900 text-white'
-            : 'px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-200/70';
-        }
+    function goTab(tab) {
+      state.tab = tab;
+      closeDrawer();
+      ['dashboard','categories','receipt','statement','sums'].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== tab);
+        const m = document.getElementById(`m-${t}`);
+        if (m) m.className = t === tab
+          ? 'w-full text-left px-3 py-2.5 rounded-xl font-bold bg-blue-50 text-blue-700 cursor-pointer flex items-center justify-between'
+          : 'w-full text-left px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer flex items-center justify-between';
+        const q = document.getElementById(`q-${t}`);
+        if (q) q.className = t === tab
+          ? 'px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-200/70';
       });
-
-      const names = {
+      const titles = {
         dashboard: 'Mój pulpit',
         categories: 'Paski kategorii',
         receipt: 'Paragon / Gotówka',
         statement: 'Wyciąg z banku',
         sums: 'Podsumowanie sum'
       };
-      document.getElementById('topBarTitle').textContent = names[tab] || 'Wydatki';
-      if (tab === 'receipt') initEntryForm();
-      renderAll();
+      document.getElementById('hdrTitle').textContent = titles[tab] || 'Wydatki';
+      if (tab === 'receipt') initReceiptForm();
+      render();
     }
 
-    function initMonthSelects() {
-      document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
-      document.getElementById('yearSelect').innerHTML = AVAILABLE_YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
+    function initSelectors() {
+      document.getElementById('selMonth').innerHTML = MONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+      document.getElementById('selYear').innerHTML = YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
     }
 
-    function onMonthYearChange() {
-      appState.selectedMonth = Number(document.getElementById('monthSelect').value);
-      appState.selectedYear = Number(document.getElementById('yearSelect').value);
-      ensureMonth(appState.selectedYear, appState.selectedMonth);
-      saveState();
-      renderAll();
+    function onPeriodChange() {
+      state.month = Number(document.getElementById('selMonth').value);
+      state.year = Number(document.getElementById('selYear').value);
+      getMonth(state.year, state.month);
+      save();
+      render();
     }
 
-    function stepMonth(delta) {
-      let m = appState.selectedMonth + delta;
-      let y = appState.selectedYear;
+    function shiftMonth(d) {
+      let m = state.month + d;
+      let y = state.year;
       if (m < 1) { m = 12; y--; }
       if (m > 12) { m = 1; y++; }
-      if (!AVAILABLE_YEARS.includes(y)) return;
-      appState.selectedYear = y;
-      appState.selectedMonth = m;
-      ensureMonth(y, m);
-      saveState();
-      renderAll();
+      if (!YEARS.includes(y)) return;
+      state.year = y;
+      state.month = m;
+      getMonth(y, m);
+      save();
+      render();
     }
 
-    function commitIncomeInput(raw) {
-      const v = parseAmount(raw);
-      if (v !== null) {
-        getCurrentMonth().income = v;
-        saveState();
-        renderAll();
+    function commitPayout(v) {
+      const n = parsePLN(v);
+      if (n !== null) {
+        curMonth().income = n;
+        save();
+        render();
       }
     }
 
-    function updateManualCycleRange() {
-      const rec = getCurrentMonth();
-      const sVal = document.getElementById('cycleStartDateInput').value || null;
-      const eVal = document.getElementById('cycleEndDateInput').value || null;
-      if (sVal && eVal && eVal < sVal) {
-        rec.paydayStartDate = sVal;
-        rec.nextPaydayDate = sVal;
-        showToast('Kolejny wpływ nie może być wcześniejszy niż start cyklu');
+    function saveCycleDates() {
+      const rec = curMonth();
+      const s = document.getElementById('inpCycleStart').value || null;
+      const e = document.getElementById('inpCycleEnd').value || null;
+      if (s && e && e < s) {
+        rec.paydayStartDate = s;
+        rec.nextPaydayDate = s;
       } else {
-        rec.paydayStartDate = sVal;
-        rec.nextPaydayDate = eVal;
+        rec.paydayStartDate = s;
+        rec.nextPaydayDate = e;
       }
-      saveState();
-      renderAll();
+      save();
+      render();
     }
 
-    function findTargetCycleForDate(isoDate) {
-      const sortedCycles = Object.keys(appState.months)
+    function findCycleForDate(iso) {
+      const cycles = Object.keys(state.months)
         .sort()
-        .map(k => ({ key: k, data: appState.months[k] }))
-        .filter(item => item.data && item.data.paydayStartDate);
+        .map(k => ({ key: k, data: state.months[k] }))
+        .filter(x => x.data && x.data.paydayStartDate);
 
-      for (let i = 0; i < sortedCycles.length; i++) {
-        const cur = sortedCycles[i];
-        const start = cur.data.paydayStartDate;
-        const end = cur.data.nextPaydayDate || (sortedCycles[i + 1] ? sortedCycles[i + 1].data.paydayStartDate : null);
-        if (isoDate >= start && (!end || isoDate < end)) {
-          const [yy, mm] = cur.key.split('-').map(Number);
+      for (let i = 0; i < cycles.length; i++) {
+        const c = cycles[i];
+        const start = c.data.paydayStartDate;
+        const end = c.data.nextPaydayDate || (cycles[i + 1] ? cycles[i + 1].data.paydayStartDate : null);
+        if (iso >= start && (!end || iso < end)) {
+          const [yy, mm] = c.key.split('-').map(Number);
           return { year: yy, month: mm };
         }
       }
-
-      const [yy, mm] = isoDate.split('-').map(Number);
-      return {
-        year: AVAILABLE_YEARS.includes(yy) ? yy : appState.selectedYear,
-        month: (mm >= 1 && mm <= 12) ? mm : appState.selectedMonth
-      };
+      const [yy, mm] = iso.split('-').map(Number);
+      return { year: YEARS.includes(yy) ? yy : state.year, month: (mm >= 1 && mm <= 12) ? mm : state.month };
     }
 
-    function openAddColumnModal() {
-      closeSidebar();
-      document.getElementById('newColumnNameInput').value = '';
-      document.getElementById('addColumnModal').classList.remove('hidden');
+    function openColModal() {
+      closeDrawer();
+      document.getElementById('newColName').value = '';
+      document.getElementById('colModal').classList.remove('hidden');
     }
 
-    function closeAddColumnModal() {
-      document.getElementById('addColumnModal').classList.add('hidden');
+    function closeColModal() {
+      document.getElementById('colModal').classList.add('hidden');
     }
 
-    function createCustomColumn() {
-      const name = document.getElementById('newColumnNameInput').value.trim();
+    function addCustomCol() {
+      const name = document.getElementById('newColName').value.trim();
       if (!name) return;
-      const rec = getCurrentMonth();
+      const rec = curMonth();
       const id = 'custom_' + Date.now();
       rec.customColumns.push({ id, name });
       rec.entries[id] = [];
-      appState.activeStripId = id;
-      saveState();
-      closeAddColumnModal();
-      switchTab('categories');
-      showToast(`Dodano kolumnę: ${name}`);
+      state.stripId = id;
+      save();
+      closeColModal();
+      goTab('categories');
+      toast(`Dodano kolumnę: ${name}`);
     }
 
-    function deleteActiveCustomColumn() {
-      const rec = getCurrentMonth();
-      const id = appState.activeStripId;
+    function delCustomCol() {
+      const rec = curMonth();
+      const id = state.stripId;
       if (!id || !id.startsWith('custom_')) return;
       rec.customColumns = rec.customColumns.filter(c => c.id !== id);
       delete rec.entries[id];
-      appState.activeStripId = 'jedzenie';
-      saveState();
-      renderAll();
-      showToast('Usunięto kolumnę');
+      state.stripId = 'jedzenie';
+      save();
+      render();
     }
 
-    function classifyPurchase(text, hasCustomCol) {
+    function classify(text, hasCustom) {
       const t = (text || '').toLowerCase();
-      const isTrip = hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
-      let col = 'zakupy_przelewy';
-      let sub = 'Inne';
-
-      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
-        col = 'paliwo'; sub = 'Paliwo';
-      } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
-        col = 'alkohol'; sub = 'Alkohol';
-      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto/.test(t)) {
-        col = 'jedzenie'; sub = 'Jedzenie';
-      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4/.test(t)) {
-        col = 'auto'; sub = 'Paliwo';
-      } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia/.test(t)) {
-        col = 'zdrowie'; sub = 'Inne';
-      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1/.test(t)) {
-        col = 'rozrywka'; sub = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
-      } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka/.test(t)) {
-        col = 'akcesoria'; sub = 'Inne';
-      }
-
-      return { isTrip, col, sub };
+      const trip = hasCustom && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
+      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) return { trip, col: 'paliwo', sub: 'Paliwo' };
+      if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) return { trip, col: 'alkohol', sub: 'Alkohol' };
+      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto/.test(t)) return { trip, col: 'jedzenie', sub: 'Jedzenie' };
+      if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4/.test(t)) return { trip, col: 'auto', sub: 'Paliwo' };
+      if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia/.test(t)) return { trip, col: 'zdrowie', sub: 'Inne' };
+      if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1/.test(t)) return { trip, col: 'rozrywka', sub: /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa' };
+      if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka/.test(t)) return { trip, col: 'akcesoria', sub: 'Inne' };
+      return { trip, col: 'zakupy_przelewy', sub: 'Inne' };
     }
 
-    function initEntryForm() {
-      const y = appState.selectedYear;
-      const m = String(appState.selectedMonth).padStart(2, '0');
-      const dInp = document.getElementById('entryDate');
-      if (!dInp.value) dInp.value = `${y}-${m}-12`;
-      setEntryMethod(entryMethod);
-      populateEntryColumns();
-    }
-
-    function populateEntryColumns() {
-      const rec = getCurrentMonth();
-      const cols = getAllColumns(rec);
-      const sel = document.getElementById('entryColumnSelect');
-      const prev = sel.value;
+    function initReceiptForm() {
+      const d = document.getElementById('inpDate');
+      if (!d.value) d.value = `${state.year}-${String(state.month).padStart(2, '0')}-12`;
+      pickMethod(payMethod);
+      const rec = curMonth();
+      const cols = allCols(rec);
+      const sel = document.getElementById('selCol');
       sel.innerHTML = cols.map(c => `<option value="${c.id}" data-custom="${c.isCustom ? '1' : '0'}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
-      if (prev && cols.some(c => c.id === prev)) sel.value = prev;
-      toggleSubcatSelect();
+      onColSelectChange();
     }
 
-    function toggleSubcatSelect() {
-      const sel = document.getElementById('entryColumnSelect');
-      const opt = sel.options[sel.selectedIndex];
-      const isCustom = opt && opt.getAttribute('data-custom') === '1';
-      document.getElementById('entrySubcatWrapper').classList.toggle('hidden', !isCustom);
+    function onColSelectChange() {
+      const opt = document.getElementById('selCol').selectedOptions[0];
+      document.getElementById('subcatWrap').classList.toggle('hidden', !(opt && opt.getAttribute('data-custom') === '1'));
     }
 
-    function setEntryMethod(m) {
-      entryMethod = m === 'card' ? 'card' : 'cash';
-      document.getElementById('btnMethodCash').className = entryMethod === 'cash'
-        ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
-        : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
-      document.getElementById('btnMethodCard').className = entryMethod === 'card'
-        ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
-        : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+    function pickMethod(m) {
+      payMethod = m === 'card' ? 'card' : 'cash';
+      document.getElementById('btnCash').className = payMethod === 'cash'
+        ? 'py-2 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
+        : 'py-2 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('btnCard').className = payMethod === 'card'
+        ? 'py-2 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
+        : 'py-2 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
 
-    function autoSortEntry() {
-      const txt = document.getElementById('entryWhatPlace').value;
-      const rec = getCurrentMonth();
-      const customCols = rec.customColumns || [];
-      const res = classifyPurchase(txt, customCols.length > 0);
-      const sel = document.getElementById('entryColumnSelect');
-
-      if (res.isTrip && customCols.length > 0) {
-        sel.value = customCols[0].id;
-        toggleSubcatSelect();
-        document.getElementById('entrySubcatSelect').value = res.sub;
-        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do: <strong>${customCols[0].name}</strong> (${res.sub})`;
+    function autoClassify() {
+      const txt = document.getElementById('inpDesc').value;
+      const custom = curMonth().customColumns || [];
+      const r = classify(txt, custom.length > 0);
+      const sel = document.getElementById('selCol');
+      if (r.trip && custom.length > 0) {
+        sel.value = custom[0].id;
+        onColSelectChange();
+        document.getElementById('selSubcat').value = r.sub;
+        document.getElementById('autoHint').textContent = `Kolumna: ${custom[0].name} (${r.sub})`;
       } else {
-        sel.value = res.col;
-        toggleSubcatSelect();
-        document.getElementById('entrySubcatSelect').value = res.sub;
-        const cName = BASE_CATEGORIES.find(c => c.id === res.col)?.name || res.col;
-        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do kategorii: <strong>${cName}</strong>`;
+        sel.value = r.col;
+        onColSelectChange();
+        document.getElementById('selSubcat').value = r.sub;
+        const name = BASE_COLS.find(c => c.id === r.col)?.name || r.col;
+        document.getElementById('autoHint').textContent = `Kategoria: ${name}`;
       }
     }
 
-    async function handleReceiptUpload(ev) {
+    async function onReceiptFile(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (e) => {
-        receiptImageData = e.target.result;
-        document.getElementById('receiptPreviewImg').src = receiptImageData;
-        document.getElementById('receiptPreviewWrapper').classList.remove('hidden');
+        receiptDataUrl = e.target.result;
+        document.getElementById('receiptImg').src = receiptDataUrl;
+        document.getElementById('receiptImgBox').classList.remove('hidden');
+        const st = document.getElementById('ocrStatus');
+        st.classList.remove('hidden');
+        st.textContent = 'Odczytuję paragon...';
 
-        const prog = document.getElementById('receiptOcrProgress');
-        prog.classList.remove('hidden');
-        prog.textContent = 'Odczytuję treść paragonu...';
-
-        let place = document.getElementById('entryWhatPlace').value.trim() || 'Zakupy z paragonu';
-        let amountVal = parseAmount(document.getElementById('entryAmount').value);
-        const dateVal = document.getElementById('entryDate').value || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
+        let place = document.getElementById('inpDesc').value.trim() || 'Paragon';
+        let amt = parsePLN(document.getElementById('inpAmt').value);
 
         try {
           if (window.Tesseract) {
-            const { data: { text } } = await Tesseract.recognize(receiptImageData, 'pol+eng');
-            const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
-            const foundPlace = lines.find(l => !/paragon|fiskalny|nip|pln|suma/i.test(l));
-            if (foundPlace) place = foundPlace.slice(0, 40);
-
-            const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)]
-              .map(m => parseFloat(m[1].replace(',', '.')))
-              .filter(n => isFinite(n) && n > 0 && n <= MAX_REASONABLE_PLN);
-            if (nums.length && (!amountVal || amountVal <= 0)) {
-              amountVal = Math.max(...nums);
-            }
+            const { data: { text } } = await Tesseract.recognize(receiptDataUrl, 'pol+eng');
+            const lines = text.split('\n').map(x => x.trim()).filter(x => x.length > 2);
+            const pLine = lines.find(x => !/paragon|fiskalny|nip|pln|suma/i.test(x));
+            if (pLine) place = pLine.slice(0, 40);
+            const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(n => n > 0 && n <= 10000);
+            if (nums.length && (!amt || amt <= 0)) amt = Math.max(...nums);
           }
         } catch (err) {}
 
-        prog.classList.add('hidden');
-        if (place) document.getElementById('entryWhatPlace').value = place;
-        if (amountVal && amountVal > 0) document.getElementById('entryAmount').value = amountVal.toFixed(2).replace('.', ',');
-
-        autoSortEntry();
-        const colSel = document.getElementById('entryColumnSelect');
-        const colLabel = colSel.options[colSel.selectedIndex]?.text || 'Kategoria';
-
-        const pts = [
-          `Co / gdzie: ${place || 'Nie podano'}`,
-          `Kategoria / kolumna: ${colLabel}`,
-          `Kiedy: ${dateVal}`,
-          `Kwota: ${amountVal ? formatPLN(amountVal) : 'Wpisz po prawej stronie'}`
-        ];
-        document.getElementById('receiptPointsList').innerHTML = pts.map(p => `<li>${p}</li>`).join('');
-        document.getElementById('receiptPointsCard').classList.remove('hidden');
+        st.classList.add('hidden');
+        document.getElementById('inpDesc').value = place;
+        if (amt && amt > 0) document.getElementById('inpAmt').value = amt.toFixed(2).replace('.', ',');
+        autoClassify();
+        const colName = document.getElementById('selCol').selectedOptions[0]?.text || 'Kategoria';
+        const dt = document.getElementById('inpDate').value || '';
+        document.getElementById('receiptBullets').innerHTML = [
+          `Co / gdzie: ${place}`,
+          `Kategoria: ${colName}`,
+          `Data: ${dt}`,
+          `Kwota: ${amt ? fmtPLN(amt) : 'Wpisz kwotę'}`
+        ].map(x => `<li>${x}</li>`).join('');
+        document.getElementById('receiptBulletsBox').classList.remove('hidden');
       };
       reader.readAsDataURL(file);
     }
 
-    function clearReceiptImage() {
-      receiptImageData = null;
-      document.getElementById('receiptFileInput').value = '';
-      document.getElementById('receiptPreviewWrapper').classList.add('hidden');
-      document.getElementById('receiptPointsCard').classList.add('hidden');
+    function clearReceipt() {
+      receiptDataUrl = null;
+      document.getElementById('receiptFile').value = '';
+      document.getElementById('receiptImgBox').classList.add('hidden');
+      document.getElementById('receiptBulletsBox').classList.add('hidden');
     }
 
-    function saveSmartEntry() {
-      const note = document.getElementById('entryWhatPlace').value.trim() || 'Wydatek';
-      const amount = parseAmount(document.getElementById('entryAmount').value);
-      const dateStr = document.getElementById('entryDate').value;
+    function saveEntry() {
+      const note = document.getElementById('inpDesc').value.trim() || 'Wydatek';
+      const amount = parsePLN(document.getElementById('inpAmt').value);
+      const dateStr = document.getElementById('inpDate').value;
+      if (!amount || amount <= 0) { toast('Wpisz kwotę większą niż 0'); return; }
 
-      if (!amount || amount <= 0) {
-        showToast('Wpisz kwotę większą niż 0 zł');
-        return;
-      }
-
-      let target = { year: appState.selectedYear, month: appState.selectedMonth };
+      let target = { year: state.year, month: state.month };
       if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        target = findTargetCycleForDate(dateStr);
-        appState.selectedYear = target.year;
-        appState.selectedMonth = target.month;
+        target = findCycleForDate(dateStr);
+        state.year = target.year;
+        state.month = target.month;
       }
 
-      const rec = ensureMonth(target.year, target.month);
-      const colId = document.getElementById('entryColumnSelect').value;
+      const rec = getMonth(target.year, target.month);
+      const colId = document.getElementById('selCol').value;
       const isCustom = colId.startsWith('custom_');
-      const subCategory = isCustom ? document.getElementById('entrySubcatSelect').value : null;
+      const subCategory = isCustom ? document.getElementById('selSubcat').value : null;
 
       if (!rec.entries[colId]) rec.entries[colId] = [];
-      rec.entries[colId].push({
-        amount,
-        note,
-        method: entryMethod,
-        date: dateStr,
-        subCategory,
-        receiptImg: receiptImageData || null
-      });
+      rec.entries[colId].push({ amount, note, method: payMethod, date: dateStr, subCategory });
 
-      document.getElementById('entryWhatPlace').value = '';
-      document.getElementById('entryAmount').value = '';
-      clearReceiptImage();
-      appState.activeStripId = colId;
-      saveState();
-      switchTab('categories');
-      showToast(`Dodano ${formatPLN(amount)} do cyklu ${getMonthTitle(target.year, target.month)}`);
+      document.getElementById('inpDesc').value = '';
+      document.getElementById('inpAmt').value = '';
+      clearReceipt();
+      state.stripId = colId;
+      save();
+      goTab('categories');
+      toast(`Zapisano ${fmtPLN(amount)}`);
     }
 
-    async function extractTextFromPdfFile(file) {
-      if (!window.pdfjsLib) {
-        throw new Error('Brak biblioteki PDF.js');
-      }
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const linesOut = [];
-
-      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const content = await page.getTextContent();
-        const rowsMap = new Map();
-
-        content.items.forEach(item => {
-          if (!item.str || !item.str.trim()) return;
-          const yKey = Math.round(item.transform[5] / 4) * 4;
-          if (!rowsMap.has(yKey)) rowsMap.set(yKey, []);
-          rowsMap.get(yKey).push({ x: item.transform[4], str: item.str.trim() });
+    async function readPdf(file) {
+      if (!window.pdfjsLib) throw new Error('PDF.js niedostępny');
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const out = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        const rows = new Map();
+        tc.items.forEach(it => {
+          if (!it.str || !it.str.trim()) return;
+          const y = Math.round(it.transform[5] / 4) * 4;
+          if (!rows.has(y)) rows.set(y, []);
+          rows.get(y).push({ x: it.transform[4], s: it.str.trim() });
         });
-
-        const sortedY = [...rowsMap.keys()].sort((a, b) => b - a);
-        sortedY.forEach(y => {
-          const line = rowsMap.get(y)
-            .sort((a, b) => a.x - b.x)
-            .map(part => part.str)
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim();
-          if (line) linesOut.push(line);
+        [...rows.keys()].sort((a, b) => b - a).forEach(y => {
+          const line = rows.get(y).sort((a, b) => a.x - b.x).map(z => z.s).join(' ').replace(/\s+/g, ' ').trim();
+          if (line) out.push(line);
         });
       }
-
-      return linesOut.join('\n');
+      return out.join('\n');
     }
 
-    async function handleStatementFile(ev) {
+    async function onStmtFile(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
-
-      const pdfStatus = document.getElementById('statementPdfStatus');
-      const badge = document.getElementById('pendingFileBadge');
+      const badge = document.getElementById('stmtPendingBadge');
+      const st = document.getElementById('stmtStatus');
       const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
       if (isPdf) {
-        pdfStatus.classList.remove('hidden');
-        pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
+        st.classList.remove('hidden');
+        st.textContent = `Odczytuję plik PDF: ${file.name}...`;
         try {
-          const extractedText = await extractTextFromPdfFile(file);
-          if (extractedText && extractedText.trim().length > 0) {
-            document.getElementById('statementRawText').value = extractedText;
-            pdfStatus.textContent = `Podgląd PDF gotowy (${file.name}). Kliknij „Zatwierdź i wczytaj do systemu”, aby wczytać dane.`;
-            badge.textContent = `Oczekuje na zatwierdzenie: ${file.name}`;
-            badge.classList.remove('hidden');
-            showToast('PDF przygotowany — kliknij Zatwierdź i wczytaj do systemu');
-          } else {
-            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej.`;
-            showToast('PDF bez warstwy tekstowej');
-          }
+          const txt = await readPdf(file);
+          document.getElementById('stmtText').value = txt;
+          st.textContent = `Podgląd PDF (${file.name}) gotowy. Kliknij „Zatwierdź i wczytaj do systemu”.`;
+          badge.textContent = `Do zatwierdzenia: ${file.name}`;
+          badge.classList.remove('hidden');
         } catch (err) {
-          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}).`;
-          showToast('Błąd odczytu PDF');
+          st.textContent = `Błąd odczytu PDF (${file.name}).`;
         }
         ev.target.value = '';
         return;
       }
 
-      pdfStatus.classList.add('hidden');
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById('statementRawText').value = e.target.result || '';
-        badge.textContent = `Oczekuje na zatwierdzenie: ${file.name}`;
+      st.classList.add('hidden');
+      const r = new FileReader();
+      r.onload = (e) => {
+        document.getElementById('stmtText').value = e.target.result || '';
+        badge.textContent = `Do zatwierdzenia: ${file.name}`;
         badge.classList.remove('hidden');
-        showToast('Plik w podglądzie — kliknij Zatwierdź i wczytaj do systemu');
       };
-      reader.readAsText(file);
+      r.readAsText(file);
       ev.target.value = '';
     }
 
-    function extractCurrencyAmount(text) {
-      const normalized = String(text || '').replace(/(\d)\s+(?=\d{3}(?:[.,]\d{2}))/g, '$1');
-      const match = normalized.match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/i);
-      if (!match) return null;
-      const val = parseFloat(match[1].replace(',', '.'));
-      if (!isFinite(val) || Math.abs(val) > MAX_REASONABLE_PLN) return null;
-      return Math.round(val * 100) / 100;
+    // Rygorystyczny odczyt wyłącznie kwot walutowych z PLN/zł i krótkich kwot
+    function extractMoney(line) {
+      const norm = String(line || '').replace(/(\d)\s+(?=\d{3}(?:[.,]\d{2})\b)/g, '$1');
+      const withCur = [...norm.matchAll(/(?:^|[\s:])([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/gi)];
+      if (withCur.length) {
+        // W wyciągu ING po kwocie operacji może stać kwota/saldo; bierzemy pierwszą kwotę z walutą w bloku
+        const rawNum = withCur[0][1].replace(',', '.');
+        const v = parseFloat(rawNum);
+        if (isFinite(v) && Math.abs(v) <= 50000) return Math.round(v * 100) / 100;
+      }
+      return null;
     }
 
-    function parseAndImportStatement() {
-      const raw = document.getElementById('statementRawText').value || '';
+    function confirmAndLoadStatement() {
+      const raw = document.getElementById('stmtText').value || '';
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      if (!lines.length) {
-        showToast('Najpierw wczytaj plik lub wklej treść wyciągu');
-        return;
-      }
+      if (!lines.length) { toast('Najpierw wczytaj plik lub wklej treść'); return; }
 
-      // Czyścimy wcześniejsze dane z wyciągu przed ponownym przeliczeniem, aby nie dublować wpisów
-      appState.months = {};
+      state.months = {};
 
       const blocks = [];
-      let curBlock = null;
+      let cur = null;
       let lastDate = null;
 
       lines.forEach(line => {
-        if (/^(Data transakcji|Dane kontrahenta|Lista transakcji|Dokument ma charakter|ING Bank Śląski|Strona:|Suma obciążeń|Suma uznań|Liczba transakcji|Zakres dat|Wybrane rachunki|KONTO Mobi\s*\d|Otwarte Konto Oszczędnościowe|Dokument nr:|Wygenerowany dnia:|Zastosowane kryteria|Typy transakcji|Wszystkie|Tytuł|Szczegóły \/ nr transakcji|Kwota|Konto i saldo)/i.test(line)) {
+        if (/^(Data transakcji|Dane kontrahenta|Lista transakcji|Dokument ma charakter|ING Bank Śląski|Strona:|Suma obciążeń|Suma uznań|Liczba transakcji|Zakres dat|Wybrane rachunki|KONTO Mobi|Otwarte Konto Oszczędnościowe|Dokument nr:|Wygenerowany dnia:|Zastosowane kryteria|Typy transakcji|Wszystkie|Tytuł|Szczegóły|Kwota|Konto i saldo)/i.test(line)) {
           return;
         }
-        const dateMatch = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
-        if (dateMatch) {
-          lastDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
-        }
-        const amt = extractCurrencyAmount(line);
-        const hasAmount = amt !== null;
-        if (!curBlock) {
-          curBlock = { date: lastDate, text: line, hasAmount };
-        } else if (curBlock.hasAmount && (dateMatch || hasAmount)) {
-          blocks.push(curBlock);
-          curBlock = { date: lastDate, text: line, hasAmount };
+        const dm = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
+        if (dm) lastDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
+
+        const mVal = extractMoney(line);
+        const hasMoney = mVal !== null;
+
+        if (!cur) {
+          cur = { date: lastDate, text: line, hasMoney };
+        } else if (cur.hasMoney && (dm || hasMoney)) {
+          blocks.push(cur);
+          cur = { date: lastDate, text: line, hasMoney };
         } else {
-          if (!curBlock.date && lastDate) curBlock.date = lastDate;
-          curBlock.text += ' ' + line;
-          if (hasAmount) curBlock.hasAmount = true;
+          if (!cur.date && lastDate) cur.date = lastDate;
+          cur.text += ' ' + line;
+          if (hasMoney) cur.hasMoney = true;
         }
       });
-      if (curBlock) blocks.push(curBlock);
+      if (cur) blocks.push(cur);
 
-      // Wpływy z Grupy posortowane chronologicznie rosnąco (od najwcześniejszego do najpóźniejszego)
-      const groupPayouts = [];
-      blocks.forEach((blk, idx) => {
-        const isGroup = /grupa\s*paszkowski/i.test(blk.text);
-        const val = extractCurrencyAmount(blk.text);
-        if (!isGroup || val === null || val <= 0 || !blk.date) return;
-        const [yy, mm] = blk.date.split('-').map(Number);
-        groupPayouts.push({
-          blockIdx: idx,
-          date: blk.date,
-          year: yy,
-          month: mm,
-          amount: val
-        });
-      });
-
-      groupPayouts.sort((a, b) => a.date.localeCompare(b.date));
-
-      groupPayouts.forEach((gp, pIdx) => {
-        if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
-        const mRec = ensureMonth(gp.year, gp.month);
-        mRec.income = sanitizeNumber((mRec.income || 0) + gp.amount);
-        if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) {
-          mRec.paydayStartDate = gp.date;
+      // Wypłaty z Grupy (GRUPA PASZKOWSKI) dodatnie — chronologicznie rosnąco
+      const payouts = [];
+      blocks.forEach((b, i) => {
+        if (!/grupa\s*paszkowski/i.test(b.text) || !b.date) return;
+        const v = extractMoney(b.text);
+        if (v !== null && v > 0) {
+          const [yy, mm] = b.date.split('-').map(Number);
+          payouts.push({ i, date: b.date, year: yy, month: mm, amount: v });
         }
-        const nextGp = groupPayouts[pIdx + 1];
-        mRec.nextPaydayDate = nextGp ? nextGp.date : null;
+      });
+      payouts.sort((a, b) => a.date.localeCompare(b.date));
+
+      payouts.forEach((p, idx) => {
+        if (!YEARS.includes(p.year) || p.month < 1 || p.month > 12) return;
+        const mRec = getMonth(p.year, p.month);
+        mRec.income = cleanNum((mRec.income || 0) + p.amount);
+        if (!mRec.paydayStartDate || p.date < mRec.paydayStartDate) mRec.paydayStartDate = p.date;
+        mRec.nextPaydayDate = payouts[idx + 1] ? payouts[idx + 1].date : null;
       });
 
-      let importedExpenses = 0;
+      let countExp = 0;
 
-      blocks.forEach((blk, idx) => {
-        if (/blokada|zwolnienie blokady/i.test(blk.text)) return;
-        const signedVal = extractCurrencyAmount(blk.text);
-        if (signedVal === null || signedVal === 0) return;
+      blocks.forEach((b, i) => {
+        if (/blokada|zwolnienie blokady/i.test(b.text)) return;
+        const signed = extractMoney(b.text);
+        if (signed === null || signed === 0) return;
 
-        const isoDate = blk.date || `${appState.selectedYear}-${String(appState.selectedMonth).padStart(2, '0')}-12`;
-        const target = findTargetCycleForDate(isoDate);
-        const rec = ensureMonth(target.year, target.month);
+        const iso = b.date || `${state.year}-${String(state.month).padStart(2, '0')}-12`;
+        const tgt = findCycleForDate(iso);
+        const rec = getMonth(tgt.year, tgt.month);
 
-        const isGroupPayout = groupPayouts.some(gp => gp.blockIdx === idx);
-        if (isGroupPayout) return;
+        if (payouts.some(p => p.i === i)) return;
 
-        if (signedVal > 0) {
-          rec.cycleInflows = sanitizeNumber((rec.cycleInflows || 0) + signedVal);
+        if (signed > 0) {
+          rec.cycleInflows = cleanNum((rec.cycleInflows || 0) + signed);
           return;
         }
 
-        const amount = sanitizeNumber(Math.abs(signedVal));
+        const amount = cleanNum(Math.abs(signed));
         if (amount <= 0) return;
 
-        const cls = classifyPurchase(blk.text, (rec.customColumns || []).length > 0);
-        const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
-        const cleanDesc = blk.text
+        const cls = classify(b.text, (rec.customColumns || []).length > 0);
+        const colId = cls.trip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
+        const desc = b.text
           .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
-          .replace(/([+-]?\d{1,6}(?:[.,]\d{2})?)\s*(?:PLN|zł)\b/gi, '')
+          .replace(/([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/gi, '')
           .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?|KONTO Mobi\s*18-26)\b/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim() || 'Operacja z wyciągu';
+          .replace(/\s+/g, ' ').trim() || 'Operacja z wyciągu';
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
           amount,
-          note: cleanDesc.slice(0, 60),
+          note: desc.slice(0, 60),
           method: 'card',
-          date: isoDate,
+          date: iso,
           subCategory: colId.startsWith('custom_') ? cls.sub : null
         });
-        importedExpenses++;
+        countExp++;
       });
 
-      if (groupPayouts.length > 0) {
-        const latestGp = groupPayouts[groupPayouts.length - 1];
-        if (AVAILABLE_YEARS.includes(latestGp.year) && latestGp.month >= 1 && latestGp.month <= 12) {
-          appState.selectedYear = latestGp.year;
-          appState.selectedMonth = latestGp.month;
+      if (payouts.length > 0) {
+        const lastP = payouts[payouts.length - 1];
+        if (YEARS.includes(lastP.year)) {
+          state.year = lastP.year;
+          state.month = lastP.month;
         }
       }
 
-      document.getElementById('pendingFileBadge').classList.add('hidden');
-      saveState();
-      document.getElementById('statementResultInfo').textContent =
-        `Plik wczytany • uporządkowano ${importedExpenses} wydatków w cyklach do przodu.`;
-      showFileLoadedAndRefresh(`Zaakceptowano ${importedExpenses} wydatków • widok odświeżony`);
+      document.getElementById('stmtPendingBadge').classList.add('hidden');
+      save();
+      document.getElementById('stmtSummary').textContent = `Plik wczytany • uporządkowano ${countExp} wydatków`;
+      showLoadedBanner(`Wczytano ${countExp} wydatków • widok odświeżony`);
     }
 
-    function getColSum(rec, colId) {
-      return sanitizeNumber((rec.entries[colId] || []).reduce((acc, it) => acc + sanitizeNumber(it.amount), 0));
-    }
+    const colSum = (rec, id) => cleanNum((rec.entries[id] || []).reduce((a, b) => a + cleanNum(b.amount), 0));
 
-    function renderAll() {
-      const rec = getCurrentMonth();
-      const cols = getAllColumns(rec);
-      const mTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+    function render() {
+      const rec = curMonth();
+      const cols = allCols(rec);
+      const lbl = mLabel(state.year, state.month);
 
-      document.getElementById('monthSelect').value = String(appState.selectedMonth);
-      document.getElementById('yearSelect').value = String(appState.selectedYear);
-      document.getElementById('cycleStartDateInput').value = rec.paydayStartDate || '';
-      document.getElementById('cycleEndDateInput').value = rec.nextPaydayDate || '';
+      document.getElementById('selMonth').value = String(state.month);
+      document.getElementById('selYear').value = String(state.year);
+      document.getElementById('inpCycleStart').value = rec.paydayStartDate || '';
+      document.getElementById('inpCycleEnd').value = rec.nextPaydayDate || '';
 
-      if (rec.paydayStartDate) {
-        document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
-          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamyka kolejny wpływ z Grupy)`
-          : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnego wpływu z Grupy)`;
-      } else {
-        document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanego wpływu z Grupy (możesz wpisać ręcznie)`;
-      }
+      document.getElementById('cycleInfo').textContent = rec.paydayStartDate
+        ? (rec.nextPaydayDate
+            ? `${lbl}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate}`
+            : `${lbl}: od ${rec.paydayStartDate} (do kolejnego wpływu z Grupy)`)
+        : `${lbl}: brak zapisanego wpływu z Grupy`;
 
-      let totalAll = 0, totalCash = 0, totalCard = 0, countAll = 0;
+      let spent = 0, cash = 0, card = 0, cnt = 0;
       cols.forEach(c => {
         (rec.entries[c.id] || []).forEach(it => {
-          const v = sanitizeNumber(it.amount);
-          totalAll = sanitizeNumber(totalAll + v);
-          if (it.method === 'cash') totalCash = sanitizeNumber(totalCash + v);
-          else totalCard = sanitizeNumber(totalCard + v);
-          countAll++;
+          const v = cleanNum(it.amount);
+          spent = cleanNum(spent + v);
+          if (it.method === 'cash') cash = cleanNum(cash + v);
+          else card = cleanNum(card + v);
+          cnt++;
         });
       });
 
-      document.getElementById('badge-entries-count').textContent = String(countAll);
-      document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
-      document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
-        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnego wpływu z Grupy)'}`
-        : `Miesiąc ${mTitle} • kliknij pasek kategorii, aby otworzyć jej tabelę Lp. z sumą Σ.`;
+      document.getElementById('cntBadge').textContent = String(cnt);
+      document.getElementById('hdrSub').textContent = `${lbl} • Wydatki: ${fmtPLN(spent)}`;
+      document.getElementById('kSpent').textContent = fmtPLN(spent);
+      document.getElementById('kSplit').textContent = `Gotówka: ${fmtPLN(cash)} • Karta: ${fmtPLN(card)}`;
+      document.getElementById('kInflows').textContent = fmtPLN(rec.cycleInflows || 0);
+      document.getElementById('kPayout').textContent = fmtPLN(rec.income || 0);
 
-      document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
-      document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(totalCash)} • Karta: ${formatPLN(totalCard)}`;
-      document.getElementById('dashCycleInflows').textContent = formatPLN(rec.cycleInflows || 0);
-      document.getElementById('dashIncomeVal').textContent = formatPLN(rec.income);
-      const bal = sanitizeNumber((rec.income || 0) + (rec.cycleInflows || 0) - totalAll);
-      document.getElementById('dashBalanceVal').textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
-      document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
+      const bal = cleanNum((rec.income || 0) + (rec.cycleInflows || 0) - spent);
+      document.getElementById('kBalance').textContent = (bal >= 0 ? '+' : '-') + fmtPLN(Math.abs(bal));
+      document.getElementById('kCount').textContent = `Liczba wydatków: ${cnt}`;
 
-      if (!cols.some(c => c.id === appState.activeStripId)) {
-        appState.activeStripId = cols[0]?.id || 'jedzenie';
-      }
+      if (!cols.some(c => c.id === state.stripId)) state.stripId = cols[0]?.id || 'jedzenie';
 
-      document.getElementById('categoryStripsContainer').innerHTML = cols.map(c => {
-        const sum = getColSum(rec, c.id);
-        const cnt = (rec.entries[c.id] || []).length;
-        const isSelected = appState.activeStripId === c.id;
+      document.getElementById('stripsGrid').innerHTML = cols.map(c => {
+        const s = colSum(rec, c.id);
+        const n = (rec.entries[c.id] || []).length;
+        const active = state.stripId === c.id;
         return `
-          <button
-            type="button"
-            onclick="selectCategoryStrip('${c.id}')"
-            class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-3 ${
-              isSelected
-                ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20'
-                : c.isCustom
-                  ? 'bg-amber-50/50 border-amber-300 hover:bg-amber-50'
-                  : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50'
-            }"
-          >
+          <button type="button" onclick="selectStrip('${c.id}')" class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-3 ${
+            active ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20' : c.isCustom ? 'bg-amber-50/50 border-amber-300' : 'bg-white border-slate-200 hover:bg-slate-50'
+          }">
             <div>
               <div class="text-sm font-extrabold text-slate-900">${c.isCustom ? '★ ' + c.name : c.name}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${cnt} pozycji • kliknij, aby otworzyć tabelę</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${n} pozycji • kliknij, aby otworzyć tabelę</div>
             </div>
             <div class="text-right">
-              <div class="text-sm font-extrabold text-slate-900">${formatPLN(sum)}</div>
+              <div class="text-sm font-extrabold text-slate-900">${fmtPLN(s)}</div>
               <span class="text-[11px] font-bold text-blue-600">Tabela &rarr;</span>
             </div>
           </button>
         `;
       }).join('');
 
-      renderActiveCategoryTable(rec, cols);
-      renderSumsTab(rec, cols);
+      renderCatTable(rec, cols);
+      renderSums(rec, cols);
     }
 
-    function selectCategoryStrip(colId) {
-      appState.activeStripId = colId;
-      renderAll();
-      document.getElementById('activeCategoryTableCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function selectStrip(id) {
+      state.stripId = id;
+      render();
+      document.getElementById('catTableCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    function renderActiveCategoryTable(rec, cols) {
-      const col = cols.find(c => c.id === appState.activeStripId);
-      const card = document.getElementById('activeCategoryTableCard');
+    function renderCatTable(rec, cols) {
+      const col = cols.find(c => c.id === state.stripId);
+      const card = document.getElementById('catTableCard');
       if (!col) { card.classList.add('hidden'); return; }
       card.classList.remove('hidden');
 
-      document.getElementById('activeTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
-      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`;
-      document.getElementById('deleteActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
+      document.getElementById('catTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
+      document.getElementById('catTableSub').textContent = `Cykl: ${mLabel(state.year, state.month)}`;
+      document.getElementById('btnDelCustomCol').classList.toggle('hidden', !col.isCustom);
 
       const items = rec.entries[col.id] || [];
-      const subBar = document.getElementById('activeColumnSubcatsBar');
+      const sb = document.getElementById('subcatSummaryBar');
       if (col.isCustom) {
-        subBar.classList.remove('hidden');
-        subBar.innerHTML = VACATION_SUBCATEGORIES.map(sc => {
-          const sVal = sanitizeNumber(items.filter(x => (x.subCategory || 'Inne') === sc).reduce((a, b) => a + sanitizeNumber(b.amount), 0));
-          return `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-bold text-amber-900">${sc}: ${formatPLN(sVal)}</span>`;
+        sb.classList.remove('hidden');
+        sb.innerHTML = SUBCATS.map(sc => {
+          const v = cleanNum(items.filter(x => (x.subCategory || 'Inne') === sc).reduce((a, b) => a + cleanNum(b.amount), 0));
+          return `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-bold text-amber-900">${sc}: ${fmtPLN(v)}</span>`;
         }).join('');
       } else {
-        subBar.classList.add('hidden');
+        sb.classList.add('hidden');
       }
 
-      const tbody = document.getElementById('activeCategoryTbody');
+      const tb = document.getElementById('catTbody');
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="5" class="sheet-td px-4 text-center text-xs text-slate-400">Brak pozycji. Kliknij „+ Dodaj wiersz”.</td></tr>`;
       } else {
-        tbody.innerHTML = items.map((it, idx) => `
-          <tr onclick="openEditCellItem('${col.id}', ${idx}, ${col.isCustom})" class="hover:bg-blue-50/50 cursor-pointer">
+        tb.innerHTML = items.map((it, idx) => `
+          <tr onclick="openRowModal(${idx})" class="hover:bg-blue-50/50 cursor-pointer">
             <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
             <td class="sheet-td px-3 text-xs font-bold text-slate-800">
               ${it.note || '-'}
               ${it.subCategory ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${it.subCategory}</span>` : ''}
             </td>
             <td class="sheet-td px-3 text-xs text-slate-500">${it.date || '-'}</td>
-            <td class="sheet-td px-3 text-xs">${it.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="text-slate-600 font-semibold">Karta / BLIK</span>'}</td>
-            <td class="sheet-td px-3 text-right text-sm font-extrabold text-slate-900">${formatPLN(it.amount)}</td>
+            <td class="sheet-td px-3 text-xs">${it.method === 'cash' ? '<span class="cash-pill">Gotówka</span>' : '<span class="text-slate-600 font-semibold">Karta / BLIK</span>'}</td>
+            <td class="sheet-td px-3 text-right text-sm font-extrabold text-slate-900">${fmtPLN(it.amount)}</td>
           </tr>
         `).join('');
       }
 
-      const total = sanitizeNumber(items.reduce((a, b) => a + sanitizeNumber(b.amount), 0));
-      document.getElementById('activeCategorySumCell').textContent = formatPLN(total);
+      document.getElementById('catSumCell').textContent = fmtPLN(colSum(rec, col.id));
     }
 
-    function renderSumsTab(rec, cols) {
-      document.getElementById('sumsTableWrap').innerHTML = `
+    function renderSums(rec, cols) {
+      document.getElementById('sumsWrap').innerHTML = `
         <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase">
-              <th class="py-2.5 px-3">Kategoria / Kolumna</th>
-              <th class="py-2.5 px-3 text-right">Suma</th>
-            </tr>
-          </thead>
+          <thead><tr class="border-b border-slate-200 text-slate-500 uppercase"><th class="py-2.5 px-3">Kategoria / Kolumna</th><th class="py-2.5 px-3 text-right">Suma</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
-            ${cols.map(c => `
-              <tr>
-                <td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + c.name : c.name}</td>
-                <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPLN(getColSum(rec, c.id))}</td>
-              </tr>
-            `).join('')}
+            ${cols.map(c => `<tr><td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + c.name : c.name}</td><td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${fmtPLN(colSum(rec, c.id))}</td></tr>`).join('')}
           </tbody>
         </table>
       `;
     }
 
-    function setModalMethod(m) {
-      modalCtx.method = m === 'card' ? 'card' : 'cash';
-      document.getElementById('mCashBtn').className = modalCtx.method === 'cash'
-        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
-        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
-      document.getElementById('mCardBtn').className = modalCtx.method === 'card'
-        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
-        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+    function setRowMethod(m) {
+      rowEdit.method = m === 'card' ? 'card' : 'cash';
+      document.getElementById('rmCash').className = rowEdit.method === 'cash'
+        ? 'py-2 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
+        : 'py-2 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('rmCard').className = rowEdit.method === 'card'
+        ? 'py-2 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
+        : 'py-2 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
 
-    function openAddCellForActiveColumn() {
-      const rec = getCurrentMonth();
-      const col = getAllColumns(rec).find(c => c.id === appState.activeStripId);
+    function openRowModal(idx) {
+      const rec = curMonth();
+      const col = allCols(rec).find(c => c.id === state.stripId);
       if (!col) return;
-      modalCtx = { colId: col.id, idx: null, isNew: true, method: 'cash', isCustom: !!col.isCustom };
-      setModalMethod('cash');
-      document.getElementById('cellModalTitle').textContent = `Nowy wpis — ${col.name}`;
-      document.getElementById('mNoteInput').value = '';
-      document.getElementById('mAmountInput').value = '';
-      document.getElementById('mSubcatWrap').classList.toggle('hidden', !col.isCustom);
-      document.getElementById('mDeleteBtn').classList.add('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
+      const isNew = idx === null || idx === undefined;
+      const it = !isNew ? rec.entries[col.id]?.[idx] : null;
+      rowEdit = { idx, isNew, method: it?.method === 'card' ? 'card' : 'cash', isCustom: !!col.isCustom };
+      setRowMethod(rowEdit.method);
+      document.getElementById('rowModalTitle').textContent = isNew ? `Nowy wpis — ${col.name}` : `Edytuj wpis #${idx + 1}`;
+      document.getElementById('rmNote').value = it?.note || '';
+      document.getElementById('rmAmt').value = it ? cleanNum(it.amount).toFixed(2).replace('.', ',') : '';
+      document.getElementById('rmSubcatWrap').classList.toggle('hidden', !col.isCustom);
+      if (col.isCustom && it?.subCategory) document.getElementById('rmSubcat').value = it.subCategory;
+      document.getElementById('rmDel').classList.toggle('hidden', isNew);
+      document.getElementById('rowModal').classList.remove('hidden');
     }
 
-    function openEditCellItem(colId, idx, isCustom) {
-      const rec = getCurrentMonth();
-      const it = rec.entries[colId]?.[idx];
-      if (!it) return;
-      modalCtx = { colId, idx, isNew: false, method: it.method === 'card' ? 'card' : 'cash', isCustom: !!isCustom };
-      setModalMethod(modalCtx.method);
-      document.getElementById('cellModalTitle').textContent = `Edytuj wpis #${idx + 1}`;
-      document.getElementById('mNoteInput').value = it.note || '';
-      document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
-      document.getElementById('mSubcatWrap').classList.toggle('hidden', !isCustom);
-      if (isCustom && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
-      document.getElementById('mDeleteBtn').classList.remove('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
+    function closeRowModal() {
+      document.getElementById('rowModal').classList.add('hidden');
     }
 
-    function closeCellModal() {
-      document.getElementById('cellModal').classList.add('hidden');
-    }
+    function saveRowModal() {
+      const amount = parsePLN(document.getElementById('rmAmt').value);
+      if (!amount || amount <= 0) { toast('Podaj kwotę większą niż 0'); return; }
+      const note = document.getElementById('rmNote').value.trim() || 'Wydatek';
+      const subCategory = rowEdit.isCustom ? document.getElementById('rmSubcat').value : null;
+      const rec = curMonth();
+      const id = state.stripId;
+      if (!rec.entries[id]) rec.entries[id] = [];
 
-    function saveCellModal() {
-      const amount = parseAmount(document.getElementById('mAmountInput').value);
-      if (!amount || amount <= 0) { showToast('Podaj kwotę większą niż 0'); return; }
-      const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek';
-      const subCategory = modalCtx.isCustom ? document.getElementById('mSubcatSelect').value : null;
-      const rec = getCurrentMonth();
-      if (!rec.entries[modalCtx.colId]) rec.entries[modalCtx.colId] = [];
-
-      if (modalCtx.isNew) {
-        rec.entries[modalCtx.colId].push({ amount, note, method: modalCtx.method, subCategory });
-      } else {
-        const target = rec.entries[modalCtx.colId][modalCtx.idx];
-        if (target) {
-          target.amount = amount;
-          target.note = note;
-          target.method = modalCtx.method;
-          if (modalCtx.isCustom) target.subCategory = subCategory;
-        }
+      if (rowEdit.isNew) {
+        rec.entries[id].push({ amount, note, method: rowEdit.method, subCategory });
+      } else if (rec.entries[id][rowEdit.idx]) {
+        rec.entries[id][rowEdit.idx] = { ...rec.entries[id][rowEdit.idx], amount, note, method: rowEdit.method, subCategory };
       }
-      closeCellModal();
-      saveState();
-      renderAll();
-      showToast('Zapisano');
+      closeRowModal();
+      save();
+      render();
+      toast('Zapisano');
     }
 
-    function deleteCellItem() {
-      const rec = getCurrentMonth();
-      if (!modalCtx.isNew && rec.entries[modalCtx.colId]) {
-        rec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
-        closeCellModal();
-        saveState();
-        renderAll();
-        showToast('Usunięto wpis');
+    function deleteRowItem() {
+      const rec = curMonth();
+      if (!rowEdit.isNew && rec.entries[state.stripId]) {
+        rec.entries[state.stripId].splice(rowEdit.idx, 1);
+        closeRowModal();
+        save();
+        render();
+        toast('Usunięto');
       }
     }
 
-    function exportMonthCSV() {
-      closeSidebar();
-      const rec = getCurrentMonth();
-      const cols = getAllColumns(rec);
-      const rows = [['Cykl', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data']];
+    function exportCSV() {
+      closeDrawer();
+      const rec = curMonth();
+      const cols = allCols(rec);
+      const rows = [['Cykl','Kolumna','Podkategoria','Kwota','Metoda','Opis','Data']];
       cols.forEach(c => {
         (rec.entries[c.id] || []).forEach(it => {
           rows.push([
-            getMonthTitle(appState.selectedYear, appState.selectedMonth),
+            mLabel(state.year, state.month),
             c.name,
             it.subCategory || '-',
-            sanitizeNumber(it.amount).toFixed(2).replace('.', ','),
+            cleanNum(it.amount).toFixed(2).replace('.', ','),
             it.method === 'cash' ? 'Gotówka' : 'Karta / BLIK',
             `"${(it.note || '').replace(/"/g, '""')}"`,
             it.date || ''
@@ -1608,15 +1227,15 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Wydatki_${appState.selectedYear}_${String(appState.selectedMonth).padStart(2, '0')}.csv`;
+      a.download = `Wydatki_${state.year}_${String(state.month).padStart(2, '0')}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Wyeksportowano CSV');
+      toast('Wyeksportowano CSV');
     }
 
-    initMonthSelects();
-    loadState();
-    switchTab('dashboard');
+    initSelectors();
+    load();
+    goTab('dashboard');
   </script>
 </body>
 </html>
