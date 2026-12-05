@@ -3,728 +3,1716 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skarpetki & Wydatki — System Zarządzania</title>
+  <title>Wydatki — System Budżetu (Arkusz Kolumnowy)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    :root {
+      --grid-border: #d9dee7;
+      --header-bg: #eef2f7;
+      --sum-bg: #e6ecf5;
+      --lp-bg: #f6f8fb;
+      --accent: #1d4ed8;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    /* Ukrycie natywnych strzałek w input[type=number] */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Siatka arkusza kalkulacyjnego w układzie kolumnowym */
+    .sheet-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      border-bottom: 1px solid var(--grid-border);
+    }
+
+    .sheet-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: max-content;
+      width: 100%;
+    }
+
+    .sheet-th,
+    .sheet-td,
+    .sheet-sum-td {
+      border-right: 1px solid var(--grid-border);
+      border-bottom: 1px solid var(--grid-border);
+      height: 46px;
+      box-sizing: border-box;
+    }
+
+    /* Przyklejona kolumna Lp. po lewej stronie */
+    .sticky-lp {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      width: 58px;
+      min-width: 58px;
+      max-width: 58px;
+      text-align: center;
+    }
+
+    .sheet-th {
+      background-color: var(--header-bg);
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      height: 48px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #1e293b;
+      user-select: none;
+    }
+
+    .sheet-th.sticky-lp {
+      z-index: 25;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .sheet-td {
+      min-width: 175px;
+      width: 185px;
+      padding: 0;
+      background-color: #ffffff;
+      transition: background-color 0.12s ease;
+    }
+
+    .sheet-td:nth-child(even) {
+      background-color: #fafbfd;
+    }
+
+    .sheet-td:hover {
+      background-color: #eff6ff !important;
+    }
+
+    .sheet-td.empty-cell {
+      color: transparent;
+    }
+
+    .sheet-td.empty-cell:hover::after {
+      content: "+ wpisz";
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+
+    .sheet-lp-cell {
+      background-color: var(--lp-bg);
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 500;
+      user-select: none;
+    }
+
+    /* Wiersz sumy ∑ na dole każdej kolumny */
+    .sheet-sum-row .sheet-sum-td {
+      background-color: var(--sum-bg);
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f172a;
+      position: sticky;
+      bottom: 0;
+      z-index: 15;
+    }
+
+    .sheet-sum-row .sticky-lp {
+      z-index: 25;
+      font-size: 17px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .sheet-bar-track {
+      height: 4px;
+      width: 100%;
+      background-color: #dbeafe;
+      overflow: hidden;
+    }
+
+    .sheet-bar-fill {
+      height: 100%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .cash-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background-color: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      vertical-align: middle;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="min-h-screen flex flex-col">
 
-  <!-- EKRAN LOGOWANIA PIN -->
-  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xl mb-3">
-          🧦
-        </div>
-        <h1 class="text-xl font-bold tracking-tight text-white">Panel Skarpetki & Wydatki</h1>
-        <p class="text-xs text-slate-400 mt-1">Działalność nierejestrowana • Budżet 1 000 zł</p>
-      </div>
-
-      <form id="pinForm" class="space-y-4">
-        <div>
-          <label for="pinInput" class="block text-xs font-medium text-slate-400 mb-1.5">Kod PIN (domyślnie 0629)</label>
-          <input
-            id="pinInput"
-            type="password"
-            inputmode="numeric"
-            maxlength="8"
-            placeholder="••••"
-            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-center text-lg tracking-widest text-white focus:outline-none focus:border-emerald-500"
-            required
-          />
-        </div>
-        <p id="pinError" class="text-xs text-rose-400 text-center hidden">Nieprawidłowy kod PIN. Spróbuj ponownie.</p>
+  <!-- Górny pasek z wyborem miesiąca i roku -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
         <button
-          type="submit"
-          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer"
+          type="button"
+          onclick="resetCurrentMonth()"
+          title="Przywróć domyślne wpisy dla wybranego miesiąca"
+          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition cursor-pointer shrink-0"
         >
-          Odblokuj system
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
         </button>
-      </form>
-    </div>
-  </div>
 
-  <!-- GŁÓWNA APLIKACJA -->
-  <div id="app" class="hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
-    <!-- NAGŁÓWEK -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="text-2xl">🧦</span>
-          <h1 class="text-lg sm:text-xl font-bold text-white">Skarpetki & Wydatki — Asortyment i Finanse</h1>
-        </div>
-        <p class="text-xs text-slate-400 mt-0.5">Szybka rotacja • Wielopaki (3-pak / 6-pak) • Zapis lokalny w przeglądarce</p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="openModal('stockModal')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition cursor-pointer">
-          + Dodaj wielopak
-        </button>
-        <button onclick="openModal('costModal')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
-          + Koszt / Paliwo / Pakowanie
-        </button>
-        <button onclick="lockApp()" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition cursor-pointer">
-          Zablokuj
-        </button>
-      </div>
-    </header>
-
-    <!-- KARTY PODSUMOWANIA -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-xs text-slate-400">Dostępny budżet (z 1 000 zł)</p>
-        <p id="statBudget" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">1 000,00 zł</p>
-        <p id="statInvested" class="text-[11px] text-slate-500 mt-1">Zainwestowano: 0,00 zł</p>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-xs text-slate-400">Wielopaki na stanie</p>
-        <p id="statStockCount" class="text-xl sm:text-2xl font-bold text-white mt-1">0 szt.</p>
-        <p id="statStockValue" class="text-[11px] text-slate-500 mt-1">Wartość zakupu: 0,00 zł</p>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-xs text-slate-400">Przychód ze sprzedaży</p>
-        <p id="statRevenue" class="text-xl sm:text-2xl font-bold text-sky-400 mt-1">0,00 zł</p>
-        <p id="statSoldCount" class="text-[11px] text-slate-500 mt-1">Sprzedano: 0 szt.</p>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <p class="text-xs text-slate-400">Zysk netto (po kosztach)</p>
-        <p id="statProfit" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">0,00 zł</p>
-        <p id="statCosts" class="text-[11px] text-slate-500 mt-1">Koszty dodatkowe: 0,00 zł</p>
-      </div>
-    </section>
-
-    <!-- NAWIGACJA ZAKŁADEK -->
-    <nav class="flex gap-2 border-b border-slate-800 pb-3 overflow-x-auto">
-      <button data-tab="inventory" onclick="switchTab('inventory')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 cursor-pointer">
-        Magazyn skarpetek
-      </button>
-      <button data-tab="sold" onclick="switchTab('sold')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
-        Sprzedane / Archiwum
-      </button>
-      <button data-tab="costs" onclick="switchTab('costs')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
-        Koszty & Paliwo
-      </button>
-      <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
-        Budżet & Kopia zapasowa
-      </button>
-    </nav>
-
-    <!-- ZAKŁADKA: MAGAZYN -->
-    <section id="tab-inventory" class="tab-panel space-y-4">
-      <div class="flex flex-col sm:flex-row gap-3 justify-between">
-        <input
-          id="searchInput"
-          type="text"
-          oninput="renderAll()"
-          placeholder="Szukaj po marce, rozmiarze (np. 43-46), kolorze lub notatce..."
-          class="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"
-        />
-        <select id="sizeFilter" onchange="renderAll()" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
-          <option value="ALL">Wszystkie rozmiary</option>
-          <option value="35-38">35–38</option>
-          <option value="39-42">39–42</option>
-          <option value="43-46">43–46</option>
-          <option value="UNIWERSALNY">Uniwersalny / Mix</option>
-        </select>
-      </div>
-
-      <div id="inventoryList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-    </section>
-
-    <!-- ZAKŁADKA: SPRZEDANE -->
-    <section id="tab-sold" class="tab-panel hidden space-y-3">
-      <div id="soldList" class="space-y-3"></div>
-    </section>
-
-    <!-- ZAKŁADKA: KOSZTY -->
-    <section id="tab-costs" class="tab-panel hidden space-y-3">
-      <div id="costsList" class="space-y-3"></div>
-    </section>
-
-    <!-- ZAKŁADKA: USTAWIENIA & BACKUP -->
-    <section id="tab-settings" class="tab-panel hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 max-w-xl">
-        <h2 class="text-base font-bold text-white">Kapitał startowy i kopia danych</h2>
         <div>
-          <label for="initialBudgetInput" class="block text-xs text-slate-400 mb-1">Budżet startowy (zł)</label>
-          <div class="flex gap-2">
-            <input id="initialBudgetInput" type="number" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-            <button onclick="saveInitialBudget()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
-              Zapisz
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="mainMonthHeading" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Wydatki Grudzień 2026</h1>
+            <span id="monthDataBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              Wyciąg ING + Gotówka
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500">Wybierz miesiąc • Dopisuj płatności gotówką do każdej kategorii • Kliknij komórkę, aby edytować</p>
+        </div>
+      </div>
+
+      <!-- Nawigacja miesiąca i roku -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button
+            type="button"
+            onclick="stepMonth(-1)"
+            title="Poprzedni miesiąc"
+            class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 flex items-center justify-center font-bold transition cursor-pointer"
+          >&lt;</button>
+
+          <select
+            id="monthSelect"
+            onchange="onMonthYearChange()"
+            aria-label="Wybierz miesiąc"
+            class="mx-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer"
+          ></select>
+
+          <select
+            id="yearSelect"
+            onchange="onMonthYearChange()"
+            aria-label="Wybierz rok"
+            class="mr-1 px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer"
+          ></select>
+
+          <button
+            type="button"
+            onclick="stepMonth(1)"
+            title="Następny miesiąc"
+            class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 flex items-center justify-center font-bold transition cursor-pointer"
+          >&gt;</button>
+        </div>
+
+        <!-- Szablony pomocnicze wczytywane do bieżącego miesiąca -->
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="loadTemplateIntoMonth('cuts')"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+          >
+            Szablon cięć na zlecenie
+          </button>
+          <button
+            type="button"
+            onclick="loadTemplateIntoMonth('screenshot')"
+            class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+          >
+            Wzór ze zrzutów
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pasek szybkiego dodawania płatności (Gotówka / Karta i BLIK) + filtr -->
+    <div class="bg-slate-50 border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-slate-700">Dodaj wydatek:</span>
+
+          <select
+            id="quickCategorySelect"
+            aria-label="Kategoria wydatku"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:border-blue-600"
+          ></select>
+
+          <input
+            type="text"
+            id="quickAmountInput"
+            placeholder="Kwota np. 25,00"
+            onkeydown="if(event.key==='Enter') addQuickEntry()"
+            class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-right text-slate-900 focus:outline-none focus:border-blue-600"
+          />
+
+          <input
+            type="text"
+            id="quickNoteInput"
+            placeholder="Opis (opcjonalnie)"
+            onkeydown="if(event.key==='Enter') addQuickEntry()"
+            class="w-36 sm:w-44 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-600"
+          />
+
+          <!-- Przełącznik metody płatności: Gotówka vs Karta i BLIK -->
+          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Metoda płatności">
+            <button
+              type="button"
+              id="quickMethodCashBtn"
+              onclick="setQuickMethod('cash')"
+              class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
+            >
+              Gotówka
+            </button>
+            <button
+              type="button"
+              id="quickMethodCardBtn"
+              onclick="setQuickMethod('card')"
+              class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
+            >
+              Karta i BLIK
             </button>
           </div>
+
+          <button
+            type="button"
+            id="quickSubmitBtn"
+            onclick="addQuickEntry()"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer"
+          >
+            <span>+ Dodaj jako Gotówka</span>
+          </button>
         </div>
 
-        <div class="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
-          <button onclick="exportData()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white border border-slate-700 cursor-pointer">
-            Eksportuj JSON
-          </button>
-          <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white border border-slate-700 cursor-pointer">
-            Importuj JSON
-            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
-          </label>
-          <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs sm:text-sm text-rose-300 border border-rose-500/30 cursor-pointer">
-            Wyczyść wszystkie dane
+        <!-- Filtr widoku: Wszystkie | Tylko Gotówka | Karta i BLIK -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center bg-white p-0.5 rounded-lg border border-slate-300">
+            <button type="button" id="filter-all" onclick="setPaymentFilter('all')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Wszystkie</button>
+            <button type="button" id="filter-cash" onclick="setPaymentFilter('cash')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Tylko Gotówka</button>
+            <button type="button" id="filter-card" onclick="setPaymentFilter('card')" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">Karta i BLIK</button>
+          </div>
+
+          <button
+            type="button"
+            onclick="toggleSummaryPanel()"
+            id="toggleSummaryBtn"
+            class="px-2.5 py-1.5 rounded-lg font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
+          >
+            Ukryj podsumowanie
           </button>
         </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Główny obszar arkusza kalkulacyjnego -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 pt-4 pb-8 space-y-5">
+
+    <!-- Komunikat zwrotny (toast) -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+
+    <!-- Kontener arkusza z siatką -->
+    <div class="rounded-2xl border border-slate-300 bg-white shadow-xs overflow-hidden">
+      <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="sheetTitleLabel" class="font-bold text-slate-800">Arkusz: Grudzień 2026</span>
+          <span>•</span>
+          <span id="sheetDescription">Dane z wyciągu ING (01.12–04.12.2026) + Twoje ręczne dopiski gotówkowe.</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
+            <span class="cash-badge">GOTÓWKA</span> = wpis gotówkowy
+          </span>
+          <span id="rowCountLabel" class="font-semibold text-slate-500"></span>
+        </div>
+      </div>
+
+      <div class="sheet-wrapper">
+        <table id="expenseSheet" class="sheet-table" aria-label="Tabela wydatków według kategorii">
+          <thead id="sheetHead"></thead>
+          <tbody id="sheetBody"></tbody>
+          <tfoot id="sheetFoot" class="sheet-sum-row"></tfoot>
+        </table>
+      </div>
+
+      <!-- Poziome paski udziału każdej kategorii pod arkuszem (bez suwaków) -->
+      <div id="categoryMiniBars" class="px-4 py-3 bg-slate-50/90 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 border-t border-slate-200"></div>
+    </div>
+
+    <!-- Panel podsumowania wydatków, podziału Gotówka vs Karta i limitu na zlecenie -->
+    <section id="summarySection" class="bg-white rounded-2xl border border-slate-300 p-4 sm:p-6 shadow-xs space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <h2 id="summaryMonthTitle" class="text-base sm:text-lg font-bold text-slate-900">Podsumowanie: Grudzień 2026</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Umowa zlecenie (zmienne zarobki): każdy miesiąc zapisuje osobną wypłatę, płatności gotówką oraz operacje z konta.
+          </p>
+        </div>
+
+        <!-- Wybór prognozowanej wypłaty ze zlecenia dla tego miesiąca -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600 mr-1">Wypłata w tym miesiącu:</span>
+          <button type="button" onclick="setIncomePreset(3400)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="3400">3 400 zł</button>
+          <button type="button" onclick="setIncomePreset(4200)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="4200">4 200 zł</button>
+          <button type="button" onclick="setIncomePreset(5000)" class="income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="5000">5 000 zł</button>
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              id="incomeInput"
+              value="4 500,00 zł"
+              onblur="commitIncomeInput(this.value)"
+              onkeydown="if(event.key==='Enter') { commitIncomeInput(this.value); this.blur(); }"
+              class="w-32 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-xs sm:text-sm font-extrabold text-right text-slate-900 bg-slate-50"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 karty podsumowania -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Suma wszystkich wydatków</div>
+          <div id="sumTotalAll" class="mt-1.5 text-2xl font-extrabold text-slate-900">0,00 zł</div>
+          <div id="sumMethodBreakdown" class="mt-1 text-xs text-slate-600 font-medium">Gotówka: 0,00 zł • Karta i BLIK: 0,00 zł</div>
+          <div class="mt-2.5 w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="barTotalVsIncome" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-emerald-50/60 border border-emerald-200 p-4">
+          <div class="text-xs font-semibold text-emerald-900 uppercase tracking-wider">Suma płatności gotówką</div>
+          <div id="sumCashOnly" class="mt-1.5 text-2xl font-extrabold text-emerald-700">0,00 zł</div>
+          <div id="sumCashHint" class="mt-1 text-xs text-emerald-800">Ręcznie dopisane wydatki gotówkowe</div>
+          <div class="mt-2.5 w-full h-2 rounded-full bg-emerald-200/80 overflow-hidden">
+            <div id="barCashShare" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Docelowy limit na zlecenie</div>
+          <div id="targetLimitVal" class="mt-1.5 text-2xl font-extrabold text-blue-700">3 200,00 zł</div>
+          <div id="targetLimitStatus" class="mt-1 text-xs text-slate-500">Bezpieczny pułap przy zmiennych godzinach</div>
+          <div class="mt-2.5 flex gap-1.5">
+            <button type="button" onclick="adjustTargetLimit(-150)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">-150 zł</button>
+            <button type="button" onclick="adjustTargetLimit(150)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">+150 zł</button>
+          </div>
+        </div>
+
+        <div id="netBalanceCard" class="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
+          <div id="netBalanceLabel" class="text-xs font-semibold text-emerald-900 uppercase tracking-wider">Zostaje z wypłaty po wydatkach</div>
+          <div id="netBalanceVal" class="mt-1.5 text-2xl font-extrabold text-emerald-700">0,00 zł</div>
+          <div id="netBalanceSub" class="mt-1 text-xs text-emerald-800">Bufor na gorszy miesiąc lub oszczędności</div>
+          <div class="mt-2.5 w-full h-2 rounded-full bg-emerald-200/80 overflow-hidden">
+            <div id="barNetBuffer" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gdzie przyciąć budżet w wybranym miesiącu -->
+      <div class="pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">Gdzie najłatwiej przyciąć wydatki w tym miesiącu:</h3>
+          <button
+            type="button"
+            onclick="applySmartCuts()"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer"
+          >
+            Zastosuj sugerowane cięcia (Alkohol, Jedzenie, Akcesoria, Subskrypcje)
+          </button>
+        </div>
+
+        <div id="cutSuggestionsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
       </div>
     </section>
-  </div>
+  </main>
 
-  <!-- MODAL: DODAWANIE WIELOPAKU SKARPETEK -->
-  <div id="stockModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">Dodaj wielopak skarpetek</h2>
-        <button onclick="closeModal('stockModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+  <!-- Modal dodawania / edycji / usuwania pojedynczej komórki z wyborem Gotówka vs Karta i BLIK -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="modalCategoryTag" class="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Kategoria</span>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900 mt-1">Nowy wpis — Lp. 1</h3>
+        </div>
+        <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none cursor-pointer">&times;</button>
       </div>
 
-      <form id="stockForm" class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Marka i rodzaj wielopaku</label>
-          <input id="stockName" type="text" required placeholder="np. Nike Everyday Cushioned 3-pak" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      <!-- Wybór metody płatności w modalu -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Metoda płatności</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            id="modalMethodCashBtn"
+            onclick="setModalMethod('cash')"
+            class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center"
+          >
+            Gotówka
+          </button>
+          <button
+            type="button"
+            id="modalMethodCardBtn"
+            onclick="setModalMethod('card')"
+            class="py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center"
+          >
+            Karta i BLIK
+          </button>
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rozmiar</label>
-            <select id="stockSize" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-              <option value="43-46">43–46</option>
-              <option value="39-42">39–42</option>
-              <option value="35-38">35–38</option>
-              <option value="UNIWERSALNY">Uniwersalny / Mix</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Kolor</label>
-            <input id="stockColor" type="text" placeholder="np. Czarne / Białe" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Liczba wielopaków</label>
-            <input id="stockQty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Zakup / szt. (zł)</label>
-            <input id="stockBuyPrice" type="number" step="0.01" min="0" required placeholder="28.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Planowana sprzedaż (zł)</label>
-            <input id="stockTargetPrice" type="number" step="0.01" min="0" placeholder="52.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Źródło / Faktura / Notatka</label>
-          <input id="stockNote" type="text" placeholder="np. Zalando Lounge – faktura #14, zestaw 2x3-pak" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
-          Zapisz w magazynie
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: DODAWANIE KOSZTU -->
-  <div id="costModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">Dodaj koszt (paliwo, foliopaki, prowizje)</h2>
-        <button onclick="closeModal('costModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
       </div>
 
-      <form id="costForm" class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Kategoria kosztu</label>
-          <select id="costCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-            <option value="Pakowanie (foliopolki / etykiety)">Pakowanie (foliopolki / etykiety)</option>
-            <option value="Paliwo / dojazd">Paliwo / dojazd</option>
-            <option value="Prowizje / promocja ogłoszeń">Prowizje / promocja ogłoszeń</option>
-            <option value="Inne">Inne</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Kwota (zł)</label>
-          <input id="costAmount" type="number" step="0.01" min="0.01" required placeholder="15.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Opis</label>
-          <input id="costNote" type="text" placeholder="np. 50 szt. foliopaków na Vinted" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
-          Zapisz koszt
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: SPRZEDAŻ POZYCJI -->
-  <div id="sellModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">Potwierdź sprzedaż</h2>
-        <button onclick="closeModal('sellModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      <div>
+        <label for="modalAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">Kwota w złotówkach (np. 25,00)</label>
+        <input
+          type="text"
+          id="modalAmountInput"
+          onkeydown="if(event.key==='Enter') saveCellModal()"
+          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-base font-bold text-right text-slate-900"
+        />
       </div>
 
-      <form id="sellForm" class="space-y-3">
-        <input type="hidden" id="sellItemId" />
-        <p id="sellItemLabel" class="text-sm font-medium text-emerald-300 bg-slate-950 border border-slate-800 rounded-xl p-3"></p>
+      <div>
+        <label for="modalNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Opis / kontrahent (opcjonalnie)</label>
+        <input
+          type="text"
+          id="modalNoteInput"
+          placeholder="np. Płatność gotówką w sklepie"
+          onkeydown="if(event.key==='Enter') saveCellModal()"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-medium text-slate-800"
+        />
+      </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Sprzedana liczba szt.</label>
-            <input id="sellQty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Cena sprzedaży / szt. (zł)</label>
-            <input id="sellPrice" type="number" step="0.01" min="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Kanał / Notatka</label>
-          <input id="sellChannel" type="text" placeholder="np. Vinted — zestaw 2 wielopaki" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
-          Zaksięguj sprzedaż
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button
+          type="button"
+          id="modalDeleteBtn"
+          onclick="deleteCellFromModal()"
+          class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+        >
+          Usuń wiersz
         </button>
-      </form>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closeCellModal()"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Anuluj
+          </button>
+          <button
+            type="button"
+            onclick="saveCellModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer"
+          >
+            Zapisz
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
-    const DB_KEY = 'kickslike_db_v1';
-    const PIN_CODE = '0629';
+    const MONTH_NAMES = [
+      'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+      'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+    ];
 
-    const defaultState = {
-      initialBudget: 1000,
-      inventory: [],
-      sold: [],
-      costs: []
+    const AVAILABLE_YEARS = [2025, 2026, 2027];
+
+    // 8 wymaganych kategorii wydatków
+    const CATEGORIES_META = [
+      { id: 'jedzenie', name: 'Jedzenie', cutType: 'partial', cutFactor: 0.72, tip: 'Ogranicz częste drobne zakupy i fast foody (np. McDonald’s, kebab) do 1x w tygodniu.' },
+      { id: 'paliwo', name: 'Paliwo', cutType: 'partial', cutFactor: 0.85, tip: 'Tankuj pełny bak przy okazji dłuższych tras (Orlen, Avia, Moya) zamiast drobnych dolewek.' },
+      { id: 'auto', name: 'Auto', cutType: 'partial', cutFactor: 0.75, tip: 'Ogranicz częste myjnie i drobne wydatki eksploatacyjne, gdy spada liczba godzin na zleceniu.' },
+      { id: 'zdrowie', name: 'Zdrowie', cutType: 'essential', cutFactor: 1.0, tip: 'Koszt priorytetowy (np. stomatolog / wizyty) — warto odkładać na niego z lepszych miesięcy.' },
+      { id: 'alkohol', name: 'Alkohol', cutType: 'cut', cutFactor: 0.0, tip: 'Najprostsze cięcie na start — wyzerowanie lub twardy limit (np. maks. 20–30 zł/mies.).' },
+      { id: 'akcesoria', name: 'Akcesoria', cutType: 'cut', cutFactor: 0.35, tip: 'Drobne dodatki i akcesoria łatwo przyciąć nawet o 60–70% przez zasadę 24h.' },
+      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', cutType: 'cut', cutFactor: 0.45, tip: 'Przejrzyj Apple, Google (YouTube / One), Netflix i PlayStation — zostaw tylko aktywnie używane.' },
+      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', cutType: 'partial', cutFactor: 0.55, tip: 'Ustal limit na Allegro i przelewy BLIK na osoby prywatne, aby chronić bazę pod zlecenie.' }
+    ];
+
+    // Predefiniowane miesiące nawiązujące do wyciągu ING (10.10.2026–04.12.2026) i wzoru ze zrzutów ekranu
+    const PRELOADED_MONTHS = {
+      '2026-10': {
+        badge: 'Wyciąg ING (10.10–31.10.2026)',
+        description: 'Transakcje z wyciągu ING za Październik 2026 (10.10–31.10.2026) + miejsce na Twoje płatności gotówkowe.',
+        income: 4200,
+        targetLimit: 3200,
+        entries: {
+          jedzenie: [
+            { amount: 20.02, note: 'Biedronka Wiskitki 10.10', method: 'card' },
+            { amount: 38.80, note: 'McDonald’s Żyrardów 10.10', method: 'card' },
+            { amount: 26.00, note: 'Marok-Pol Wiskitki 11.10', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Żyrardów 12.10', method: 'card' },
+            { amount: 56.75, note: 'Dino Waleriany 12.10', method: 'card' },
+            { amount: 9.70,  note: 'Dino Waleriany 12.10', method: 'card' },
+            { amount: 57.30, note: 'McDonald’s Skierniewice 12.10', method: 'card' },
+            { amount: 19.93, note: 'Biedronka Żyrardów 13.10', method: 'card' },
+            { amount: 73.45, note: 'Biedronka Grodzisk 13.10', method: 'card' },
+            { amount: 19.93, note: 'Biedronka Żyrardów 14.10', method: 'card' },
+            { amount: 7.97,  note: 'Dino Waleriany 14.10', method: 'card' },
+            { amount: 22.92, note: 'Biedronka Żyrardów 15.10', method: 'card' },
+            { amount: 24.65, note: 'Biedronka Żyrardów 15.10', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Żyrardów 16.10', method: 'card' },
+            { amount: 18.86, note: 'Biedronka Żyrardów 16.10', method: 'card' },
+            { amount: 38.86, note: 'Dino Waleriany 17.10', method: 'card' },
+            { amount: 36.40, note: 'McDonald’s MOP Polic 18.10', method: 'card' },
+            { amount: 56.00, note: 'McDonald’s MOP Morzęcino 18.10', method: 'card' },
+            { amount: 13.73, note: 'Biedronka Prudnik 19.10', method: 'card' },
+            { amount: 15.61, note: 'Biedronka Tychy 19.10', method: 'card' },
+            { amount: 9.93,  note: 'Biedronka Pilica 19.10', method: 'card' },
+            { amount: 12.10, note: 'McDonald’s Stobiecko 19.10', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Grodzisk 20.10', method: 'card' },
+            { amount: 24.83, note: 'Dino Waleriany 20.10', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Żyrardów 22.10', method: 'card' },
+            { amount: 32.70, note: 'Biedronka Wiskitki 23.10', method: 'card' },
+            { amount: 3.99,  note: 'Biedronka Wiskitki 23.10', method: 'card' },
+            { amount: 25.69, note: 'Dino Waleriany 23.10', method: 'card' },
+            { amount: 21.83, note: 'Biedronka Wiskitki 24.10', method: 'card' },
+            { amount: 3.95,  note: 'Biedronka Wiskitki 24.10', method: 'card' },
+            { amount: 36.00, note: 'McDonald’s Bełchów 25.10', method: 'card' },
+            { amount: 21.00, note: 'McDonald’s MOP Polic 25.10', method: 'card' },
+            { amount: 24.92, note: 'KFC Poznań Statoil 25.10', method: 'card' },
+            { amount: 36.40, note: 'McDonald’s MOP Łęka 26.10', method: 'card' },
+            { amount: 12.99, note: 'Żabka Warszawa 26.10', method: 'card' },
+            { amount: 14.93, note: 'Dino Waleriany 26.10', method: 'card' },
+            { amount: 32.92, note: 'Biedronka Żyrardów 27.10', method: 'card' },
+            { amount: 14.20, note: 'Dino Waleriany 27.10', method: 'card' },
+            { amount: 29.69, note: 'Biedronka Żyrardów 28.10', method: 'card' },
+            { amount: 20.46, note: 'Dino Waleriany 28.10', method: 'card' },
+            { amount: 22.62, note: 'Biedronka Żyrardów 29.10', method: 'card' },
+            { amount: 29.77, note: 'Dino Waleriany 29.10', method: 'card' },
+            { amount: 33.98, note: 'Biedronka Żyrardów 30.10', method: 'card' },
+            { amount: 2.69,  note: 'Auchan Żyrardów 31.10', method: 'card' },
+            { amount: 45.87, note: 'Dino Waleriany 31.10', method: 'card' }
+          ],
+          paliwo: [
+            { amount: 299.97, note: 'Stacja Paliw Avia Wiskitki 11.10', method: 'card' },
+            { amount: 15.00,  note: 'Stacja Moya Puszcza M. 11.10', method: 'card' },
+            { amount: 22.99,  note: 'Stacja Moya Puszcza M. 12.10', method: 'card' },
+            { amount: 408.43, note: 'Stacja Paliw Avia Wiskitki 18.10', method: 'card' },
+            { amount: 6.09,   note: 'Orlen Wrocław 18.10', method: 'card' },
+            { amount: 12.49,  note: 'Orlen Rawa Mazowiecka 20.10', method: 'card' },
+            { amount: 201.93, note: 'Orlen Książenice 21.10', method: 'card' },
+            { amount: 6.09,   note: 'Stacja Paliw Strzałków 25.10', method: 'card' }
+          ],
+          auto: [
+            { amount: 28.00, note: 'Ergo Hestia składka 11.10', method: 'card' },
+            { amount: 25.01, note: 'Inter Auto Żyrardów 31.10', method: 'card' }
+          ],
+          zdrowie: [
+            { amount: 700.00, note: 'Poradnia Stomatologiczna Mszczonów 16.10', method: 'card' },
+            { amount: 300.00, note: 'Atut Strefa Rozwoju (opłata za szkołę) 30.10', method: 'card' }
+          ],
+          alkohol: [
+            { amount: 40.96, note: 'Żabka Warszawa 21.10', method: 'card' }
+          ],
+          akcesoria: [
+            { amount: 70.00, note: 'Laboratorium urody 24.10', method: 'card' }
+          ],
+          rozrywka: [
+            { amount: 41.00, note: 'PlayStation Hilversum 11.10', method: 'card' },
+            { amount: 59.99, note: 'Google YouTube 12.10', method: 'card' },
+            { amount: 37.00, note: 'Netflix.com 23.10', method: 'card' },
+            { amount: 23.99, note: 'Google One 25.10', method: 'card' },
+            { amount: 4.99,  note: 'Google YouTube 27.10', method: 'card' },
+            { amount: 4.99,  note: 'Apple.com/bill 28.10', method: 'card' },
+            { amount: 4.99,  note: 'Apple.com/bill 30.10', method: 'card' }
+          ],
+          zakupy_przelewy: [
+            { amount: 150.00, note: 'Przelew CABP 11.10', method: 'card' },
+            { amount: 180.00, note: 'Przelew CABP 11.10', method: 'card' },
+            { amount: 26.00,  note: 'Przelew BLIK Masiusiak 16.10', method: 'card' },
+            { amount: 100.00, note: 'Mandat Pierwszy US Opole 17.10', method: 'card' },
+            { amount: 550.00, note: 'Przelew BLIK Mirek 21.10', method: 'card' },
+            { amount: 42.89,  note: 'Allegro.pl 24.10', method: 'card' },
+            { amount: 268.95, note: 'Allegro.pl 24.10', method: 'card' },
+            { amount: 800.00, note: 'Mandat Pierwszy US Opole 26.10', method: 'card' }
+          ]
+        }
+      },
+      '2026-11': {
+        badge: 'Wyciąg ING (01.11–30.11.2026)',
+        description: 'Pełny wyciąg z konta ING za Listopad 2026 (wpływ ze zlecenia 5 000,00 zł) + miejsce na Twoje wydatki gotówką.',
+        income: 5000,
+        targetLimit: 3500,
+        entries: {
+          jedzenie: [
+            { amount: 41.40, note: 'McDonald’s Żyrardów 01.11', method: 'card' },
+            { amount: 34.69, note: 'Biedronka Żyrardów 02.11', method: 'card' },
+            { amount: 13.01, note: 'Biedronka Żyrardów 03.11', method: 'card' },
+            { amount: 39.95, note: 'Dino Waleriany 03.11', method: 'card' },
+            { amount: 22.01, note: 'Biedronka Żyrardów 04.11', method: 'card' },
+            { amount: 32.00, note: 'Biedronka Żyrardów 05.11', method: 'card' },
+            { amount: 26.13, note: 'Carrefour Grodzisk 05.11', method: 'card' },
+            { amount: 29.90, note: 'Biedronka Żyrardów 06.11', method: 'card' },
+            { amount: 3.70,  note: 'Dino Waleriany 06.11', method: 'card' },
+            { amount: 78.70, note: 'U Koguta Jesionka 07.11', method: 'card' },
+            { amount: 67.23, note: 'Biedronka Wiskitki 07.11', method: 'card' },
+            { amount: 41.80, note: 'McDonald’s Żyrardów 07.11', method: 'card' },
+            { amount: 29.90, note: 'Biedronka Żyrardów 09.11', method: 'card' },
+            { amount: 35.06, note: 'Auchan Żyrardów 09.11', method: 'card' },
+            { amount: 10.08, note: 'Auchan Żyrardów 09.11', method: 'card' },
+            { amount: 29.90, note: 'Biedronka Żyrardów 10.11', method: 'card' },
+            { amount: 12.37, note: 'Dino Waleriany 10.11', method: 'card' },
+            { amount: 29.00, note: 'Biedronka Żyrardów 12.11', method: 'card' },
+            { amount: 18.67, note: 'Dino Waleriany 12.11', method: 'card' },
+            { amount: 29.00, note: 'Biedronka Żyrardów 13.11', method: 'card' },
+            { amount: 16.97, note: 'Dino Waleriany 13.11', method: 'card' },
+            { amount: 84.47, note: 'Żabka Żyrardów 13.11', method: 'card' },
+            { amount: 32.06, note: 'Dino Waleriany 14.11', method: 'card' },
+            { amount: 67.37, note: 'Żabka Żyrardów 14.11', method: 'card' },
+            { amount: 26.98, note: 'Żabka Żyrardów 14.11', method: 'card' },
+            { amount: 63.87, note: 'Żabka Mszczonów 15.11', method: 'card' },
+            { amount: 23.92, note: 'Biedronka Żyrardów 16.11', method: 'card' },
+            { amount: 25.65, note: 'Biedronka Grodzisk 16.11', method: 'card' },
+            { amount: 26.91, note: 'Biedronka Żyrardów 17.11', method: 'card' },
+            { amount: 52.38, note: 'Dino Waleriany 17.11', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Żyrardów 18.11', method: 'card' },
+            { amount: 27.21, note: 'Biedronka Żyrardów 19.11', method: 'card' },
+            { amount: 8.71,  note: 'Dino Waleriany 19.11', method: 'card' },
+            { amount: 19.93, note: 'Biedronka Żyrardów 20.11', method: 'card' },
+            { amount: 26.50, note: 'Alan Kebab Grodzisk 20.11', method: 'card' },
+            { amount: 11.70, note: 'U Koguta Jesionka 21.11', method: 'card' },
+            { amount: 64.00, note: 'Shahjalal Food Żyrardów 21.11', method: 'card' },
+            { amount: 56.24, note: 'Dino Waleriany 21.11', method: 'card' },
+            { amount: 99.50, note: 'McDonald’s Żyrardów 22.11', method: 'card' },
+            { amount: 35.79, note: 'Biedronka Żyrardów 23.11', method: 'card' },
+            { amount: 13.41, note: 'Dino Waleriany 23.11', method: 'card' },
+            { amount: 65.40, note: 'U Koguta Jesionka 23.11', method: 'card' },
+            { amount: 2.00,  note: 'McDonald’s Żyrardów 24.11', method: 'card' },
+            { amount: 19.93, note: 'Biedronka Żyrardów 24.11', method: 'card' },
+            { amount: 52.01, note: 'Biedronka Grodzisk 24.11', method: 'card' },
+            { amount: 20.93, note: 'Biedronka Żyrardów 25.11', method: 'card' },
+            { amount: 9.38,  note: 'Biedronka Grodzisk 25.11', method: 'card' },
+            { amount: 29.00, note: 'Biedronka Żyrardów 26.11', method: 'card' },
+            { amount: 25.91, note: 'Biedronka Żyrardów 27.11', method: 'card' },
+            { amount: 42.53, note: 'Dino Waleriany 28.11', method: 'card' },
+            { amount: 35.30, note: 'McDonald’s Żyrardów 29.11', method: 'card' },
+            { amount: 29.90, note: 'Biedronka Grodzisk 30.11', method: 'card' },
+            { amount: 24.82, note: 'Dino Waleriany 30.11', method: 'card' }
+          ],
+          paliwo: [
+            { amount: 24.39,  note: 'Orlen Żyrardów 07.11', method: 'card' },
+            { amount: 297.46, note: 'Orlen Grodzisk 12.11', method: 'card' },
+            { amount: 204.95, note: 'Orlen Grodzisk 19.11', method: 'card' },
+            { amount: 100.17, note: 'Stacja Moya Puszcza M. 27.11', method: 'card' }
+          ],
+          auto: [
+            { amount: 19.00,  note: 'Myjnia Wiskitki (5+5+2+5+2 zł) 01.11', method: 'card' },
+            { amount: 12.00,  note: 'Inter Auto Żyrardów 07.11', method: 'card' },
+            { amount: 28.00,  note: 'Ergo Hestia składka 19.11', method: 'card' },
+            { amount: 16.00,  note: 'Kolorowa Piana (5+5+5+1 zł) 21.11', method: 'card' },
+            { amount: 757.83, note: 'Ergo Hestia Polisa 911057206611 30.11', method: 'card' }
+          ],
+          zdrowie: [],
+          alkohol: [
+            { amount: 11.80, note: 'Żabka Żyrardów 01.11', method: 'card' },
+            { amount: 19.50, note: 'Żabka Grodzisk 23.11', method: 'card' }
+          ],
+          akcesoria: [
+            { amount: 8.99,   note: 'Rossmann Żyrardów 14.11', method: 'card' },
+            { amount: 163.99, note: 'LPP Cropp Żyrardów 14.11', method: 'card' },
+            { amount: 89.97,  note: 'Sinsay Suchy Las 14.11', method: 'card' },
+            { amount: 59.99,  note: 'Elmas Mrówka Żyrardów 23.11', method: 'card' }
+          ],
+          rozrywka: [
+            { amount: 8.99,  note: 'Google One 04.11', method: 'card' },
+            { amount: 41.00, note: 'PlayStation Hilversum 11.11', method: 'card' },
+            { amount: 59.99, note: 'Google YouTube 12.11', method: 'card' },
+            { amount: 4.99,  note: 'Apple.com/bill 18.11', method: 'card' },
+            { amount: 37.00, note: 'Netflix.com 23.11', method: 'card' },
+            { amount: 23.99, note: 'Google One 25.11', method: 'card' },
+            { amount: 4.99,  note: 'Google YouTube 27.11', method: 'card' },
+            { amount: 4.99,  note: 'Apple.com/bill 28.11', method: 'card' },
+            { amount: 4.99,  note: 'Apple.com/bill 30.11', method: 'card' }
+          ],
+          zakupy_przelewy: [
+            { amount: 100.00,  note: 'Przelew BLIK Masiusiak 02.11', method: 'card' },
+            { amount: 25.85,   note: 'Allegro.pl 07.11', method: 'card' },
+            { amount: 420.94,  note: 'Allegro.pl 07.11', method: 'card' },
+            { amount: 150.00,  note: 'Przelew CABP 12.11', method: 'card' },
+            { amount: 168.00,  note: 'Przelew CABP 12.11', method: 'card' },
+            { amount: 180.00,  note: 'Przelew BLIK Masiusiak 12.11', method: 'card' },
+            { amount: 65.95,   note: 'Allegro.pl 14.11', method: 'card' },
+            { amount: 1000.00, note: 'Przelew „Rachunki” Jolanta Hryń 14.11', method: 'card' },
+            { amount: 105.00,  note: 'Przelew BLIK Masiusiak 15.11', method: 'card' },
+            { amount: 139.95,  note: 'Allegro.pl 20.11', method: 'card' },
+            { amount: 20.00,   note: 'Przelew BLIK Olek Gonera 23.11', method: 'card' },
+            { amount: 100.00,  note: 'Przelew BLIK Karol 24.11', method: 'card' }
+          ]
+        }
+      },
+      '2026-12': {
+        badge: 'Wyciąg ING (01.12–04.12.2026) + na bieżąco',
+        description: 'Transakcje z wyciągu ING za początek Grudnia 2026 (01.12–04.12) — dopisuj kolejne wydatki kartą i gotówką!',
+        income: 4500,
+        targetLimit: 3200,
+        entries: {
+          jedzenie: [
+            { amount: 24.51, note: 'Biedronka Grodzisk 01.12', method: 'card' },
+            { amount: 23.18, note: 'Dino Waleriany 01.12', method: 'card' },
+            { amount: 20.63, note: 'Biedronka Grodzisk 02.12', method: 'card' },
+            { amount: 27.28, note: 'Dino Waleriany 02.12', method: 'card' },
+            { amount: 23.28, note: 'Biedronka Grodzisk 03.12', method: 'card' },
+            { amount: 20.93, note: 'Dino Waleriany 03.12', method: 'card' },
+            { amount: 24.58, note: 'Biedronka Grodzisk 04.12 (blokada)', method: 'card' }
+          ],
+          paliwo: [],
+          auto: [],
+          zdrowie: [],
+          alkohol: [],
+          akcesoria: [],
+          rozrywka: [],
+          zakupy_przelewy: []
+        }
+      }
     };
 
-    let state = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(DB_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        return {
-          initialBudget: typeof parsed.initialBudget === 'number' ? parsed.initialBudget : 1000,
-          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
-          sold: Array.isArray(parsed.sold) ? parsed.sold : [],
-          costs: Array.isArray(parsed.costs) ? parsed.costs : []
-        };
-      } catch (e) {
-        return structuredClone(defaultState);
+    // Szablony do wczytania w dowolnym miesiącu (plan cięć na zlecenie oraz wzór ze zrzutów ekranu)
+    const TEMPLATES = {
+      cuts: {
+        label: 'Plan cięć na zlecenie',
+        income: 3800,
+        targetLimit: 2450,
+        entries: {
+          jedzenie: [
+            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 1', method: 'card' },
+            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 2', method: 'card' },
+            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 3', method: 'card' },
+            { amount: 85.00, note: 'Zakupy spożywcze z listy — tydz. 4', method: 'card' },
+            { amount: 45.00, note: 'Limit na jedzenie na mieście', method: 'cash' }
+          ],
+          paliwo: [
+            { amount: 150.00, note: 'Paliwo — tydz. 1–2', method: 'card' },
+            { amount: 150.00, note: 'Paliwo — tydz. 3–4', method: 'card' }
+          ],
+          auto: [
+            { amount: 15.00, note: 'Myjnia bezdotykowa (limit)', method: 'cash' },
+            { amount: 85.00, note: 'Bufor na drobne części', method: 'card' }
+          ],
+          zdrowie: [
+            { amount: 150.00, note: 'Rezerwa na zdrowie', method: 'card' }
+          ],
+          alkohol: [],
+          akcesoria: [
+            { amount: 50.00, note: 'Miesięczny limit na akcesoria', method: 'cash' }
+          ],
+          rozrywka: [
+            { amount: 37.00, note: 'Wybrana 1 subskrypcja', method: 'card' },
+            { amount: 23.99, note: 'Chmura Google One', method: 'card' }
+          ],
+          zakupy_przelewy: [
+            { amount: 450.00, note: 'Część na rachunki', method: 'card' },
+            { amount: 100.00, note: 'Limit na Allegro / BLIK', method: 'card' }
+          ]
+        }
+      },
+      screenshot: {
+        label: 'Wzór ze zrzutów ekranu',
+        income: 4200,
+        targetLimit: 2750,
+        entries: {
+          jedzenie: [
+            { amount: 11.98, note: 'Wzór ze zrzutu ekranu — Lp. 1', method: 'cash' },
+            { amount: 20.76, note: 'Wzór ze zrzutu ekranu — Lp. 2', method: 'cash' },
+            { amount: 33.89, note: 'Wzór ze zrzutu ekranu — Lp. 3', method: 'cash' },
+            { amount: 19.24, note: 'Wzór ze zrzutu ekranu — Lp. 4', method: 'cash' },
+            { amount: 11.98, note: 'Wzór ze zrzutu ekranu — Lp. 5', method: 'cash' },
+            { amount: 38.00, note: 'Wzór ze zrzutu ekranu — Lp. 6', method: 'cash' },
+            { amount: 4.89,  note: 'Wzór ze zrzutu ekranu — Lp. 7', method: 'cash' },
+            { amount: 11.44, note: 'Wzór ze zrzutu ekranu — Lp. 8', method: 'cash' },
+            { amount: 6.54,  note: 'Wzór ze zrzutu ekranu — Lp. 9', method: 'cash' },
+            { amount: 21.48, note: 'Wzór ze zrzutu ekranu — Lp. 10', method: 'cash' },
+            { amount: 9.30,  note: 'Wzór ze zrzutu ekranu — Lp. 11', method: 'cash' },
+            { amount: 36.00, note: 'Wzór ze zrzutu ekranu — Lp. 12', method: 'cash' }
+          ],
+          paliwo: [
+            { amount: 100.00, note: 'Paliwo — wpis 1 (wzór)', method: 'card' },
+            { amount: 100.00, note: 'Paliwo — wpis 2 (wzór)', method: 'card' },
+            { amount: 100.00, note: 'Paliwo — wpis 3 (wzór)', method: 'card' },
+            { amount: 100.00, note: 'Paliwo — wpis 4 (wzór)', method: 'card' }
+          ],
+          auto: [
+            { amount: 901.93, note: 'Auto — wpis 1 (wzór)', method: 'card' },
+            { amount: 1.00,   note: 'Auto — wpis 2 (wzór)', method: 'cash' },
+            { amount: 9.00,   note: 'Auto — wpis 3 (wzór)', method: 'cash' }
+          ],
+          zdrowie: [
+            { amount: 149.00, note: 'Zdrowie — wpis 1 (wzór)', method: 'card' },
+            { amount: 100.00, note: 'Zdrowie — wpis 2 (wzór)', method: 'cash' },
+            { amount: 680.00, note: 'Zdrowie — wpis 3 (wzór)', method: 'card' }
+          ],
+          alkohol: [
+            { amount: 12.98, note: 'Alkohol — wpis 1 (wzór)', method: 'cash' },
+            { amount: 19.50, note: 'Alkohol — wpis 2 (wzór)', method: 'cash' }
+          ],
+          akcesoria: [
+            { amount: 15.00, note: 'Akcesoria — wpis 1 (wzór)', method: 'cash' },
+            { amount: 29.00, note: 'Akcesoria — wpis 2 (wzór)', method: 'cash' },
+            { amount: 9.47,  note: 'Akcesoria — wpis 3 (wzór)', method: 'cash' },
+            { amount: 2.69,  note: 'Akcesoria — wpis 4 (wzór)', method: 'cash' },
+            { amount: 3.00,  note: 'Akcesoria — wpis 5 (wzór)', method: 'cash' },
+            { amount: 22.40, note: 'Akcesoria — wpis 6 (wzór)', method: 'cash' },
+            { amount: 7.00,  note: 'Akcesoria — wpis 7 (wzór)', method: 'cash' },
+            { amount: 59.99, note: 'Akcesoria — wpis 8 (wzór)', method: 'card' }
+          ],
+          rozrywka: [
+            { amount: 37.00, note: 'Netflix.com', method: 'card' },
+            { amount: 41.00, note: 'PlayStation', method: 'card' },
+            { amount: 23.99, note: 'Google One', method: 'card' }
+          ],
+          zakupy_przelewy: [
+            { amount: 139.95, note: 'Allegro.pl', method: 'card' },
+            { amount: 100.00, note: 'Przelew BLIK', method: 'card' }
+          ]
+        }
       }
+    };
+
+    const STORAGE_KEY = 'lukasz_monthly_cash_budget_ghpages_v1';
+
+    let appState = {
+      selectedYear: 2026,
+      selectedMonth: 12,
+      quickMethod: 'cash',
+      paymentFilter: 'all',
+      showSummary: true,
+      months: {}
+    };
+
+    let modalCtx = {
+      catId: null,
+      entryIndex: null,
+      isNew: false,
+      method: 'cash'
+    };
+
+    function getMonthKey(year, month) {
+      return `${year}-${String(month).padStart(2, '0')}`;
     }
 
-    function saveState() {
-      localStorage.setItem(DB_KEY, JSON.stringify(state));
-      renderAll();
+    function getMonthTitle(year, month) {
+      return `${MONTH_NAMES[month - 1]} ${year}`;
     }
 
-    function fmt(num) {
-      return Number(num || 0).toLocaleString('pl-PL', {
+    function cloneEntries(obj) {
+      const copy = {};
+      CATEGORIES_META.forEach(c => {
+        copy[c.id] = Array.isArray(obj?.[c.id])
+          ? obj[c.id].map(item => ({
+              amount: Number(item.amount) || 0,
+              note: item.note || '',
+              method: item.method === 'cash' ? 'cash' : 'card'
+            }))
+          : [];
+      });
+      return copy;
+    }
+
+    function createDefaultMonthRecord(year, month) {
+      const key = getMonthKey(year, month);
+      if (PRELOADED_MONTHS[key]) {
+        const src = PRELOADED_MONTHS[key];
+        return {
+          badge: src.badge,
+          description: src.description,
+          income: src.income,
+          targetLimit: src.targetLimit,
+          entries: cloneEntries(src.entries)
+        };
+      }
+      return {
+        badge: 'Własny arkusz miesiąca',
+        description: `Arkusz wydatków na ${getMonthTitle(year, month)} — dodawaj wydatki gotówką oraz kartą i BLIK.`,
+        income: 4200,
+        targetLimit: 3000,
+        entries: cloneEntries({})
+      };
+    }
+
+    function ensureMonthData(year, month) {
+      const key = getMonthKey(year, month);
+      if (!appState.months[key]) {
+        appState.months[key] = createDefaultMonthRecord(year, month);
+      }
+      return appState.months[key];
+    }
+
+    function getCurrentMonthRecord() {
+      return ensureMonthData(appState.selectedYear, appState.selectedMonth);
+    }
+
+    function formatPLN(num) {
+      const safe = Number(num) || 0;
+      return safe.toLocaleString('pl-PL', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       }) + ' zł';
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function parseAmount(raw) {
+      if (typeof raw === 'number') return isFinite(raw) ? Math.max(0, Math.round(raw * 100) / 100) : 0;
+      const cleaned = String(raw || '')
+        .replace(/zł/gi, '')
+        .replace(/\s+/g, '')
+        .replace(',', '.');
+      const val = parseFloat(cleaned);
+      return isNaN(val) || !isFinite(val) ? null : Math.max(0, Math.round(val * 100) / 100);
     }
 
-    // LOGOWANIE PIN
-    document.getElementById('pinForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = document.getElementById('pinInput').value.trim();
-      if (val === PIN_CODE) {
-        document.getElementById('pinError').classList.add('hidden');
-        document.getElementById('lockScreen').classList.add('hidden');
-        document.getElementById('app').classList.remove('hidden');
-        document.getElementById('initialBudgetInput').value = state.initialBudget;
-        renderAll();
-      } else {
-        document.getElementById('pinError').classList.remove('hidden');
-      }
-    });
-
-    function lockApp() {
-      document.getElementById('pinInput').value = '';
-      document.getElementById('app').classList.add('hidden');
-      document.getElementById('lockScreen').classList.remove('hidden');
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2600);
     }
 
-    // MODALE I ZAKŁADKI
-    function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-    }
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
-      document.getElementById('tab-' + tabName).classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        const active = btn.dataset.tab === tabName;
-        btn.className = active
-          ? 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 cursor-pointer'
-          : 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer';
-      });
-    }
-
-    // DODAWANIE WIELOPAKU
-    document.getElementById('stockForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('stockName').value.trim();
-      const size = document.getElementById('stockSize').value;
-      const color = document.getElementById('stockColor').value.trim();
-      const qty = Math.max(1, parseInt(document.getElementById('stockQty').value, 10) || 1);
-      const buyPrice = Math.max(0, parseFloat(document.getElementById('stockBuyPrice').value) || 0);
-      const targetPrice = Math.max(0, parseFloat(document.getElementById('stockTargetPrice').value) || 0);
-      const note = document.getElementById('stockNote').value.trim();
-
-      state.inventory.unshift({
-        id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name,
-        size,
-        color,
-        qty,
-        buyPrice,
-        targetPrice,
-        note,
-        createdAt: new Date().toLocaleDateString('pl-PL')
-      });
-
-      e.target.reset();
-      document.getElementById('stockQty').value = '1';
-      closeModal('stockModal');
-      saveState();
-    });
-
-    // DODAWANIE KOSZTU
-    document.getElementById('costForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const category = document.getElementById('costCategory').value;
-      const amount = Math.max(0, parseFloat(document.getElementById('costAmount').value) || 0);
-      const note = document.getElementById('costNote').value.trim();
-
-      state.costs.unshift({
-        id: 'cost_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        category,
-        amount,
-        note,
-        date: new Date().toLocaleDateString('pl-PL')
-      });
-
-      e.target.reset();
-      closeModal('costModal');
-      saveState();
-    });
-
-    // SPRZEDAŻ
-    function openSellModal(itemId) {
-      const item = state.inventory.find((x) => x.id === itemId);
-      if (!item) return;
-      document.getElementById('sellItemId').value = item.id;
-      document.getElementById('sellItemLabel').textContent =
-        `${item.name} • Rozm. ${item.size} (Dostępne: ${item.qty} szt., zakup: ${fmt(item.buyPrice)})`;
-      document.getElementById('sellQty').max = item.qty;
-      document.getElementById('sellQty').value = '1';
-      document.getElementById('sellPrice').value = item.targetPrice ? item.targetPrice.toFixed(2) : '';
-      document.getElementById('sellChannel').value = '';
-      openModal('sellModal');
-    }
-
-    document.getElementById('sellForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const itemId = document.getElementById('sellItemId').value;
-      const item = state.inventory.find((x) => x.id === itemId);
-      if (!item) return;
-
-      const sellQty = Math.min(item.qty, Math.max(1, parseInt(document.getElementById('sellQty').value, 10) || 1));
-      const sellPrice = Math.max(0, parseFloat(document.getElementById('sellPrice').value) || 0);
-      const channel = document.getElementById('sellChannel').value.trim();
-
-      const totalRevenue = sellQty * sellPrice;
-      const totalBuyCost = sellQty * item.buyPrice;
-      const itemProfit = totalRevenue - totalBuyCost;
-
-      state.sold.unshift({
-        id: 'sold_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        sourceId: item.id,
-        name: item.name,
-        size: item.size,
-        color: item.color,
-        qty: sellQty,
-        buyPrice: item.buyPrice,
-        sellPrice,
-        totalRevenue,
-        itemProfit,
-        channel,
-        date: new Date().toLocaleDateString('pl-PL')
-      });
-
-      item.qty -= sellQty;
-      if (item.qty <= 0) {
-        state.inventory = state.inventory.filter((x) => x.id !== item.id);
-      }
-
-      closeModal('sellModal');
-      saveState();
-    });
-
-    // COFNIĘCIE SPRZEDAŻY NA STAN
-    function undoSale(saleId) {
-      const idx = state.sold.findIndex((s) => s.id === saleId);
-      if (idx === -1) return;
-      const sale = state.sold[idx];
-
-      const existing = state.inventory.find((i) => i.id === sale.sourceId);
-      if (existing) {
-        existing.qty += sale.qty;
-      } else {
-        state.inventory.unshift({
-          id: sale.sourceId || ('inv_' + Date.now()),
-          name: sale.name,
-          size: sale.size,
-          color: sale.color || '',
-          qty: sale.qty,
-          buyPrice: sale.buyPrice,
-          targetPrice: sale.sellPrice,
-          note: 'Przywrócono ze sprzedaży',
-          createdAt: sale.date
-        });
-      }
-
-      state.sold.splice(idx, 1);
-      saveState();
-    }
-
-    function deleteStockItem(id) {
-      state.inventory = state.inventory.filter((x) => x.id !== id);
-      saveState();
-    }
-
-    function deleteCostItem(id) {
-      state.costs = state.costs.filter((x) => x.id !== id);
-      saveState();
-    }
-
-    // USTAWIENIA & BACKUP
-    function saveInitialBudget() {
-      const val = parseFloat(document.getElementById('initialBudgetInput').value);
-      if (!Number.isNaN(val) && val >= 0) {
-        state.initialBudget = val;
-        saveState();
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          selectedYear: appState.selectedYear,
+          selectedMonth: appState.selectedMonth,
+          quickMethod: appState.quickMethod,
+          paymentFilter: appState.paymentFilter,
+          showSummary: appState.showSummary,
+          months: appState.months
+        }));
+      } catch (e) {
+        console.warn('Nie udało się zapisać stanu w localStorage:', e);
       }
     }
 
-    function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'skarpetki-wydatki-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+    function loadFromStorage() {
+      ['2026-10', '2026-11', '2026-12'].forEach(k => {
+        const [y, m] = k.split('-').map(Number);
+        appState.months[k] = createDefaultMonthRecord(y, m);
+      });
 
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          state = {
-            initialBudget: typeof parsed.initialBudget === 'number' ? parsed.initialBudget : 1000,
-            inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
-            sold: Array.isArray(parsed.sold) ? parsed.sold : [],
-            costs: Array.isArray(parsed.costs) ? parsed.costs : []
-          };
-          document.getElementById('initialBudgetInput').value = state.initialBudget;
-          saveState();
-        } catch (err) {
-          alert('Nieprawidłowy plik JSON.');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.months) {
+          if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
+          if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
+          if (parsed.quickMethod === 'cash' || parsed.quickMethod === 'card') appState.quickMethod = parsed.quickMethod;
+          if (['all', 'cash', 'card'].includes(parsed.paymentFilter)) appState.paymentFilter = parsed.paymentFilter;
+          if (typeof parsed.showSummary === 'boolean') appState.showSummary = parsed.showSummary;
+
+          Object.keys(parsed.months).forEach(key => {
+            const mRec = parsed.months[key];
+            if (mRec && mRec.entries) {
+              appState.months[key] = {
+                badge: mRec.badge || 'Zapisany miesiąc',
+                description: mRec.description || '',
+                income: typeof mRec.income === 'number' ? mRec.income : 4200,
+                targetLimit: typeof mRec.targetLimit === 'number' ? mRec.targetLimit : 3000,
+                entries: cloneEntries(mRec.entries)
+              };
+            }
+          });
         }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetAllData() {
-      if (confirm('Na pewno wyczyścić wszystkie dane z przeglądarki?')) {
-        state = structuredClone(defaultState);
-        document.getElementById('initialBudgetInput').value = state.initialBudget;
-        saveState();
+      } catch (e) {
+        console.warn('Błąd odczytu z localStorage:', e);
       }
     }
 
-    // RENDEROWANIE
-    function renderAll() {
-      const stockUnits = state.inventory.reduce((acc, i) => acc + i.qty, 0);
-      const stockCostValue = state.inventory.reduce((acc, i) => acc + i.qty * i.buyPrice, 0);
-      const soldCostValue = state.sold.reduce((acc, s) => acc + s.qty * s.buyPrice, 0);
-      const totalRevenue = state.sold.reduce((acc, s) => acc + s.totalRevenue, 0);
-      const totalSoldUnits = state.sold.reduce((acc, s) => acc + s.qty, 0);
-      const totalExtraCosts = state.costs.reduce((acc, c) => acc + c.amount, 0);
+    function initMonthYearControls() {
+      const mSel = document.getElementById('monthSelect');
+      const ySel = document.getElementById('yearSelect');
 
-      const totalSpentOnStock = stockCostValue + soldCostValue;
-      const availableBudget = state.initialBudget - totalSpentOnStock - totalExtraCosts;
-      const netProfit = totalRevenue - soldCostValue - totalExtraCosts;
+      mSel.innerHTML = MONTH_NAMES.map((name, idx) =>
+        `<option value="${idx + 1}">${name}</option>`
+      ).join('');
 
-      document.getElementById('statBudget').textContent = fmt(availableBudget);
-      document.getElementById('statInvested').textContent = `Zainwestowano w towar: ${fmt(totalSpentOnStock)}`;
-
-      document.getElementById('statStockCount').textContent = `${stockUnits} szt.`;
-      document.getElementById('statStockValue').textContent = `Wartość zakupu: ${fmt(stockCostValue)}`;
-
-      document.getElementById('statRevenue').textContent = fmt(totalRevenue);
-      document.getElementById('statSoldCount').textContent = `Sprzedano: ${totalSoldUnits} szt.`;
-
-      const profitEl = document.getElementById('statProfit');
-      profitEl.textContent = fmt(netProfit);
-      profitEl.className = `text-xl sm:text-2xl font-bold mt-1 ${netProfit >= 0 ? 'text-amber-400' : 'text-rose-400'}`;
-      document.getElementById('statCosts').textContent = `Koszty dodatkowe: ${fmt(totalExtraCosts)}`;
-
-      renderInventory();
-      renderSold();
-      renderCosts();
+      ySel.innerHTML = AVAILABLE_YEARS.map(y =>
+        `<option value="${y}">${y}</option>`
+      ).join('');
     }
 
-    function renderInventory() {
-      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-      const sizeFilter = document.getElementById('sizeFilter').value;
+    function syncMonthYearControls() {
+      document.getElementById('monthSelect').value = String(appState.selectedMonth);
+      document.getElementById('yearSelect').value = String(appState.selectedYear);
+    }
 
-      const filtered = state.inventory.filter((item) => {
-        const matchesSize = sizeFilter === 'ALL' || item.size === sizeFilter;
-        const haystack = `${item.name} ${item.size} ${item.color} ${item.note}`.toLowerCase();
-        const matchesQuery = !q || haystack.includes(q);
-        return matchesSize && matchesQuery;
+    function onMonthYearChange() {
+      appState.selectedMonth = Number(document.getElementById('monthSelect').value) || 12;
+      appState.selectedYear = Number(document.getElementById('yearSelect').value) || 2026;
+      ensureMonthData(appState.selectedYear, appState.selectedMonth);
+      saveToStorage();
+      render();
+      showToast(`Wybrano: Wydatki ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
+    }
+
+    function stepMonth(delta) {
+      let m = appState.selectedMonth + delta;
+      let y = appState.selectedYear;
+      if (m < 1) {
+        m = 12;
+        y -= 1;
+      } else if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      if (!AVAILABLE_YEARS.includes(y)) {
+        showToast(`Dostępne lata: ${AVAILABLE_YEARS[0]}–${AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1]}`);
+        return;
+      }
+      appState.selectedYear = y;
+      appState.selectedMonth = m;
+      ensureMonthData(y, m);
+      saveToStorage();
+      render();
+    }
+
+    function resetCurrentMonth() {
+      const y = appState.selectedYear;
+      const m = appState.selectedMonth;
+      const key = getMonthKey(y, m);
+      appState.months[key] = createDefaultMonthRecord(y, m);
+      saveToStorage();
+      render();
+      showToast(`Przywrócono dane domyślne dla: ${getMonthTitle(y, m)}`);
+    }
+
+    function loadTemplateIntoMonth(templateKey) {
+      const tpl = TEMPLATES[templateKey];
+      if (!tpl) return;
+      const rec = getCurrentMonthRecord();
+      rec.entries = cloneEntries(tpl.entries);
+      rec.income = tpl.income;
+      rec.targetLimit = tpl.targetLimit;
+      rec.badge = tpl.label;
+      rec.description = `Wczytano „${tpl.label}” do miesiąca ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}.`;
+      saveToStorage();
+      render();
+      showToast(`Wczytano „${tpl.label}” do: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
+    }
+
+    function setQuickMethod(method) {
+      appState.quickMethod = method === 'card' ? 'card' : 'cash';
+      saveToStorage();
+      updateQuickBarUI();
+    }
+
+    function updateQuickBarUI() {
+      const cashBtn = document.getElementById('quickMethodCashBtn');
+      const cardBtn = document.getElementById('quickMethodCardBtn');
+      const submitBtn = document.getElementById('quickSubmitBtn');
+
+      if (appState.quickMethod === 'cash') {
+        cashBtn.className = 'px-2.5 py-1 rounded-md font-bold transition cursor-pointer bg-emerald-600 text-white';
+        cardBtn.className = 'px-2.5 py-1 rounded-md font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        submitBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition cursor-pointer';
+        submitBtn.innerHTML = '<span>+ Dodaj jako Gotówka</span>';
+      } else {
+        cashBtn.className = 'px-2.5 py-1 rounded-md font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        cardBtn.className = 'px-2.5 py-1 rounded-md font-bold transition cursor-pointer bg-blue-600 text-white';
+        submitBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white transition cursor-pointer';
+        submitBtn.innerHTML = '<span>+ Dodaj jako Karta i BLIK</span>';
+      }
+    }
+
+    function setPaymentFilter(filter) {
+      appState.paymentFilter = filter;
+      saveToStorage();
+      render();
+    }
+
+    function updateFilterButtonsUI() {
+      ['all', 'cash', 'card'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (!btn) return;
+        if (appState.paymentFilter === f) {
+          btn.className = f === 'cash'
+            ? 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-emerald-600 text-white'
+            : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-slate-900 text-white';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        }
       });
+    }
 
-      const container = document.getElementById('inventoryList');
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
-            Brak wielopaków na stanie spełniających kryteria. Kliknij <strong class="text-emerald-400">+ Dodaj wielopak</strong>, aby dodać towar.
-          </div>`;
+    function populateQuickCategorySelect() {
+      const select = document.getElementById('quickCategorySelect');
+      const prev = select.value;
+      select.innerHTML = CATEGORIES_META.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      if (prev && CATEGORIES_META.some(c => c.id === prev)) {
+        select.value = prev;
+      }
+    }
+
+    function addQuickEntry() {
+      const catId = document.getElementById('quickCategorySelect').value;
+      const amountInp = document.getElementById('quickAmountInput');
+      const noteInp = document.getElementById('quickNoteInput');
+      const amount = parseAmount(amountInp.value);
+
+      if (amount === null || amount <= 0) {
+        showToast('Wpisz poprawną kwotę większą od 0, np. 25,00');
+        amountInp.focus();
         return;
       }
 
-      container.innerHTML = filtered.map((item) => {
-        const estProfitPerUnit = item.targetPrice ? item.targetPrice - item.buyPrice : null;
-        return `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-bold text-white text-sm sm:text-base">${escapeHtml(item.name)}</h3>
-                <span class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
-                  ${item.qty} szt.
-                </span>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">
-                Rozmiar: <strong class="text-slate-200">${escapeHtml(item.size)}</strong>
-                ${item.color ? ` • Kolor: <span class="text-slate-200">${escapeHtml(item.color)}</span>` : ''}
-              </p>
-              <div class="flex flex-wrap gap-3 mt-2 text-xs">
-                <span class="text-slate-300">Zakup: <strong>${fmt(item.buyPrice)}</strong></span>
-                ${item.targetPrice ? `<span class="text-sky-300">Cel: <strong>${fmt(item.targetPrice)}</strong></span>` : ''}
-                ${estProfitPerUnit !== null ? `<span class="text-amber-300">Szac. zysk/szt.: <strong>${fmt(estProfitPerUnit)}</strong></span>` : ''}
-              </div>
-              ${item.note ? `<p class="text-[11px] text-slate-500 mt-2">${escapeHtml(item.note)}</p>` : ''}
-            </div>
+      const method = appState.quickMethod;
+      const rawNote = noteInp.value.trim();
+      const defaultNote = method === 'cash' ? 'Płatność gotówką' : 'Karta i BLIK (wpis ręczny)';
 
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-              <span class="text-[11px] text-slate-500">Dodano: ${escapeHtml(item.createdAt)}</span>
-              <div class="flex gap-2">
-                <button onclick="openSellModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer">
-                  Sprzedaj
-                </button>
-                <button onclick="deleteStockItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs cursor-pointer">
-                  Usuń
-                </button>
+      const rec = getCurrentMonthRecord();
+      rec.entries[catId].push({
+        amount,
+        note: rawNote || defaultNote,
+        method
+      });
+
+      amountInp.value = '';
+      noteInp.value = '';
+      saveToStorage();
+      render();
+
+      const catName = CATEGORIES_META.find(c => c.id === catId)?.name || catId;
+      const methodLabel = method === 'cash' ? 'Gotówka' : 'Karta i BLIK';
+      showToast(`Dodano ${formatPLN(amount)} (${methodLabel}) → ${catName}`);
+    }
+
+    function getVisibleEntriesForCategory(catId) {
+      const list = getCurrentMonthRecord().entries[catId] || [];
+      return list
+        .map((item, origIndex) => ({ ...item, origIndex }))
+        .filter(item => {
+          if (appState.paymentFilter === 'cash') return item.method === 'cash';
+          if (appState.paymentFilter === 'card') return item.method !== 'cash';
+          return true;
+        });
+    }
+
+    function getCategoryStats(catId) {
+      const list = getCurrentMonthRecord().entries[catId] || [];
+      let total = 0;
+      let cash = 0;
+      let card = 0;
+      for (const item of list) {
+        const val = Number(item.amount) || 0;
+        total += val;
+        if (item.method === 'cash') cash += val;
+        else card += val;
+      }
+      return {
+        total: Math.round(total * 100) / 100,
+        cash: Math.round(cash * 100) / 100,
+        card: Math.round(card * 100) / 100
+      };
+    }
+
+    function getMonthTotals() {
+      let total = 0;
+      let cash = 0;
+      let card = 0;
+      for (const cat of CATEGORIES_META) {
+        const st = getCategoryStats(cat.id);
+        total += st.total;
+        cash += st.cash;
+        card += st.card;
+      }
+      return {
+        total: Math.round(total * 100) / 100,
+        cash: Math.round(cash * 100) / 100,
+        card: Math.round(card * 100) / 100
+      };
+    }
+
+    function setModalMethod(method) {
+      modalCtx.method = method === 'card' ? 'card' : 'cash';
+      const cashBtn = document.getElementById('modalMethodCashBtn');
+      const cardBtn = document.getElementById('modalMethodCardBtn');
+
+      if (modalCtx.method === 'cash') {
+        cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center bg-emerald-50 text-emerald-800 border-emerald-600';
+        cardBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer text-center bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      } else {
+        cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold border-2 transition cursor-pointer text-center bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        cardBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer text-center bg-blue-50 text-blue-800 border-blue-600';
+      }
+    }
+
+    function openAddEntryModal(catId, defaultMethod) {
+      const cat = CATEGORIES_META.find(c => c.id === catId);
+      const nextLp = (getCurrentMonthRecord().entries[catId]?.length || 0) + 1;
+      const startMethod = defaultMethod || appState.quickMethod || 'cash';
+
+      modalCtx = { catId, entryIndex: null, isNew: true, method: startMethod };
+      setModalMethod(startMethod);
+
+      document.getElementById('modalCategoryTag').textContent = cat ? cat.name : catId;
+      document.getElementById('modalTitle').textContent = `Nowy wpis (${getMonthTitle(appState.selectedYear, appState.selectedMonth)}) — Lp. ${nextLp}`;
+      document.getElementById('modalAmountInput').value = '';
+      document.getElementById('modalNoteInput').value = '';
+      document.getElementById('modalDeleteBtn').classList.add('hidden');
+      document.getElementById('cellModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalAmountInput').focus(), 40);
+    }
+
+    function openEditEntryModal(catId, origIndex) {
+      const cat = CATEGORIES_META.find(c => c.id === catId);
+      const item = getCurrentMonthRecord().entries[catId]?.[origIndex];
+      if (!item) return;
+
+      const method = item.method === 'cash' ? 'cash' : 'card';
+      modalCtx = { catId, entryIndex: origIndex, isNew: false, method };
+      setModalMethod(method);
+
+      document.getElementById('modalCategoryTag').textContent = cat ? cat.name : catId;
+      document.getElementById('modalTitle').textContent = `Edytuj wpis — Lp. ${origIndex + 1}`;
+      document.getElementById('modalAmountInput').value = item.amount.toFixed(2).replace('.', ',');
+      document.getElementById('modalNoteInput').value = item.note || '';
+      document.getElementById('modalDeleteBtn').classList.remove('hidden');
+      document.getElementById('cellModal').classList.remove('hidden');
+      setTimeout(() => {
+        const inp = document.getElementById('modalAmountInput');
+        inp.focus();
+        inp.select();
+      }, 40);
+    }
+
+    function closeCellModal() {
+      document.getElementById('cellModal').classList.add('hidden');
+      modalCtx = { catId: null, entryIndex: null, isNew: false, method: 'cash' };
+    }
+
+    function saveCellModal() {
+      const rawAmount = document.getElementById('modalAmountInput').value;
+      const amount = parseAmount(rawAmount);
+      if (amount === null) {
+        showToast('Podaj poprawną kwotę, np. 19,50');
+        return;
+      }
+
+      const rawNote = document.getElementById('modalNoteInput').value.trim();
+      const defaultNote = modalCtx.method === 'cash' ? 'Płatność gotówką' : 'Karta i BLIK';
+      const list = getCurrentMonthRecord().entries[modalCtx.catId];
+
+      if (modalCtx.isNew) {
+        if (amount <= 0) {
+          showToast('Kwota nowego wpisu musi być większa niż 0 zł');
+          return;
+        }
+        list.push({
+          amount,
+          note: rawNote || defaultNote,
+          method: modalCtx.method
+        });
+        showToast(`Dodano ${formatPLN(amount)} (${modalCtx.method === 'cash' ? 'Gotówka' : 'Karta i BLIK'})`);
+      } else if (typeof modalCtx.entryIndex === 'number' && list[modalCtx.entryIndex]) {
+        if (amount === 0) {
+          list.splice(modalCtx.entryIndex, 1);
+          showToast('Usunięto pozycję (kwota 0,00 zł)');
+        } else {
+          list[modalCtx.entryIndex].amount = amount;
+          list[modalCtx.entryIndex].method = modalCtx.method;
+          list[modalCtx.entryIndex].note = rawNote || defaultNote;
+          showToast(`Zaktualizowano wpis na ${formatPLN(amount)}`);
+        }
+      }
+
+      closeCellModal();
+      saveToStorage();
+      render();
+    }
+
+    function deleteCellFromModal() {
+      if (modalCtx.isNew || typeof modalCtx.entryIndex !== 'number') return;
+      const list = getCurrentMonthRecord().entries[modalCtx.catId];
+      if (list && list[modalCtx.entryIndex]) {
+        list.splice(modalCtx.entryIndex, 1);
+        closeCellModal();
+        saveToStorage();
+        render();
+        showToast('Usunięto wiersz z kolumny');
+      }
+    }
+
+    function renderSpreadsheet() {
+      const thead = document.getElementById('sheetHead');
+      const tbody = document.getElementById('sheetBody');
+      const tfoot = document.getElementById('sheetFoot');
+
+      const visibleByCat = {};
+      let maxEntries = 0;
+      for (const cat of CATEGORIES_META) {
+        const vis = getVisibleEntriesForCategory(cat.id);
+        visibleByCat[cat.id] = vis;
+        if (vis.length > maxEntries) maxEntries = vis.length;
+      }
+
+      const totalRows = Math.max(12, maxEntries + 1);
+      document.getElementById('rowCountLabel').textContent =
+        `Kolumn: ${CATEGORIES_META.length} • Wierszy Lp.: ${totalRows}`;
+
+      thead.innerHTML = `
+        <tr>
+          <th class="sheet-th sticky-lp">Lp.</th>
+          ${CATEGORIES_META.map(cat => `
+            <th class="sheet-th px-2.5 text-center">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="truncate text-left flex-1" title="${cat.name}">${cat.name}</span>
+                <button
+                  type="button"
+                  onclick="openAddEntryModal('${cat.id}', 'cash')"
+                  title="Dodaj płatność gotówką do kategorii: ${cat.name}"
+                  class="px-1.5 h-6 rounded-md bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 hover:border-emerald-600 flex items-center justify-center text-[11px] font-bold leading-none transition cursor-pointer shrink-0"
+                >+ Gotówka</button>
               </div>
+            </th>
+          `).join('')}
+        </tr>
+      `;
+
+      let bodyHtml = '';
+      for (let r = 0; r < totalRows; r++) {
+        bodyHtml += `<tr>`;
+        bodyHtml += `<td class="sheet-td sticky-lp sheet-lp-cell">${r + 1}</td>`;
+
+        for (const cat of CATEGORIES_META) {
+          const item = visibleByCat[cat.id]?.[r];
+          if (item) {
+            const isCash = item.method === 'cash';
+            bodyHtml += `
+              <td
+                class="sheet-td px-2.5 text-right font-medium text-sm text-slate-800 cursor-pointer tabular-nums"
+                onclick="openEditEntryModal('${cat.id}', ${item.origIndex})"
+                title="${item.note ? item.note + ' • ' : ''}${isCash ? 'Gotówka' : 'Karta i BLIK'} — kliknij, aby edytować"
+              >
+                <div class="flex items-center justify-between gap-1.5 h-full">
+                  ${isCash
+                    ? '<span class="cash-badge" title="Płatność gotówką">GOTÓWKA</span>'
+                    : '<span class="text-[10px] text-slate-400 truncate max-w-[68px]">' + (item.note ? item.note.split(' ')[0] : '') + '</span>'}
+                  <span class="${isCash ? 'font-bold text-emerald-900' : 'font-medium text-slate-800'} ml-auto">${formatPLN(item.amount)}</span>
+                </div>
+              </td>
+            `;
+          } else {
+            bodyHtml += `
+              <td
+                class="sheet-td empty-cell px-3 text-right text-sm cursor-pointer"
+                onclick="openAddEntryModal('${cat.id}')"
+                title="Kliknij, aby dopisać gotówkę lub kartę i BLIK do kategorii ${cat.name}"
+              ></td>
+            `;
+          }
+        }
+        bodyHtml += `</tr>`;
+      }
+      tbody.innerHTML = bodyHtml;
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="sheet-sum-td sticky-lp">&Sigma;</td>
+          ${CATEGORIES_META.map(cat => {
+            const st = getCategoryStats(cat.id);
+            const displayedVal =
+              appState.paymentFilter === 'cash' ? st.cash :
+              appState.paymentFilter === 'card' ? st.card : st.total;
+
+            return `
+              <td class="sheet-sum-td px-2.5 py-1 text-right tabular-nums text-slate-900">
+                <div class="leading-tight font-extrabold text-sm">${formatPLN(displayedVal)}</div>
+                ${st.cash > 0 && appState.paymentFilter === 'all'
+                  ? `<div class="text-[10px] font-bold text-emerald-700 leading-tight">w tym gotówka: ${formatPLN(st.cash)}</div>`
+                  : `<div class="text-[10px] font-normal text-slate-500 leading-tight">${appState.paymentFilter === 'cash' ? 'tylko gotówka' : appState.paymentFilter === 'card' ? 'karta i BLIK' : 'gotówka: 0,00 zł'}</div>`
+                }
+              </td>
+            `;
+          }).join('')}
+        </tr>
+      `;
+
+      renderCategoryMiniBars();
+    }
+
+    function renderCategoryMiniBars() {
+      const container = document.getElementById('categoryMiniBars');
+      const monthTotals = getMonthTotals();
+      const denom =
+        appState.paymentFilter === 'cash' ? monthTotals.cash :
+        appState.paymentFilter === 'card' ? monthTotals.card : monthTotals.total;
+
+      container.innerHTML = CATEGORIES_META.map(cat => {
+        const st = getCategoryStats(cat.id);
+        const val =
+          appState.paymentFilter === 'cash' ? st.cash :
+          appState.paymentFilter === 'card' ? st.card : st.total;
+        const share = denom > 0 ? Math.min(100, (val / denom) * 100) : 0;
+        const barColor =
+          appState.paymentFilter === 'cash' ? 'bg-emerald-600' :
+          cat.id === 'alkohol' ? 'bg-rose-500' :
+          cat.id === 'zdrowie' ? 'bg-emerald-600' : 'bg-blue-600';
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1 text-[11px]">
+              <span class="font-semibold text-slate-700 truncate" title="${cat.name}">${cat.name}</span>
+              <span class="font-bold text-slate-500 tabular-nums shrink-0">${share.toFixed(0)}%</span>
             </div>
-          </div>`;
+            <div class="sheet-bar-track rounded-full">
+              <div class="sheet-bar-fill ${barColor} rounded-full" style="width: ${share}%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-1 text-[11px]">
+              <span class="text-emerald-700 font-semibold">${st.cash > 0 ? 'Got: ' + formatPLN(st.cash) : ''}</span>
+              <span class="font-bold text-slate-900 tabular-nums ml-auto">${formatPLN(val)}</span>
+            </div>
+          </div>
+        `;
       }).join('');
     }
 
-    function renderSold() {
-      const container = document.getElementById('soldList');
-      if (state.sold.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
-            Nie masz jeszcze zarejestrowanych sprzedaży.
-          </div>`;
-        return;
+    function renderSummaryPanel() {
+      const rec = getCurrentMonthRecord();
+      const monthLabel = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+      const totals = getMonthTotals();
+      const balance = rec.income - totals.total;
+
+      document.getElementById('mainMonthHeading').textContent = `Wydatki ${monthLabel}`;
+      document.getElementById('monthDataBadge').textContent = rec.badge || 'Arkusz miesięczny';
+      document.getElementById('sheetTitleLabel').textContent = `Arkusz: ${monthLabel}`;
+      document.getElementById('sheetDescription').textContent = rec.description || '';
+      document.getElementById('summaryMonthTitle').textContent = `Podsumowanie: ${monthLabel}`;
+
+      document.querySelectorAll('.income-preset').forEach(btn => {
+        const val = Number(btn.getAttribute('data-val'));
+        if (val === rec.income) {
+          btn.className = 'income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600 text-white border-blue-600';
+        } else {
+          btn.className = 'income-preset px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+        }
+      });
+
+      const incomeInput = document.getElementById('incomeInput');
+      if (document.activeElement !== incomeInput) {
+        incomeInput.value = formatPLN(rec.income);
       }
 
-      container.innerHTML = state.sold.map((s) => `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-sm text-white">${escapeHtml(s.name)} <span class="text-xs text-slate-400">(${escapeHtml(s.size)} × ${s.qty} szt.)</span></p>
-            <p class="text-xs text-slate-400 mt-0.5">
-              Przychód: <strong class="text-sky-300">${fmt(s.totalRevenue)}</strong> •
-              Zysk na pozycji: <strong class="${s.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmt(s.itemProfit)}</strong>
-              ${s.channel ? ` • ${escapeHtml(s.channel)}` : ''}
-            </p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Data: ${escapeHtml(s.date)}</p>
-          </div>
-          <button onclick="undoSale('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 border border-slate-700 cursor-pointer">
-            Cofnij na stan
-          </button>
-        </div>
-      `).join('');
-    }
+      document.getElementById('sumTotalAll').textContent = formatPLN(totals.total);
+      document.getElementById('sumMethodBreakdown').textContent =
+        `Gotówka: ${formatPLN(totals.cash)} • Karta i BLIK: ${formatPLN(totals.card)}`;
+      const ratioToIncome = rec.income > 0 ? Math.min(100, (totals.total / rec.income) * 100) : 100;
+      const barTotal = document.getElementById('barTotalVsIncome');
+      barTotal.style.width = `${ratioToIncome}%`;
+      barTotal.className = `h-full rounded-full transition-all duration-300 ${totals.total > rec.income ? 'bg-rose-600' : 'bg-blue-600'}`;
 
-    function renderCosts() {
-      const container = document.getElementById('costsList');
-      if (state.costs.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
-            Brak dodatkowych kosztów. Kliknij <strong class="text-slate-200">+ Koszt / Paliwo / Pakowanie</strong>, aby dodać wpis.
-          </div>`;
-        return;
+      document.getElementById('sumCashOnly').textContent = formatPLN(totals.cash);
+      const cashSharePct = totals.total > 0 ? ((totals.cash / totals.total) * 100).toFixed(1) : '0.0';
+      document.getElementById('sumCashHint').textContent =
+        totals.cash > 0
+          ? `${cashSharePct}% wszystkich wydatków w miesiącu ${monthLabel}`
+          : 'Brak wpisów gotówkowych — użyj przycisku „+ Gotówka”';
+      document.getElementById('barCashShare').style.width = `${Math.min(100, Number(cashSharePct))}%`;
+
+      document.getElementById('targetLimitVal').textContent = formatPLN(rec.targetLimit);
+      const diffLimit = totals.total - rec.targetLimit;
+      document.getElementById('targetLimitStatus').textContent =
+        diffLimit > 0
+          ? `Przekroczono limit o ${formatPLN(diffLimit)}`
+          : `Zapas pod limitem: ${formatPLN(Math.abs(diffLimit))}`;
+
+      const netCard = document.getElementById('netBalanceCard');
+      const netLabel = document.getElementById('netBalanceLabel');
+      const netVal = document.getElementById('netBalanceVal');
+      const netSub = document.getElementById('netBalanceSub');
+      const barNet = document.getElementById('barNetBuffer');
+
+      if (balance >= 0) {
+        netCard.className = 'rounded-xl bg-emerald-50 border border-emerald-200 p-4';
+        netLabel.className = 'text-xs font-semibold text-emerald-900 uppercase tracking-wider';
+        netLabel.textContent = 'Zostaje z wypłaty po wydatkach';
+        netVal.className = 'mt-1.5 text-2xl font-extrabold text-emerald-700';
+        netVal.textContent = `+${formatPLN(balance)}`;
+        netSub.className = 'mt-1 text-xs text-emerald-800';
+        netSub.textContent = 'Odłóż na gorszy miesiąc na zleceniu';
+        barNet.className = 'h-full bg-emerald-600 rounded-full transition-all duration-300';
+        const netPct = rec.income > 0 ? Math.min(100, (balance / rec.income) * 100) : 0;
+        barNet.style.width = `${netPct}%`;
+      } else {
+        netCard.className = 'rounded-xl bg-rose-50 border border-rose-200 p-4';
+        netLabel.className = 'text-xs font-semibold text-rose-900 uppercase tracking-wider';
+        netLabel.textContent = 'Brakuje do pokrycia wydatków';
+        netVal.className = 'mt-1.5 text-2xl font-extrabold text-rose-700';
+        netVal.textContent = `-${formatPLN(Math.abs(balance))}`;
+        netSub.className = 'mt-1 text-xs text-rose-800';
+        netSub.textContent = 'Przytnij kategorie zmienne lub dorób godziny';
+        barNet.className = 'h-full bg-rose-600 rounded-full transition-all duration-300';
+        barNet.style.width = '100%';
       }
 
-      container.innerHTML = state.costs.map((c) => `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-sm text-white">${escapeHtml(c.category)} — <span class="text-rose-400">${fmt(c.amount)}</span></p>
-            ${c.note ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(c.note)}</p>` : ''}
-            <p class="text-[11px] text-slate-500 mt-0.5">Data: ${escapeHtml(c.date)}</p>
-          </div>
-          <button onclick="deleteCostItem('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-slate-400 hover:text-rose-300 cursor-pointer">
-            Usuń
-          </button>
-        </div>
-      `).join('');
+      renderCutSuggestions();
     }
+
+    function renderCutSuggestions() {
+      const focusIds = ['alkohol', 'jedzenie', 'akcesoria', 'rozrywka'];
+      const grid = document.getElementById('cutSuggestionsGrid');
+
+      grid.innerHTML = focusIds.map(id => {
+        const cat = CATEGORIES_META.find(c => c.id === id);
+        const current = getCategoryStats(id).total;
+        const suggested = Math.round(current * cat.cutFactor * 100) / 100;
+        const saved = Math.max(0, Math.round((current - suggested) * 100) / 100);
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-900">${cat.name}</span>
+                <span class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-100 text-emerald-800">
+                  -${formatPLN(saved)}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${cat.tip}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/80">
+              <span class="text-[11px] text-slate-500">Teraz: <strong>${formatPLN(current)}</strong></span>
+              <button
+                type="button"
+                onclick="applyCategoryCut('${id}')"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] transition cursor-pointer"
+              >
+                Ustaw ${formatPLN(suggested)}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyCategoryCut(catId) {
+      const cat = CATEGORIES_META.find(c => c.id === catId);
+      if (!cat) return;
+      const rec = getCurrentMonthRecord();
+      const current = getCategoryStats(catId).total;
+      const target = Math.round(current * cat.cutFactor * 100) / 100;
+      const list = rec.entries[catId];
+
+      if (target <= 0) {
+        rec.entries[catId] = [];
+      } else if (list.length > 0) {
+        const ratio = current > 0 ? target / current : 0;
+        list.forEach(item => {
+          item.amount = Math.round(item.amount * ratio * 100) / 100;
+        });
+      } else {
+        list.push({ amount: target, note: 'Limit po cięciu', method: 'cash' });
+      }
+
+      saveToStorage();
+      render();
+      showToast(`Zastosowano cięcie w kategorii „${cat.name}” → ${formatPLN(target)}`);
+    }
+
+    function applySmartCuts() {
+      const rec = getCurrentMonthRecord();
+      ['alkohol', 'jedzenie', 'akcesoria', 'rozrywka'].forEach(id => {
+        const cat = CATEGORIES_META.find(c => c.id === id);
+        const current = getCategoryStats(id).total;
+        const target = Math.round(current * cat.cutFactor * 100) / 100;
+        const list = rec.entries[id];
+
+        if (target <= 0) {
+          rec.entries[id] = [];
+        } else if (list.length > 0) {
+          const ratio = current > 0 ? target / current : 0;
+          list.forEach(item => {
+            item.amount = Math.round(item.amount * ratio * 100) / 100;
+          });
+        }
+      });
+
+      saveToStorage();
+      render();
+      showToast(`Zastosowano cięcia w miesiącu: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`);
+    }
+
+    function setIncomePreset(val) {
+      getCurrentMonthRecord().income = val;
+      saveToStorage();
+      renderSummaryPanel();
+    }
+
+    function commitIncomeInput(raw) {
+      const parsed = parseAmount(raw);
+      if (parsed !== null) {
+        getCurrentMonthRecord().income = parsed;
+        saveToStorage();
+      }
+      renderSummaryPanel();
+    }
+
+    function adjustTargetLimit(delta) {
+      const rec = getCurrentMonthRecord();
+      rec.targetLimit = Math.max(0, rec.targetLimit + delta);
+      saveToStorage();
+      renderSummaryPanel();
+    }
+
+    function toggleSummaryPanel() {
+      appState.showSummary = !appState.showSummary;
+      saveToStorage();
+      applySummaryVisibility();
+    }
+
+    function applySummaryVisibility() {
+      const sec = document.getElementById('summarySection');
+      const btn = document.getElementById('toggleSummaryBtn');
+      if (appState.showSummary) {
+        sec.classList.remove('hidden');
+        btn.textContent = 'Ukryj podsumowanie';
+      } else {
+        sec.classList.add('hidden');
+        btn.textContent = 'Pokaż podsumowanie';
+      }
+    }
+
+    function render() {
+      syncMonthYearControls();
+      populateQuickCategorySelect();
+      updateQuickBarUI();
+      updateFilterButtonsUI();
+      renderSpreadsheet();
+      renderSummaryPanel();
+      applySummaryVisibility();
+    }
+
+    // Start aplikacji
+    initMonthYearControls();
+    loadFromStorage();
+    render();
   </script>
 </body>
 </html>
