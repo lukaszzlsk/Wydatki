@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v4.3</title>
+  <title>Wydatki — System Budżetu v4.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v4.3 • Cykle Grupa Paszkowski + Przychody poboczne</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v4.4 • Pełne cykle Grupa Paszkowski</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v4.3</div>
+            <div class="text-xs font-medium text-slate-400">System v4.4</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -508,7 +508,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.3 (kotwice w kolumnie Kwota + Grupa Paszkowski)</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.4 (wszystkie wpływy Grupa Paszkowski + poboczne)</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
             <p class="text-xs text-slate-500">Wypłata od <strong>Grupa Paszkowski</strong> wyznacza początek i koniec cyklu. BLIK od znajomych oraz wpłaty we wpłatomatach są automatycznie liczone jako <strong>przychód z pobocznego źródła</strong>.</p>
           </div>
@@ -710,7 +710,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v4_3_paszkowski';
+    const STORAGE_KEY = 'wydatki_ing_v4_4_paszkowski';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -868,7 +868,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '4.3',
+        version: '4.4',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1337,14 +1337,11 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v4.3:
-       1. Kotwiczy każdą operację po pojedynczej kwocie w kolumnie "Kwota"
-          (od xAmountMin do xBalanceMin), dzięki czemu wyłapuje 100% operacji
-          (wszystkie 8 uznań i 118 obciążeń) nawet gdy wiele wierszy ma tę samą datę.
-       2. Jako WYPŁATĘ (Start i koniec cyklu) zaznacza WYŁĄCZNIE wpływ od
-          "GRUPA PASZKOWSKI".
-       3. Wszystkie pozostałe wpływy (BLIK od znajomych, wpłatomaty BLIK,
-          zwroty) automatycznie oznacza jako "Przychód z pobocznego źródła".
+       SILNIK ING PDF v4.4:
+       - Nie ucina górnych wierszy tabeli (tableTopY wyznaczane pod napisem "Kwota").
+       - Łączy wielolinijkowe i rozstrzelone kwoty (np. "5" + "000,00 PLN") w kolumnie Kwota.
+       - Wyłapuje WSZYSTKIE wpływy od "GRUPA PASZKOWSKI" (09.10 oraz 12.11) jako start/koniec cyklu.
+       - BLIK od znajomych, wpłatomaty BLIK i zwroty liczy automatycznie jako przychód poboczny.
        ========================================================================= */
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
@@ -1368,24 +1365,27 @@
             str: it.str.trim()
           }));
 
-        const headerDateItem = rawItems.find(it => /Data transakcji/i.test(it.str));
         const headerContraItem = rawItems.find(it => /Dane kontrahenta/i.test(it.str));
         const headerDetailsItem = rawItems.find(it => /Szczegóły/i.test(it.str));
         const headerAmountItem = rawItems.find(it => /^Kwota$/i.test(it.str));
         const headerBalanceItem = rawItems.find(it => /Konto i saldo/i.test(it.str));
 
-        const tableTopY = headerDateItem ? headerDateItem.y - 6 : 800;
+        // Używamy niższego z nagłówków ("Kwota"), aby NIE uciąć pierwszego wiersza (np. 12.11.2026)
+        const tableTopY = headerAmountItem
+          ? headerAmountItem.y - 2
+          : (headerContraItem ? headerContraItem.y - 2 : 780);
+
         const summaryFooterItem = rawItems.find(it => /Podsumowanie|Dokument ma charakter informacyjny/i.test(it.str));
         const tableBottomY = summaryFooterItem ? summaryFooterItem.y + 4 : 30;
 
         const xDateMax = headerContraItem ? headerContraItem.x - 5 : 95;
         const xDetailsMin = headerDetailsItem ? headerDetailsItem.x - 8 : 300;
-        const xAmountMin = headerAmountItem ? headerAmountItem.x - 36 : 390;
-        const xBalanceMin = headerBalanceItem ? headerBalanceItem.x - 10 : 478;
+        const xAmountMin = headerAmountItem ? headerAmountItem.x - 42 : 385;
+        const xBalanceMin = headerBalanceItem ? headerBalanceItem.x - 8 : 478;
 
         const tableItems = rawItems.filter(it => it.y < tableTopY && it.y > tableBottomY);
 
-        // Grupujemy tokeny w kolumnie KWOTA po współrzędnej Y (każda operacja ma 1 wiersz kwoty)
+        // Grupujemy tokeny w kolumnie KWOTA po współrzędnej Y
         const amountColTokens = tableItems
           .filter(it => it.x >= xAmountMin && it.x < xBalanceMin)
           .sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
@@ -1400,17 +1400,16 @@
           }
         }
 
-        // Łączymy rozbite na 2 linijki kwoty w tej samej komórce (np. "PLN" pod "-5,00")
         const amountAnchors = [];
         for (let k = 0; k < amountLines.length; k++) {
           const line = amountLines[k];
           line.tokens.sort((a, b) => a.x - b.x);
           let txt = line.tokens.map(t => t.str).join(' ');
 
-          // Jeśli obok (w odległości < 11pt niżej) jest samo "PLN" lub liczba bez PLN, doklej
-          if (k + 1 < amountLines.length && (line.y - amountLines[k + 1].y) <= 11) {
+          // Jeśli tuż pod spodem (< 13pt) jest dokończenie kwoty ("PLN", "000,00 PLN" itp.)
+          if (k + 1 < amountLines.length && (line.y - amountLines[k + 1].y) <= 13) {
             const nextTxt = amountLines[k + 1].tokens.map(t => t.str).join(' ');
-            if (/^(?:PLN|zł|[+-]?\d{1,5}[.,]\d{2})$/i.test(nextTxt.trim())) {
+            if (/^(?:PLN|zł|[+-]?\d{1,5}[.,]\d{2}(?:\s*PLN)?)$/i.test(nextTxt.trim()) && !/PLN/i.test(txt)) {
               txt = txt + ' ' + nextTxt;
               k++;
             }
@@ -1422,7 +1421,6 @@
             .replace(/\s+/g, ' ')
             .trim();
 
-          // Ignorujemy "blokada:" / "zwolnienie blokady:" w kolumnie Kwota
           if (/blokad/i.test(norm)) continue;
 
           const m = norm.match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/i);
@@ -1434,19 +1432,18 @@
           amountAnchors.push({ y: line.y, signedVal: Math.round(val * 100) / 100 });
         }
 
-        // Dla każdej kotwicy kwoty wycinamy przynależne okno Y i zbieramy Datę oraz Opis
         for (let i = 0; i < amountAnchors.length; i++) {
           const anchor = amountAnchors[i];
           const prevY = i > 0 ? amountAnchors[i - 1].y : tableTopY;
           const nextY = i + 1 < amountAnchors.length ? amountAnchors[i + 1].y : tableBottomY;
 
-          // W ING kwota stoi na górze wiersza transakcji, a opis schodzi w dół do następnej transakcji
-          const yUpper = i === 0 ? tableTopY : Math.min(prevY - 3, anchor.y + 14);
-          const yLower = i + 1 === amountAnchors.length ? tableBottomY : Math.max(nextY + 11, (anchor.y + nextY) / 2);
+          // Okno Y dla tej konkretnej operacji (szerzej w górę i w dół, aby złapać nazwę nadawcy nad/pod kwotą)
+          const yUpper = i === 0 ? tableTopY : Math.min(prevY - 2, anchor.y + 22);
+          const yLower = i + 1 === amountAnchors.length ? tableBottomY : Math.max(nextY + 8, (anchor.y + nextY) / 2);
 
-          // 1. Szukamy daty transakcji na wysokości anchor.y (lub najbliżej powyżej)
+          // 1. Szukamy daty transakcji w pobliżu anchor.y
           const dateCandidates = tableItems
-            .filter(it => it.x < xDateMax && it.y <= anchor.y + 16 && it.y >= anchor.y - 14)
+            .filter(it => it.x < xDateMax && it.y <= anchor.y + 22 && it.y >= anchor.y - 22)
             .sort((a, b) => Math.abs(a.y - anchor.y) - Math.abs(b.y - anchor.y));
 
           let dateStrFound = null;
@@ -1459,12 +1456,18 @@
           }
           if (!dateStrFound) continue;
 
-          // 2. Zbieramy opis z kolumn Dane kontrahenta + Tytuł w oknie [yLower, yUpper]
+          // 2. Zbieramy tekst z kolumn Dane kontrahenta + Tytuł
           const descTokens = tableItems
             .filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= yUpper && it.y >= yLower)
             .sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
 
           const rawDesc = descTokens.map(t => t.str).join(' ').replace(/\s+/g, ' ').trim();
+
+          // Dodatkowo sprawdzamy szerzej (y ± 28pt) na wypadek, gdyby napis "PASZKOWSKI" stał linijkę wyżej
+          const wideDesc = tableItems
+            .filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= anchor.y + 28 && it.y >= anchor.y - 28)
+            .map(t => t.str)
+            .join(' ');
 
           let cleanPlace = rawDesc
             .replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '')
@@ -1486,11 +1489,11 @@
             .slice(0, 75) || 'Operacja z wyciągu';
 
           // Sztywna reguła: TYLKO wpływ zawierający "PASZKOWSKI" jest WYPŁATĄ (start i koniec cyklu)
-          const isPaszkowskiPayout = anchor.signedVal > 0 && /paszkowski/i.test(rawDesc);
+          const isPaszkowskiPayout = anchor.signedVal > 0 && /paszkowski/i.test(rawDesc + ' ' + wideDesc);
 
           const displayPlace = isPaszkowskiPayout
             ? 'GRUPA PASZKOWSKI SP. Z O.O. (Wypłata)'
-            : (anchor.signedVal > 0 ? classifySideIncomeLabel(rawDesc, cleanPlace) : cleanPlace);
+            : (anchor.signedVal > 0 ? classifySideIncomeLabel(rawDesc + ' ' + wideDesc, cleanPlace) : cleanPlace);
 
           rawDebugLinesBuffer.push(
             `[Str.${pageNum}] ${dateStrFound} | ${anchor.signedVal > 0 ? '+' : ''}${anchor.signedVal.toFixed(2)} PLN | ${displayPlace}`
@@ -1614,7 +1617,7 @@
         if (parsedStatementBuffer.length === 0) {
           pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
         } else {
-          pdfStatus.textContent = `Gotowe! Wypłaty Grupa Paszkowski: ${payoutsCount} • Przychody poboczne (BLIK/wpłatomaty/zwroty): ${inflowsCount - payoutsCount} • Wydatki: ${expensesCount}. Kliknij „Zatwierdź i wczytaj od nowa”.`;
+          pdfStatus.textContent = `Gotowe! Wypłaty Grupa Paszkowski: ${payoutsCount} • Przychody poboczne: ${inflowsCount - payoutsCount} • Wydatki: ${expensesCount}. Kliknij „Zatwierdź i wczytaj od nowa”.`;
         }
 
         badge.textContent = `Plik: ${file.name} (${parsedStatementBuffer.length} pozycji)`;
@@ -1774,7 +1777,6 @@
       document.getElementById('dashBalanceVal').className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
 
-      // Lista przychodów z pobocznych źródeł na pulpicie
       const sideCard = document.getElementById('dashSideInflowsCard');
       const sideListEl = document.getElementById('dashSideInflowsList');
       const sideTotalBadge = document.getElementById('dashSideInflowsTotalBadge');
