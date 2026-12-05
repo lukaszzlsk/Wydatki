@@ -1343,18 +1343,15 @@
       ev.target.value = '';
     }
 
-    // POPRAWIONY EKSTRAKTOR KWOTY TRANSAKCJI (IGNORA SALDA PO TRANSAKCJI)
+    // EKSTRAKTOR KWOTY TRANSAKCJI ING (ODCINA SALDO PO TRANSAKCJI)
     function extractIngTransactionAmount(rawBlockText) {
-      // Usuwamy sekcję "Konto i saldo po transakcji" (wszystko po KONTO Mobi / Otwarte Konto Oszczędnościowe)
       let cleaned = String(rawBlockText || '')
         .replace(/KONTO\s*Mobi\s*18-26[\s\S]*$/i, '')
         .replace(/Otwarte\s*Konto\s*Oszczędnościowe[\s\S]*$/i, '')
         .replace(/\bMobi\s*18-26\s*\d[\d\s.,]*PLN/gi, '');
 
-      // Sklejamy spacje w tysiącach np. "5 000,00" -> "5000,00" lub "-1 000,00" -> "-1000,00"
       cleaned = cleaned.replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
 
-      // 1. Szukamy kwoty z wyraźnym minusem (wydatki) np. "-35,79 PLN" lub "PLN -35,79"
       const negMatch =
         cleaned.match(/(-\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i) ||
         cleaned.match(/\b(?:PLN|zł)\s*(-\d{1,5}[.,]\d{2})\b/i);
@@ -1363,7 +1360,6 @@
         if (isFinite(val) && Math.abs(val) <= MAX_REASONABLE_PLN) return Math.round(val * 100) / 100;
       }
 
-      // 2. Szukamy kwoty dodatniej (uznania) np. "5000,00 PLN" lub "100,00 PLN"
       const posMatch =
         cleaned.match(/(?:^|[\s:|])(\+?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)\b/i) ||
         cleaned.match(/\b(?:PLN|zł)\s*(\+?\d{1,5}[.,]\d{2})\b/i);
@@ -1389,33 +1385,32 @@
         return;
       }
 
-      // Filtrujemy nagłówki i stopki stron z PDF-a ING
       const cleanLines = lines.filter(line =>
         !/^(Data transakcji|\/data księgow\.|Dane kontrahenta|Dane|kontrahenta|Tytuł|Szczegóły \/ nr transakcji|Kwota|Konto i saldo|po transakcji|Dokument ma charakter informacyjny|ING Bank Śląski S\.A\. z siedzibą|Strona:\s*\d+\s*z\s*\d+|Lista transakcji|Dane użytkownika|ZIELIŃSKI ŁUKASZ|GŁÓWNA 53A|96-315 ŁUBNO|Wybrane rachunki|Dokument nr:|Wygenerowany dnia:|Zastosowane kryteria|Zakres dat:|Typy transakcji:|Wszystkie|Podsumowanie|Liczba transakcji:|Suma uznań|Suma obciążeń|\d{2}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\s+\d{4})$/i.test(line)
       );
 
-      // Dzielimy wyciąg na pojedyncze transakcje po zakończeniu bloku (KONTO Mobi 18-26 + saldo)
-      const rawJoined = cleanLines.join('\n');
-      const rawChunks = rawJoined.split(/(?=(?:^|\n)\d{2}\.\d{2}\.\d{4}\s+\d{2}\.\d{2}\.\d{4}\b)/);
+      // Dzielimy tekst po zakończeniu każdego wiersza tabeli ING (KONTO Mobi 18-26 ... PLN)
+      const fullText = cleanLines.join('\n');
+      const rawChunks = fullText.split(/(?<=KONTO\s*Mobi\s*18-26[\s\S]{0,35}?PLN)|(?<=Otwarte\s*Konto\s*Oszczędnościowe[\s\S]{0,35}?PLN)/gi);
 
       const transactions = [];
 
       rawChunks.forEach(chunk => {
         const text = chunk.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!text) return;
+        if (!text || text.length < 15) return;
 
-        // Ignorujemy blokady i zwolnienia blokad (są rozliczane osobną transakcją TR.KART / TR.BLIK)
+        // Pomijamy blokady i zwolnienia blokad
         if (/blokada:|zwolnienie blokady:|blokada pod trans/i.test(text)) return;
 
-        // Ignorujemy przelewy własne
+        // Pomijamy przelewy własne między kontami
         if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(text)) return;
 
-        // Wyciągamy datę transakcji (pierwsza data DD.MM.RRRR)
+        // Data transakcji
         const dateMatch = text.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/);
         if (!dateMatch) return;
         const isoDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
 
-        // Wyciągamy unikalny numer transakcji ING (np. 202631697208460893)
+        // Unikalny numer transakcji ING
         const txIdMatch = text.match(/Nr tr\.:\s*(\d{12,22})/i);
         const txId = txIdMatch ? txIdMatch[1] : null;
 
@@ -1433,7 +1428,7 @@
         });
       });
 
-      // 1. Najpierw lokalizujemy wszystkie wypłaty z GRUPA PASZKOWSKI i układamy cykle chronologicznie
+      // 1. Lokalizujemy wypłaty z GRUPA PASZKOWSKI i ustawiamy ramy cyklu
       const groupPayouts = transactions
         .filter(t => t.isGroupPayout)
         .map(t => {
