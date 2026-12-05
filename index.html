@@ -1,1 +1,730 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skarpetki & Wydatki — System Zarządzania</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
+  <!-- EKRAN LOGOWANIA PIN -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xl mb-3">
+          🧦
+        </div>
+        <h1 class="text-xl font-bold tracking-tight text-white">Panel Skarpetki & Wydatki</h1>
+        <p class="text-xs text-slate-400 mt-1">Działalność nierejestrowana • Budżet 1 000 zł</p>
+      </div>
+
+      <form id="pinForm" class="space-y-4">
+        <div>
+          <label for="pinInput" class="block text-xs font-medium text-slate-400 mb-1.5">Kod PIN (domyślnie 0629)</label>
+          <input
+            id="pinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="••••"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-center text-lg tracking-widest text-white focus:outline-none focus:border-emerald-500"
+            required
+          />
+        </div>
+        <p id="pinError" class="text-xs text-rose-400 text-center hidden">Nieprawidłowy kod PIN. Spróbuj ponownie.</p>
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer"
+        >
+          Odblokuj system
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GŁÓWNA APLIKACJA -->
+  <div id="app" class="hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- NAGŁÓWEK -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🧦</span>
+          <h1 class="text-lg sm:text-xl font-bold text-white">Skarpetki & Wydatki — Asortyment i Finanse</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">Szybka rotacja • Wielopaki (3-pak / 6-pak) • Zapis lokalny w przeglądarce</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openModal('stockModal')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition cursor-pointer">
+          + Dodaj wielopak
+        </button>
+        <button onclick="openModal('costModal')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+          + Koszt / Paliwo / Pakowanie
+        </button>
+        <button onclick="lockApp()" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition cursor-pointer">
+          Zablokuj
+        </button>
+      </div>
+    </header>
+
+    <!-- KARTY PODSUMOWANIA -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Dostępny budżet (z 1 000 zł)</p>
+        <p id="statBudget" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">1 000,00 zł</p>
+        <p id="statInvested" class="text-[11px] text-slate-500 mt-1">Zainwestowano: 0,00 zł</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Wielopaki na stanie</p>
+        <p id="statStockCount" class="text-xl sm:text-2xl font-bold text-white mt-1">0 szt.</p>
+        <p id="statStockValue" class="text-[11px] text-slate-500 mt-1">Wartość zakupu: 0,00 zł</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Przychód ze sprzedaży</p>
+        <p id="statRevenue" class="text-xl sm:text-2xl font-bold text-sky-400 mt-1">0,00 zł</p>
+        <p id="statSoldCount" class="text-[11px] text-slate-500 mt-1">Sprzedano: 0 szt.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Zysk netto (po kosztach)</p>
+        <p id="statProfit" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">0,00 zł</p>
+        <p id="statCosts" class="text-[11px] text-slate-500 mt-1">Koszty dodatkowe: 0,00 zł</p>
+      </div>
+    </section>
+
+    <!-- NAWIGACJA ZAKŁADEK -->
+    <nav class="flex gap-2 border-b border-slate-800 pb-3 overflow-x-auto">
+      <button data-tab="inventory" onclick="switchTab('inventory')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 cursor-pointer">
+        Magazyn skarpetek
+      </button>
+      <button data-tab="sold" onclick="switchTab('sold')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Sprzedane / Archiwum
+      </button>
+      <button data-tab="costs" onclick="switchTab('costs')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Koszty & Paliwo
+      </button>
+      <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Budżet & Kopia zapasowa
+      </button>
+    </nav>
+
+    <!-- ZAKŁADKA: MAGAZYN -->
+    <section id="tab-inventory" class="tab-panel space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3 justify-between">
+        <input
+          id="searchInput"
+          type="text"
+          oninput="renderAll()"
+          placeholder="Szukaj po marce, rozmiarze (np. 43-46), kolorze lub notatce..."
+          class="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+        />
+        <select id="sizeFilter" onchange="renderAll()" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="ALL">Wszystkie rozmiary</option>
+          <option value="35-38">35–38</option>
+          <option value="39-42">39–42</option>
+          <option value="43-46">43–46</option>
+          <option value="UNIWERSALNY">Uniwersalny / Mix</option>
+        </select>
+      </div>
+
+      <div id="inventoryList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ZAKŁADKA: SPRZEDANE -->
+    <section id="tab-sold" class="tab-panel hidden space-y-3">
+      <div id="soldList" class="space-y-3"></div>
+    </section>
+
+    <!-- ZAKŁADKA: KOSZTY -->
+    <section id="tab-costs" class="tab-panel hidden space-y-3">
+      <div id="costsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ZAKŁADKA: USTAWIENIA & BACKUP -->
+    <section id="tab-settings" class="tab-panel hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 max-w-xl">
+        <h2 class="text-base font-bold text-white">Kapitał startowy i kopia danych</h2>
+        <div>
+          <label for="initialBudgetInput" class="block text-xs text-slate-400 mb-1">Budżet startowy (zł)</label>
+          <div class="flex gap-2">
+            <input id="initialBudgetInput" type="number" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            <button onclick="saveInitialBudget()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
+              Zapisz
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
+          <button onclick="exportData()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white border border-slate-700 cursor-pointer">
+            Eksportuj JSON
+          </button>
+          <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white border border-slate-700 cursor-pointer">
+            Importuj JSON
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+          </label>
+          <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs sm:text-sm text-rose-300 border border-rose-500/30 cursor-pointer">
+            Wyczyść wszystkie dane
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: DODAWANIE WIELOPAKU SKARPETEK -->
+  <div id="stockModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Dodaj wielopak skarpetek</h2>
+        <button onclick="closeModal('stockModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <form id="stockForm" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Marka i rodzaj wielopaku</label>
+          <input id="stockName" type="text" required placeholder="np. Nike Everyday Cushioned 3-pak" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Rozmiar</label>
+            <select id="stockSize" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              <option value="43-46">43–46</option>
+              <option value="39-42">39–42</option>
+              <option value="35-38">35–38</option>
+              <option value="UNIWERSALNY">Uniwersalny / Mix</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kolor</label>
+            <input id="stockColor" type="text" placeholder="np. Czarne / Białe" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Liczba wielopaków</label>
+            <input id="stockQty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Zakup / szt. (zł)</label>
+            <input id="stockBuyPrice" type="number" step="0.01" min="0" required placeholder="28.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Planowana sprzedaż (zł)</label>
+            <input id="stockTargetPrice" type="number" step="0.01" min="0" placeholder="52.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Źródło / Faktura / Notatka</label>
+          <input id="stockNote" type="text" placeholder="np. Zalando Lounge – faktura #14, zestaw 2x3-pak" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
+          Zapisz w magazynie
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DODAWANIE KOSZTU -->
+  <div id="costModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Dodaj koszt (paliwo, foliopaki, prowizje)</h2>
+        <button onclick="closeModal('costModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <form id="costForm" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kategoria kosztu</label>
+          <select id="costCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+            <option value="Pakowanie (foliopolki / etykiety)">Pakowanie (foliopolki / etykiety)</option>
+            <option value="Paliwo / dojazd">Paliwo / dojazd</option>
+            <option value="Prowizje / promocja ogłoszeń">Prowizje / promocja ogłoszeń</option>
+            <option value="Inne">Inne</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kwota (zł)</label>
+          <input id="costAmount" type="number" step="0.01" min="0.01" required placeholder="15.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Opis</label>
+          <input id="costNote" type="text" placeholder="np. 50 szt. foliopaków na Vinted" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
+          Zapisz koszt
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SPRZEDAŻ POZYCJI -->
+  <div id="sellModal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Potwierdź sprzedaż</h2>
+        <button onclick="closeModal('sellModal')" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <form id="sellForm" class="space-y-3">
+        <input type="hidden" id="sellItemId" />
+        <p id="sellItemLabel" class="text-sm font-medium text-emerald-300 bg-slate-950 border border-slate-800 rounded-xl p-3"></p>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Sprzedana liczba szt.</label>
+            <input id="sellQty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cena sprzedaży / szt. (zł)</label>
+            <input id="sellPrice" type="number" step="0.01" min="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kanał / Notatka</label>
+          <input id="sellChannel" type="text" placeholder="np. Vinted — zestaw 2 wielopaki" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer">
+          Zaksięguj sprzedaż
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'kickslike_db_v1';
+    const PIN_CODE = '0629';
+
+    const defaultState = {
+      initialBudget: 1000,
+      inventory: [],
+      sold: [],
+      costs: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          initialBudget: typeof parsed.initialBudget === 'number' ? parsed.initialBudget : 1000,
+          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+          sold: Array.isArray(parsed.sold) ? parsed.sold : [],
+          costs: Array.isArray(parsed.costs) ? parsed.costs : []
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString('pl-PL', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + ' zł';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // LOGOWANIE PIN
+    document.getElementById('pinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === PIN_CODE) {
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        document.getElementById('initialBudgetInput').value = state.initialBudget;
+        renderAll();
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    });
+
+    function lockApp() {
+      document.getElementById('pinInput').value = '';
+      document.getElementById('app').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    // MODALE I ZAKŁADKI
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 cursor-pointer'
+          : 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer';
+      });
+    }
+
+    // DODAWANIE WIELOPAKU
+    document.getElementById('stockForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('stockName').value.trim();
+      const size = document.getElementById('stockSize').value;
+      const color = document.getElementById('stockColor').value.trim();
+      const qty = Math.max(1, parseInt(document.getElementById('stockQty').value, 10) || 1);
+      const buyPrice = Math.max(0, parseFloat(document.getElementById('stockBuyPrice').value) || 0);
+      const targetPrice = Math.max(0, parseFloat(document.getElementById('stockTargetPrice').value) || 0);
+      const note = document.getElementById('stockNote').value.trim();
+
+      state.inventory.unshift({
+        id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        size,
+        color,
+        qty,
+        buyPrice,
+        targetPrice,
+        note,
+        createdAt: new Date().toLocaleDateString('pl-PL')
+      });
+
+      e.target.reset();
+      document.getElementById('stockQty').value = '1';
+      closeModal('stockModal');
+      saveState();
+    });
+
+    // DODAWANIE KOSZTU
+    document.getElementById('costForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const category = document.getElementById('costCategory').value;
+      const amount = Math.max(0, parseFloat(document.getElementById('costAmount').value) || 0);
+      const note = document.getElementById('costNote').value.trim();
+
+      state.costs.unshift({
+        id: 'cost_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        category,
+        amount,
+        note,
+        date: new Date().toLocaleDateString('pl-PL')
+      });
+
+      e.target.reset();
+      closeModal('costModal');
+      saveState();
+    });
+
+    // SPRZEDAŻ
+    function openSellModal(itemId) {
+      const item = state.inventory.find((x) => x.id === itemId);
+      if (!item) return;
+      document.getElementById('sellItemId').value = item.id;
+      document.getElementById('sellItemLabel').textContent =
+        `${item.name} • Rozm. ${item.size} (Dostępne: ${item.qty} szt., zakup: ${fmt(item.buyPrice)})`;
+      document.getElementById('sellQty').max = item.qty;
+      document.getElementById('sellQty').value = '1';
+      document.getElementById('sellPrice').value = item.targetPrice ? item.targetPrice.toFixed(2) : '';
+      document.getElementById('sellChannel').value = '';
+      openModal('sellModal');
+    }
+
+    document.getElementById('sellForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const itemId = document.getElementById('sellItemId').value;
+      const item = state.inventory.find((x) => x.id === itemId);
+      if (!item) return;
+
+      const sellQty = Math.min(item.qty, Math.max(1, parseInt(document.getElementById('sellQty').value, 10) || 1));
+      const sellPrice = Math.max(0, parseFloat(document.getElementById('sellPrice').value) || 0);
+      const channel = document.getElementById('sellChannel').value.trim();
+
+      const totalRevenue = sellQty * sellPrice;
+      const totalBuyCost = sellQty * item.buyPrice;
+      const itemProfit = totalRevenue - totalBuyCost;
+
+      state.sold.unshift({
+        id: 'sold_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        sourceId: item.id,
+        name: item.name,
+        size: item.size,
+        color: item.color,
+        qty: sellQty,
+        buyPrice: item.buyPrice,
+        sellPrice,
+        totalRevenue,
+        itemProfit,
+        channel,
+        date: new Date().toLocaleDateString('pl-PL')
+      });
+
+      item.qty -= sellQty;
+      if (item.qty <= 0) {
+        state.inventory = state.inventory.filter((x) => x.id !== item.id);
+      }
+
+      closeModal('sellModal');
+      saveState();
+    });
+
+    // COFNIĘCIE SPRZEDAŻY NA STAN
+    function undoSale(saleId) {
+      const idx = state.sold.findIndex((s) => s.id === saleId);
+      if (idx === -1) return;
+      const sale = state.sold[idx];
+
+      const existing = state.inventory.find((i) => i.id === sale.sourceId);
+      if (existing) {
+        existing.qty += sale.qty;
+      } else {
+        state.inventory.unshift({
+          id: sale.sourceId || ('inv_' + Date.now()),
+          name: sale.name,
+          size: sale.size,
+          color: sale.color || '',
+          qty: sale.qty,
+          buyPrice: sale.buyPrice,
+          targetPrice: sale.sellPrice,
+          note: 'Przywrócono ze sprzedaży',
+          createdAt: sale.date
+        });
+      }
+
+      state.sold.splice(idx, 1);
+      saveState();
+    }
+
+    function deleteStockItem(id) {
+      state.inventory = state.inventory.filter((x) => x.id !== id);
+      saveState();
+    }
+
+    function deleteCostItem(id) {
+      state.costs = state.costs.filter((x) => x.id !== id);
+      saveState();
+    }
+
+    // USTAWIENIA & BACKUP
+    function saveInitialBudget() {
+      const val = parseFloat(document.getElementById('initialBudgetInput').value);
+      if (!Number.isNaN(val) && val >= 0) {
+        state.initialBudget = val;
+        saveState();
+      }
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'skarpetki-wydatki-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = {
+            initialBudget: typeof parsed.initialBudget === 'number' ? parsed.initialBudget : 1000,
+            inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+            sold: Array.isArray(parsed.sold) ? parsed.sold : [],
+            costs: Array.isArray(parsed.costs) ? parsed.costs : []
+          };
+          document.getElementById('initialBudgetInput').value = state.initialBudget;
+          saveState();
+        } catch (err) {
+          alert('Nieprawidłowy plik JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      if (confirm('Na pewno wyczyścić wszystkie dane z przeglądarki?')) {
+        state = structuredClone(defaultState);
+        document.getElementById('initialBudgetInput').value = state.initialBudget;
+        saveState();
+      }
+    }
+
+    // RENDEROWANIE
+    function renderAll() {
+      const stockUnits = state.inventory.reduce((acc, i) => acc + i.qty, 0);
+      const stockCostValue = state.inventory.reduce((acc, i) => acc + i.qty * i.buyPrice, 0);
+      const soldCostValue = state.sold.reduce((acc, s) => acc + s.qty * s.buyPrice, 0);
+      const totalRevenue = state.sold.reduce((acc, s) => acc + s.totalRevenue, 0);
+      const totalSoldUnits = state.sold.reduce((acc, s) => acc + s.qty, 0);
+      const totalExtraCosts = state.costs.reduce((acc, c) => acc + c.amount, 0);
+
+      const totalSpentOnStock = stockCostValue + soldCostValue;
+      const availableBudget = state.initialBudget - totalSpentOnStock - totalExtraCosts;
+      const netProfit = totalRevenue - soldCostValue - totalExtraCosts;
+
+      document.getElementById('statBudget').textContent = fmt(availableBudget);
+      document.getElementById('statInvested').textContent = `Zainwestowano w towar: ${fmt(totalSpentOnStock)}`;
+
+      document.getElementById('statStockCount').textContent = `${stockUnits} szt.`;
+      document.getElementById('statStockValue').textContent = `Wartość zakupu: ${fmt(stockCostValue)}`;
+
+      document.getElementById('statRevenue').textContent = fmt(totalRevenue);
+      document.getElementById('statSoldCount').textContent = `Sprzedano: ${totalSoldUnits} szt.`;
+
+      const profitEl = document.getElementById('statProfit');
+      profitEl.textContent = fmt(netProfit);
+      profitEl.className = `text-xl sm:text-2xl font-bold mt-1 ${netProfit >= 0 ? 'text-amber-400' : 'text-rose-400'}`;
+      document.getElementById('statCosts').textContent = `Koszty dodatkowe: ${fmt(totalExtraCosts)}`;
+
+      renderInventory();
+      renderSold();
+      renderCosts();
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sizeFilter = document.getElementById('sizeFilter').value;
+
+      const filtered = state.inventory.filter((item) => {
+        const matchesSize = sizeFilter === 'ALL' || item.size === sizeFilter;
+        const haystack = `${item.name} ${item.size} ${item.color} ${item.note}`.toLowerCase();
+        const matchesQuery = !q || haystack.includes(q);
+        return matchesSize && matchesQuery;
+      });
+
+      const container = document.getElementById('inventoryList');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
+            Brak wielopaków na stanie spełniających kryteria. Kliknij <strong class="text-emerald-400">+ Dodaj wielopak</strong>, aby dodać towar.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((item) => {
+        const estProfitPerUnit = item.targetPrice ? item.targetPrice - item.buyPrice : null;
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-white text-sm sm:text-base">${escapeHtml(item.name)}</h3>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
+                  ${item.qty} szt.
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">
+                Rozmiar: <strong class="text-slate-200">${escapeHtml(item.size)}</strong>
+                ${item.color ? ` • Kolor: <span class="text-slate-200">${escapeHtml(item.color)}</span>` : ''}
+              </p>
+              <div class="flex flex-wrap gap-3 mt-2 text-xs">
+                <span class="text-slate-300">Zakup: <strong>${fmt(item.buyPrice)}</strong></span>
+                ${item.targetPrice ? `<span class="text-sky-300">Cel: <strong>${fmt(item.targetPrice)}</strong></span>` : ''}
+                ${estProfitPerUnit !== null ? `<span class="text-amber-300">Szac. zysk/szt.: <strong>${fmt(estProfitPerUnit)}</strong></span>` : ''}
+              </div>
+              ${item.note ? `<p class="text-[11px] text-slate-500 mt-2">${escapeHtml(item.note)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span class="text-[11px] text-slate-500">Dodano: ${escapeHtml(item.createdAt)}</span>
+              <div class="flex gap-2">
+                <button onclick="openSellModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer">
+                  Sprzedaj
+                </button>
+                <button onclick="deleteStockItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs cursor-pointer">
+                  Usuń
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSold() {
+      const container = document.getElementById('soldList');
+      if (state.sold.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
+            Nie masz jeszcze zarejestrowanych sprzedaży.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.sold.map((s) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold text-sm text-white">${escapeHtml(s.name)} <span class="text-xs text-slate-400">(${escapeHtml(s.size)} × ${s.qty} szt.)</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Przychód: <strong class="text-sky-300">${fmt(s.totalRevenue)}</strong> •
+              Zysk na pozycji: <strong class="${s.itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmt(s.itemProfit)}</strong>
+              ${s.channel ? ` • ${escapeHtml(s.channel)}` : ''}
+            </p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Data: ${escapeHtml(s.date)}</p>
+          </div>
+          <button onclick="undoSale('${s.id}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 border border-slate-700 cursor-pointer">
+            Cofnij na stan
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderCosts() {
+      const container = document.getElementById('costsList');
+      if (state.costs.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
+            Brak dodatkowych kosztów. Kliknij <strong class="text-slate-200">+ Koszt / Paliwo / Pakowanie</strong>, aby dodać wpis.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.costs.map((c) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold text-sm text-white">${escapeHtml(c.category)} — <span class="text-rose-400">${fmt(c.amount)}</span></p>
+            ${c.note ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(c.note)}</p>` : ''}
+            <p class="text-[11px] text-slate-500 mt-0.5">Data: ${escapeHtml(c.date)}</p>
+          </div>
+          <button onclick="deleteCostItem('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-slate-400 hover:text-rose-300 cursor-pointer">
+            Usuń
+          </button>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
