@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v4.0</title>
+  <title>Wydatki — System Budżetu v4.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v4.0 • Nowy silnik czytania PDF ING</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v4.1 • Czysty odczyt tabeli ING PDF</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v4.0</div>
+            <div class="text-xs font-medium text-slate-400">System v4.1</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -494,14 +494,14 @@
       </div>
     </section>
 
-    <!-- 4. NOWY SILNIK WYCIĄGU Z BANKU (PDF Z ING) -->
+    <!-- 4. CZYSTY SILNIK WYCIĄGU Z BANKU (PDF Z ING) -->
     <section id="tab-statement" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Nowy silnik liniowy ING PDF v4.0</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.1 (odcina podsumowanie nagłówka)</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
-            <p class="text-xs text-slate-500">Składa każdą linijkę tekstu po wysokości na kartce A4, wykrywa parę <strong>Kwota PLN + Saldo PLN</strong> i pokazuje pełną listę do zatwierdzenia.</p>
+            <p class="text-xs text-slate-500">Ignoruje tabelkę „Podsumowanie” ze strony 1, wycina 26-cyfrowe numery kont i jako wypłatę zaznacza wyłącznie prawdziwe wynagrodzenie.</p>
           </div>
           <button
             type="button"
@@ -523,7 +523,7 @@
 
         <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
-        <!-- DIAGNOSTYKA: SUROWY TEKST Z KARTKI A4 (JEŚLI CHCESZ PODEJRZEĆ) -->
+        <!-- DIAGNOSTYKA: SUROWY TEKST Z KARTKI A4 -->
         <div id="rawPdfTextWrap" class="hidden rounded-2xl border border-slate-300 bg-slate-900 text-slate-100 p-4 space-y-2">
           <div class="flex items-center justify-between text-xs font-bold text-amber-300">
             <span>Surowe linijki odczytane bezpośrednio ze stron PDF:</span>
@@ -701,7 +701,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v4_engine';
+    const STORAGE_KEY = 'wydatki_ing_v4_1_clean';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -857,7 +857,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '4.0',
+        version: '4.1',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1312,11 +1312,12 @@
     }
 
     /* =========================================================================
-       NOWY SILNIK LINIOWY DO CZYTANIA PDF Z ING (BEZ ZGADYWANIA KOLUMN PO X)
-       1. Składa wszystkie elementy na stronie w prawdziwe linijki po wysokości Y (±4.5px).
-       2. Każdy blok transakcji zaczyna się od daty DD.MM.RRRR na początku linijki.
-       3. Z całego bloku łapie wszystkie kwoty zakończone "PLN" / "zł" (np. "-45,99 PLN" i "1 234,56 PLN").
-          Przedostatnia kwota z PLN to KWOTA OPERACJI, a ostatnia to SALDO PO OPERACJI.
+       SILNIK ING PDF v4.1:
+       1. Ignoruje wszystko powyżej linii nagłówka tabeli "Data transakcji" na stronie 1
+          (odcina "Suma uznań", "Liczba operacji 77", "Saldo początkowe").
+       2. Usuwa z opisów 26-cyfrowe numery rachunków bankowych, zostawiając nazwy firm/osób.
+       3. Jako WYPŁATĘ (Start cyklu) zaznacza domyślnie tylko wpływy >= 1400 zł
+          (a nie 20 zł czy 100 zł z przelewów od znajomych).
        ========================================================================= */
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
@@ -1331,7 +1332,6 @@
         const page = await pdf.getPage(pageNum);
         const content = await page.getTextContent();
 
-        // Pobieramy wszystkie fragmenty tekstu z ich współrzędnymi X (od lewej) i Y (od dołu)
         const items = content.items
           .filter(it => it.str && it.str.trim().length > 0)
           .map(it => ({
@@ -1340,13 +1340,11 @@
             str: it.str.trim()
           }));
 
-        // Sortujemy z góry na dół (malejące Y), a w obrębie jednej wysokości od lewej do prawej (rosnące X)
         items.sort((a, b) => {
           if (Math.abs(b.y - a.y) > 4.5) return b.y - a.y;
           return a.x - b.x;
         });
 
-        // Grupujemy w prawdziwe linijki wiersza (tolerancja pionowa 4.5px)
         const pageLines = [];
         for (const item of items) {
           const lastLine = pageLines[pageLines.length - 1];
@@ -1357,31 +1355,36 @@
           }
         }
 
+        // Na każdej stronie szukamy linii nagłówka tabeli ("Data transakcji"),
+        // żeby całkowicie odciąć górne podsumowanie z "Suma uznań" i "Liczbą operacji"
+        let headerSeenOnPage = false;
+
         for (const line of pageLines) {
           line.parts.sort((a, b) => a.x - b.x);
           const joined = line.parts.map(p => p.str).join(' ').replace(/\s+/g, ' ').trim();
-          if (joined) {
-            allLines.push({ page: pageNum, text: joined });
+          if (!joined) continue;
+
+          if (/Data transakcji/i.test(joined)) {
+            headerSeenOnPage = true;
+            continue;
           }
+
+          if (!headerSeenOnPage) continue;
+          if (/^Dokument ma charakter informacyjny/i.test(joined)) continue;
+          if (/^Strona \d+ z \d+/i.test(joined)) continue;
+
+          allLines.push({ page: pageNum, text: joined });
         }
       }
 
       rawDebugLinesBuffer = allLines.map(l => `[Str. ${l.page}] ${l.text}`);
 
-      // Dzielimy strumień linijek na bloki pojedynczych transakcji
-      // W ING każdy wiersz tabeli zaczyna się od daty transakcji DD.MM.RRRR na początku linijki
+      // Dzielimy strumień linijek na bloki pojedynczych transakcji po dacie DD.MM.RRRR na początku linijki
       const txBlocks = [];
       let currentBlock = null;
 
       for (const lineObj of allLines) {
         const line = lineObj.text;
-
-        // Pomijamy stopki stron i nagłówki dokumentu
-        if (/^Dokument ma charakter informacyjny/i.test(line)) continue;
-        if (/^Strona \d+ z \d+/i.test(line)) continue;
-        if (/^ING Bank Śląski/i.test(line)) continue;
-        if (/^Data transakcji\s+Data księgowania/i.test(line)) continue;
-
         const startDateMatch = line.match(/^(\d{2}\.\d{2}\.\d{4})\b(.*)$/);
         if (startDateMatch) {
           if (currentBlock) txBlocks.push(currentBlock);
@@ -1401,24 +1404,19 @@
         const block = txBlocks[idx];
         const fullText = block.lines.join(' ').replace(/\s+/g, ' ').trim();
 
-        // Pomijamy blokady środków i przelewy wewnętrzne między własnymi kontami
+        // Bezpiecznik: odrzucamy linie podsumowań i blokad
+        if (/suma uznań|suma obciążeń|liczba operacji|saldo początkowe|saldo końcowe/i.test(fullText)) continue;
         if (/blokada|zwolnienie blokady/i.test(fullText)) continue;
         if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(fullText)) continue;
 
-        // Sklejamy spacje tysięcy przed ułamkiem (np. "-1 250,00 PLN" -> "-1250,00 PLN", "+4 800,00 PLN" -> "+4800,00 PLN")
         const normalizedAmountsText = fullText
           .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\s*(?:PLN|zł))/gi, '$1')
           .replace(/([+-])\s+(\d)/g, '$1$2');
 
-        // Szukamy wszystkich wystąpień kwot z PLN / zł w tym bloku
         const plnMatches = [...normalizedAmountsText.matchAll(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/gi)];
         if (!plnMatches.length) continue;
 
-        // W wyciągu ING na końcu bloku stoją dwie liczby z PLN:
-        // 1) Kwota operacji (przedostatnia)
-        // 2) Saldo po operacji (ostatnia)
-        // Jeśli w bloku są >= 2 liczby z PLN, bierzemy przedostatnią (plnMatches.length - 2).
-        // Jeśli jest tylko 1 liczba z PLN (np. wyciąg bez kolumny salda), bierzemy ją (0).
+        // Przedostatnia kwota z PLN to KWOTA OPERACJI, ostatnia to SALDO PO OPERACJI
         const opMatch = plnMatches.length >= 2
           ? plnMatches[plnMatches.length - 2]
           : plnMatches[0];
@@ -1430,10 +1428,13 @@
         if (!dm) continue;
         const isoDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
 
-        // Czyścimy opis ze zbędnych dat, kwot PLN i technicznych numerów ING
+        // Czyścimy opis ze zbędnych dat, kwot PLN, numerów kont (26 cyfr) i technicznych kodów ING
         let cleanPlace = normalizedAmountsText
           .replace(/^\d{2}\.\d{2}\.\d{4}\s*(?:\d{2}\.\d{2}\.\d{4})?/, '')
           .replace(/[+-]?\d{1,6}[.,]\d{2}\s*(?:PLN|zł)\b/gi, '')
+          .replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '')
+          .replace(/\b\d{20,28}\b/g, '')
+          .replace(/Nr\s*rachunku:?\s*/gi, '')
           .replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '')
           .replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '')
           .replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '')
@@ -1446,11 +1447,9 @@
           .trim()
           .slice(0, 75) || 'Operacja z wyciągu';
 
-        // Automatyczne wykrycie wypłaty:
-        // Każdy wpływ (+) >= 1400 zł LUB z frazą wypłaty / firmy
-        const isLikelySalary = signedVal > 0 && (
-          signedVal >= 1400 ||
-          /paszkowski|grupa|wynagrodz|pensj|płac|wypłat|umowa|zleceni|etat/i.test(fullText)
+        // Tylko realne wynagrodzenie (wpływ >= 1400 zł lub wyraźne wynagrodzenie/Grupa Paszkowski >= 800 zł)
+        const isLikelySalary = signedVal >= 1400 || (
+          signedVal >= 800 && /paszkowski|grupa|wynagrodz|pensj|wypłat/i.test(fullText)
         );
 
         parsedTransactions.push({
