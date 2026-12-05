@@ -314,10 +314,8 @@
         </button>
       </div>
 
-      <!-- Lista wyraźnych pasków kategorii -->
       <div id="categoryStripsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-      <!-- Rozwijana równa tabelka tylko dla aktywnego paska -->
       <div id="activeCategoryTableCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -330,7 +328,6 @@
           </div>
         </div>
 
-        <!-- Podsumowanie podkategorii wewnątrz kolumny specjalnej (np. Wakacje) -->
         <div id="activeColumnSubcatsBar" class="hidden px-4 py-2.5 bg-amber-50/70 border-b border-amber-200 flex flex-wrap gap-2 text-xs"></div>
 
         <div class="overflow-x-auto">
@@ -360,7 +357,6 @@
     <!-- 3. PARAGON / GOTÓWKA / ZGUBIONY PARAGON -->
     <section id="tab-receipt" class="hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- Lewa kolumna: Zdjęcie paragonu + odczyt w punktach -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Zdjęcie paragonu</span>
@@ -376,7 +372,6 @@
 
           <div id="receiptOcrProgress" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl p-3"></div>
 
-          <!-- Rozpiska odczytanego paragonu w punktach -->
           <div id="receiptPointsCard" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Odczyt paragonu w punktach:</div>
             <ul id="receiptPointsList" class="list-disc pl-5 space-y-1 text-xs text-slate-800 font-medium"></ul>
@@ -391,7 +386,6 @@
           </div>
         </div>
 
-        <!-- Prawa kolumna: Wpis ręczny / Gotówka / Zgubiony paragon -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
@@ -460,7 +454,7 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">Wklej linie z wyciągu bankowego lub wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong>. System sam rozpozna kwoty, daty i kategorie.</p>
+          <p class="text-xs text-slate-500">Wklej linie z wyciągu bankowego lub wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong>. System rozpozna kwoty, daty (w tym rozdział listopada i grudnia) i kategorie.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -476,7 +470,7 @@
         <textarea
           id="statementRawText"
           rows="7"
-          placeholder="Przykład linii z wyciągu:&#10;02.12.2026 Biedronka Grodzisk -24,51 zł&#10;03.12.2026 Orlen paliwo -180,00 zł&#10;04.12.2026 Zabka alkohol -19,50 zł"
+          placeholder="Przykład linii z wyciągu:&#10;02.12.2026 Biedronka Grodzisk -24,51 PLN&#10;03.12.2026 Orlen paliwo -180,00 PLN"
           class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none text-xs font-mono"
         ></textarea>
 
@@ -502,7 +496,7 @@
 
   </main>
 
-  <!-- MODAL: NOWA KOLUMNA (NP. WYDATKI Z WAKACJI) -->
+  <!-- MODAL: NOWA KOLUMNA -->
   <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -522,7 +516,7 @@
     </div>
   </div>
 
-  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA W TABELCE KATEGORII -->
+  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -671,7 +665,7 @@
 
     function parseAmount(raw) {
       if (typeof raw === 'number') return isFinite(raw) ? Math.max(0, Math.round(raw * 100) / 100) : 0;
-      const cleaned = String(raw || '').replace(/zł/gi, '').replace(/\s+/g, '').replace(',', '.');
+      const cleaned = String(raw || '').replace(/zł|pln/gi, '').replace(/\s+/g, '').replace(',', '.');
       const v = parseFloat(cleaned);
       return isNaN(v) || !isFinite(v) ? null : Math.max(0, Math.round(v * 100) / 100);
     }
@@ -718,7 +712,6 @@
       showToast('Wyzerowano wszystkie dane — system jest pusty');
     }
 
-    /* PIN */
     function unlockPanel() {
       const inp = document.getElementById('pinLoginInput');
       const err = document.getElementById('pinErrorMsg');
@@ -762,7 +755,6 @@
       showToast('Zmieniono PIN');
     }
 
-    /* MENU I ZAKŁADKI */
     function openSidebar() {
       document.getElementById('drawerBackdrop').classList.remove('hidden');
       document.getElementById('sidebarDrawer').classList.remove('-translate-x-full');
@@ -804,7 +796,6 @@
       renderAll();
     }
 
-    /* MIESIĄC */
     function initMonthSelects() {
       document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
       document.getElementById('yearSelect').innerHTML = AVAILABLE_YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -840,7 +831,6 @@
       }
     }
 
-    /* NOWA KOLUMNA */
     function openAddColumnModal() {
       closeSidebar();
       document.getElementById('newColumnNameInput').value = '';
@@ -877,7 +867,6 @@
       showToast('Usunięto kolumnę');
     }
 
-    /* KLASYFIKACJA */
     function classifyPurchase(text, hasCustomCol) {
       const t = (text || '').toLowerCase();
       const isTrip = hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
@@ -888,22 +877,21 @@
         col = 'paliwo'; sub = 'Paliwo';
       } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
         col = 'alkohol'; sub = 'Alkohol';
-      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep/.test(t)) {
+      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal/.test(t)) {
         col = 'jedzenie'; sub = 'Jedzenie';
-      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch/.test(t)) {
+      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa/.test(t)) {
         col = 'auto'; sub = 'Paliwo';
       } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow/.test(t)) {
         col = 'zdrowie'; sub = 'Inne';
       } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw/.test(t)) {
         col = 'rozrywka'; sub = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
-      } else if (/rossmann|cropp|sinsay|ubrani|akcesori/.test(t)) {
+      } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka/.test(t)) {
         col = 'akcesoria'; sub = 'Inne';
       }
 
       return { isTrip, col, sub };
     }
 
-    /* PARAGON I GOTÓWKA */
     function initEntryForm() {
       const y = appState.selectedYear;
       const m = String(appState.selectedMonth).padStart(2, '0');
@@ -1063,7 +1051,6 @@
       showToast(`Dodano ${formatPLN(amount)} (${entryMethod === 'cash' ? 'Gotówka' : 'Karta / BLIK'})`);
     }
 
-    /* WYCIĄG Z BANKU (PDF + TXT/CSV + TEKST) */
     async function extractTextFromPdfFile(file) {
       if (!window.pdfjsLib) {
         throw new Error('Brak biblioteki PDF.js');
@@ -1079,7 +1066,7 @@
 
         content.items.forEach(item => {
           if (!item.str || !item.str.trim()) return;
-          const yKey = Math.round(item.transform[5] / 4) * 4;
+          const yKey = Math.round(item.transform[5] / 5) * 5;
           if (!rowsMap.has(yKey)) rowsMap.set(yKey, []);
           rowsMap.get(yKey).push({ x: item.transform[4], str: item.str.trim() });
         });
@@ -1116,11 +1103,11 @@
             pdfStatus.textContent = `Odczytano tekst z PDF (${file.name}). Kliknij „Odczytaj, uporządkuj i przypisz do kategorii”.`;
             showToast('Odczytano plik PDF wyciągu');
           } else {
-            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej (np. skan). Skopiuj tekst z aplikacji Pliki i wklej go w pole poniżej.`;
-            showToast('PDF bez warstwy tekstowej — wklej treść ręcznie');
+            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej. Skopiuj tekst i wklej go w pole poniżej.`;
+            showToast('PDF bez warstwy tekstowej');
           }
         } catch (err) {
-          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}). Skopiuj treść z aplikacji Pliki i wklej w pole poniżej.`;
+          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}). Wklej treść ręcznie w pole poniżej.`;
           showToast('Błąd odczytu PDF');
         }
         ev.target.value = '';
@@ -1141,61 +1128,76 @@
       const raw = document.getElementById('statementRawText').value || '';
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
       let importedCount = 0;
+      let currentTxMonth = null;
+      let currentTxYear = null;
+      let currentTxDate = null;
 
       lines.forEach(line => {
-        const amtMatches = [...line.matchAll(/(-?\d{1,5}[.,]\d{2})/g)];
-        if (!amtMatches.length) return;
-        const rawNum = parseFloat(amtMatches[amtMatches.length - 1][1].replace(',', '.'));
-        if (!isFinite(rawNum) || rawNum === 0) return;
-        const amount = Math.abs(Math.round(rawNum * 100) / 100);
+        // Ignoruj nagłówki, stopki i podsumowania wyciągu
+        if (/^(Data transakcji|Dane kontrahenta|Lista transakcji|Dokument ma charakter|ING Bank Śląski|Strona:|Suma obciążeń|Suma uznań|Liczba transakcji|Zakres dat|Wybrane rachunki|KONTO Mobi\s*\d)/i.test(line)) {
+          return;
+        }
 
-        const dateMatch = line.match(/(\d{4}-\d{2}-\d{2}|\d{2}[./-]\d{2}[./-]\d{4})/);
-        let y = appState.selectedYear;
-        let m = appState.selectedMonth;
-        let isoDate = `${y}-${String(m).padStart(2, '0')}-01`;
-
-        if (dateMatch) {
-          const dStr = dateMatch[1];
-          if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
-            const [yy, mm] = dStr.split('-').map(Number);
-            if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) { y = yy; m = mm; isoDate = dStr; }
-          } else {
-            const parts = dStr.split(/[./-]/);
-            const dd = parts[0].padStart(2, '0');
-            const mm = Number(parts[1]);
-            const yy = Number(parts[2]);
-            if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) {
-              y = yy; m = mm;
-              isoDate = `${yy}-${String(mm).padStart(2, '0')}-${dd}`;
-            }
+        // Jeśli linia zaczyna się od daty transakcji DD.MM.YYYY, zapamiętaj datę transakcji
+        const startDateMatch = line.match(/^(\d{2})[./-](\d{2})[./-](\d{4})\b/);
+        if (startDateMatch) {
+          const dd = startDateMatch[1];
+          const mm = Number(startDateMatch[2]);
+          const yy = Number(startDateMatch[3]);
+          if (AVAILABLE_YEARS.includes(yy) && mm >= 1 && mm <= 12) {
+            currentTxYear = yy;
+            currentTxMonth = mm;
+            currentTxDate = `${yy}-${String(mm).padStart(2, '0')}-${dd}`;
           }
         }
 
-        const rec = ensureMonth(y, m);
-        const cls = classifyPurchase(line, (rec.customColumns || []).length > 0);
-        const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
-        const cleanDesc = line.replace(dateMatch ? dateMatch[0] : '', '').replace(/(-?\d{1,5}[.,]\d{2})\s*(zł|pln)?/gi, '').trim() || 'Operacja z wyciągu';
+        // Szukaj kwoty z walutą PLN lub zł (np. -24,51 PLN albo -1 000,00 PLN)
+        const plnMatches = [...line.matchAll(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/gi)];
+        if (!plnMatches.length) return;
 
-        if (!rec.entries[colId]) rec.entries[colId] = [];
-        rec.entries[colId].push({
-          amount,
-          note: cleanDesc.slice(0, 60),
-          method: 'card',
-          date: isoDate,
-          subCategory: colId.startsWith('custom_') ? cls.sub : null
-        });
-        importedCount++;
+        for (const mMatch of plnMatches) {
+          const cleanNumStr = mMatch[1].replace(/\s+/g, '').replace(',', '.');
+          const signedVal = parseFloat(cleanNumStr);
+          if (!isFinite(signedVal) || signedVal === 0) continue;
+
+          // Pomijaj wyraźne dodatnie uznania / wpływy
+          if (signedVal > 0 && !/blokada/i.test(line)) continue;
+
+          const amount = Math.abs(Math.round(signedVal * 100) / 100);
+          const y = currentTxYear || appState.selectedYear;
+          const m = currentTxMonth || appState.selectedMonth;
+          const isoDate = currentTxDate || `${y}-${String(m).padStart(2, '0')}-01`;
+
+          const rec = ensureMonth(y, m);
+          const cls = classifyPurchase(line, (rec.customColumns || []).length > 0);
+          const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
+          const cleanDesc = line
+            .replace(/^(\d{2}[./-]\d{2}[./-]\d{4}\s*)+/, '')
+            .replace(/([+-]?\s*\d{1,3}(?:\s?\d{3})*[.,]\d{2})\s*(?:PLN|zł)/gi, '')
+            .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|PRZELEW|Nr tr\.:?)\b/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim() || 'Operacja z wyciągu';
+
+          if (!rec.entries[colId]) rec.entries[colId] = [];
+          rec.entries[colId].push({
+            amount,
+            note: cleanDesc.slice(0, 60),
+            method: 'card',
+            date: isoDate,
+            subCategory: colId.startsWith('custom_') ? cls.sub : null
+          });
+          importedCount++;
+        }
       });
 
       saveState();
       renderAll();
       document.getElementById('statementResultInfo').textContent = importedCount > 0
-        ? `Uporządkowano i przypisano ${importedCount} pozycji z wyciągu.`
-        : 'Nie wykryto kwot w podanym tekście wyciągu.';
-      if (importedCount > 0) showToast(`Zaimportowano ${importedCount} pozycji z wyciągu`);
+        ? `Uporządkowano i przypisano ${importedCount} wydatków z wyciągu wg daty transakcji.`
+        : 'Nie wykryto wydatków w kwocie PLN/zł w podanym wyciągu.';
+      if (importedCount > 0) showToast(`Zaimportowano ${importedCount} wydatków`);
     }
 
-    /* RENDEROWANIE PASKÓW I TABELKI KATEGORII */
     function getColSum(rec, colId) {
       return (rec.entries[colId] || []).reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
     }
@@ -1337,7 +1339,6 @@
       `;
     }
 
-    /* MODAL WIERSZA */
     function setModalMethod(m) {
       modalCtx.method = m === 'card' ? 'card' : 'cash';
       document.getElementById('mCashBtn').className = modalCtx.method === 'cash'
@@ -1417,7 +1418,6 @@
       }
     }
 
-    /* EKSPORT CSV */
     function exportMonthCSV() {
       closeSidebar();
       const rec = getCurrentMonth();
