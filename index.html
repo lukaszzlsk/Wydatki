@@ -6,6 +6,7 @@
   <title>Wydatki — System Budżetu</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -459,16 +460,18 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">Wklej linie z wyciągu bankowego lub wgraj plik TXT/CSV (każdy wiersz z datą/opisem i kwotą). System sam rozpozna kwoty, daty i kategorie.</p>
+          <p class="text-xs text-slate-500">Wklej linie z wyciągu bankowego lub wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong>. System sam rozpozna kwoty, daty i kategorie.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
           <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-            <span>Wgraj plik wyciągu (.txt / .csv)</span>
-            <input type="file" id="statementFileInput" accept=".txt,.csv,text/*" onchange="handleStatementFile(event)" class="hidden" />
+            <span>Wgraj plik wyciągu (.pdf / .txt / .csv)</span>
+            <input type="file" id="statementFileInput" accept=".pdf,.txt,.csv,application/pdf,text/*" onchange="handleStatementFile(event)" class="hidden" />
           </label>
           <span class="text-xs text-slate-400">lub wklej treść wyciągu poniżej:</span>
         </div>
+
+        <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
         <textarea
           id="statementRawText"
@@ -580,6 +583,10 @@
   </div>
 
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
     const MONTH_NAMES = [
       'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
       'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
@@ -1056,15 +1063,78 @@
       showToast(`Dodano ${formatPLN(amount)} (${entryMethod === 'cash' ? 'Gotówka' : 'Karta / BLIK'})`);
     }
 
-    /* WYCIĄG Z BANKU */
-    function handleStatementFile(ev) {
+    /* WYCIĄG Z BANKU (PDF + TXT/CSV + TEKST) */
+    async function extractTextFromPdfFile(file) {
+      if (!window.pdfjsLib) {
+        throw new Error('Brak biblioteki PDF.js');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const linesOut = [];
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const content = await page.getTextContent();
+        const rowsMap = new Map();
+
+        content.items.forEach(item => {
+          if (!item.str || !item.str.trim()) return;
+          const yKey = Math.round(item.transform[5] / 4) * 4;
+          if (!rowsMap.has(yKey)) rowsMap.set(yKey, []);
+          rowsMap.get(yKey).push({ x: item.transform[4], str: item.str.trim() });
+        });
+
+        const sortedY = [...rowsMap.keys()].sort((a, b) => b - a);
+        sortedY.forEach(y => {
+          const line = rowsMap.get(y)
+            .sort((a, b) => a.x - b.x)
+            .map(part => part.str)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (line) linesOut.push(line);
+        });
+      }
+
+      return linesOut.join('\n');
+    }
+
+    async function handleStatementFile(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
+
+      const pdfStatus = document.getElementById('statementPdfStatus');
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+      if (isPdf) {
+        pdfStatus.classList.remove('hidden');
+        pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
+        try {
+          const extractedText = await extractTextFromPdfFile(file);
+          if (extractedText && extractedText.trim().length > 0) {
+            document.getElementById('statementRawText').value = extractedText;
+            pdfStatus.textContent = `Odczytano tekst z PDF (${file.name}). Kliknij „Odczytaj, uporządkuj i przypisz do kategorii”.`;
+            showToast('Odczytano plik PDF wyciągu');
+          } else {
+            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej (np. skan). Skopiuj tekst z aplikacji Pliki i wklej go w pole poniżej.`;
+            showToast('PDF bez warstwy tekstowej — wklej treść ręcznie');
+          }
+        } catch (err) {
+          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}). Skopiuj treść z aplikacji Pliki i wklej w pole poniżej.`;
+          showToast('Błąd odczytu PDF');
+        }
+        ev.target.value = '';
+        return;
+      }
+
+      pdfStatus.classList.add('hidden');
       const reader = new FileReader();
       reader.onload = (e) => {
         document.getElementById('statementRawText').value = e.target.result || '';
+        showToast(`Wczytano plik: ${file.name}`);
       };
       reader.readAsText(file);
+      ev.target.value = '';
     }
 
     function parseAndImportStatement() {
@@ -1160,7 +1230,6 @@
       document.getElementById('dashBalanceVal').textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym miesiącu' : `Liczba wpisów: ${countAll}`;
 
-      // Paski kategorii
       if (!cols.some(c => c.id === appState.activeStripId)) {
         appState.activeStripId = cols[0]?.id || 'jedzenie';
       }
