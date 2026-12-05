@@ -68,6 +68,14 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- BANER NA ŚRODKU EKRANU: PLIK ZAŁADOWANY -->
+  <div id="centerLoadedBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+    <div class="bg-slate-900/95 text-white px-7 py-4 rounded-2xl shadow-2xl border border-emerald-400/50 text-center">
+      <div class="text-lg font-extrabold tracking-tight text-emerald-400">Plik załadowany</div>
+      <div id="centerLoadedSub" class="text-xs text-slate-200 mt-0.5">Odświeżono dane i cykle wypłat</div>
+    </div>
+  </div>
+
   <!-- EKRAN LOGOWANIA -->
   <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
     <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
@@ -258,12 +266,11 @@
 
     <!-- 1. MÓJ PULPIT -->
     <section id="tab-dashboard" class="space-y-5">
-      <!-- Pasek cyklu od wpływu z Grupy do kolejnego wpływu z Grupy -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty</div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty z Grupy do kolejnej wypłaty (chronologicznie)</div>
           <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wpływu z Grupy dla wybranego miesiąca</div>
-          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Wpływ z Grupy otwiera miesiąc, a kolejny wpływ z Grupy zamyka go tuż przed nim i przechodzi na kolejny miesiąc.</div>
+          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Miesiące idą kolejno do przodu: wypłata np. w październiku otwiera okres do kolejnej wypłaty w listopadzie.</div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <label class="font-semibold text-slate-600">Wpływ z Grupy (start):</label>
@@ -468,7 +475,7 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Importer wyciągu</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku</h3>
-          <p class="text-xs text-slate-500">Wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong> (lub wklej treść). System wykryje wpływy z <strong>Grupy</strong>, ustawi okres od wypłaty do kolejnej wypłaty i przypisze kwotę wypłaty do miesiąca jej nadejścia.</p>
+          <p class="text-xs text-slate-500">Wgraj plik <strong>PDF</strong>, <strong>TXT</strong> albo <strong>CSV</strong> (lub wklej treść). Po wczytaniu pojawi się komunikat <strong>Plik załadowany</strong>, a system uporządkuje cykle chronologicznie do przodu.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -613,7 +620,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_grupa_cycle_v1';
+    const STORAGE_KEY = 'wydatki_forward_cycle_v1';
 
     let appState = {
       pinCode: '1234',
@@ -696,6 +703,18 @@
       el.classList.remove('hidden');
       clearTimeout(window._t);
       window._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function showFileLoadedAndRefresh(subText) {
+      const banner = document.getElementById('centerLoadedBanner');
+      const sub = document.getElementById('centerLoadedSub');
+      if (sub && subText) sub.textContent = subText;
+      banner.classList.remove('hidden');
+      renderAll();
+      clearTimeout(window._loadedTimer);
+      window._loadedTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 1600);
     }
 
     function saveState() {
@@ -853,25 +872,38 @@
 
     function updateManualCycleRange() {
       const rec = getCurrentMonth();
-      rec.paydayStartDate = document.getElementById('cycleStartDateInput').value || null;
-      rec.nextPaydayDate = document.getElementById('cycleEndDateInput').value || null;
+      const sVal = document.getElementById('cycleStartDateInput').value || null;
+      const eVal = document.getElementById('cycleEndDateInput').value || null;
+      // Pilnujemy, aby data zamknięcia nigdy nie była wcześniejsza niż data startu (kolejność do przodu)
+      if (sVal && eVal && eVal < sVal) {
+        rec.paydayStartDate = sVal;
+        rec.nextPaydayDate = sVal;
+        showToast('Kolejny wpływ nie może być wcześniejszy niż start cyklu');
+      } else {
+        rec.paydayStartDate = sVal;
+        rec.nextPaydayDate = eVal;
+      }
       saveState();
       renderAll();
     }
 
+    // Szuka cyklu w kolejności rosnącej (od najstarszego do najnowszego)
     function findTargetCycleForDate(isoDate) {
-      const keys = Object.keys(appState.months).sort();
-      for (let i = keys.length - 1; i >= 0; i--) {
-        const k = keys[i];
-        const mObj = appState.months[k];
-        if (!mObj || !mObj.paydayStartDate) continue;
-        const afterStart = isoDate >= mObj.paydayStartDate;
-        const beforeNext = !mObj.nextPaydayDate || isoDate < mObj.nextPaydayDate;
-        if (afterStart && beforeNext) {
-          const [yy, mm] = k.split('-').map(Number);
+      const sortedCycles = Object.keys(appState.months)
+        .sort()
+        .map(k => ({ key: k, data: appState.months[k] }))
+        .filter(item => item.data && item.data.paydayStartDate);
+
+      for (let i = 0; i < sortedCycles.length; i++) {
+        const cur = sortedCycles[i];
+        const start = cur.data.paydayStartDate;
+        const end = cur.data.nextPaydayDate || (sortedCycles[i + 1] ? sortedCycles[i + 1].data.paydayStartDate : null);
+        if (isoDate >= start && (!end || isoDate < end)) {
+          const [yy, mm] = cur.key.split('-').map(Number);
           return { year: yy, month: mm };
         }
       }
+
       const [yy, mm] = isoDate.split('-').map(Number);
       return {
         year: AVAILABLE_YEARS.includes(yy) ? yy : appState.selectedYear,
@@ -1145,14 +1177,14 @@
           const extractedText = await extractTextFromPdfFile(file);
           if (extractedText && extractedText.trim().length > 0) {
             document.getElementById('statementRawText').value = extractedText;
-            pdfStatus.textContent = `Odczytano tekst z PDF (${file.name}). Kliknij „Odczytaj, uporządkuj i przypisz do kategorii”.`;
-            showToast('Odczytano plik PDF wyciągu');
+            pdfStatus.textContent = `Plik załadowany (${file.name}). Przetwarzam i odświeżam...`;
+            parseAndImportStatement();
           } else {
-            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej. Skopiuj tekst i wklej go w pole poniżej.`;
+            pdfStatus.textContent = `Plik PDF (${file.name}) nie zawiera warstwy tekstowej.`;
             showToast('PDF bez warstwy tekstowej');
           }
         } catch (err) {
-          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}). Wklej treść ręcznie w pole poniżej.`;
+          pdfStatus.textContent = `Nie udało się odczytać PDF (${file.name}).`;
           showToast('Błąd odczytu PDF');
         }
         ev.target.value = '';
@@ -1163,7 +1195,7 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         document.getElementById('statementRawText').value = e.target.result || '';
-        showToast(`Wczytano plik: ${file.name}`);
+        parseAndImportStatement();
       };
       reader.readAsText(file);
       ev.target.value = '';
@@ -1173,7 +1205,6 @@
       const raw = document.getElementById('statementRawText').value || '';
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
 
-      // Scal bloki transakcji z wyciągu, aby nazwa kontrahenta i kwota były w jednym bloku
       const blocks = [];
       let curBlock = null;
       let lastDate = null;
@@ -1200,7 +1231,7 @@
       });
       if (curBlock) blocks.push(curBlock);
 
-      // Znajdź wszystkie wpływy z Grupy (np. GRUPA PASZKOWSKI)
+      // Wpływy z Grupy posortowane chronologicznie rosnąco (od najwcześniejszego do najpóźniejszego)
       const groupPayouts = [];
       blocks.forEach((blk, idx) => {
         const isGroup = /grupa\s*paszkowski|\bgrupa\b/i.test(blk.text);
@@ -1219,7 +1250,9 @@
         }
       });
 
-      // Ustaw wypłaty dla miesięcy wg daty nadejścia wypłaty i domknij poprzedni cykl kolejnym wpływem z Grupy
+      groupPayouts.sort((a, b) => a.date.localeCompare(b.date));
+
+      // Każdy kolejny wpływ z Grupy zamyka poprzedni okres i otwiera kolejny do przodu
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
@@ -1241,12 +1274,10 @@
         const target = findTargetCycleForDate(isoDate);
         const rec = ensureMonth(target.year, target.month);
 
-        // Wpływ z Grupy przypisujemy jako wypłatę tego miesiąca, nie jako dodatkowy wpływ/wydatek
         const isGroupPayout = groupPayouts.some(gp => gp.blockIdx === idx);
         if (isGroupPayout) return;
 
         if (signedVal > 0 && !/blokada/i.test(blk.text)) {
-          // Pozostałe wpływy/uznania w ramach cyklu
           rec.cycleInflows = Math.round(((rec.cycleInflows || 0) + signedVal) * 100) / 100;
           return;
         }
@@ -1273,11 +1304,9 @@
       });
 
       saveState();
-      renderAll();
-      document.getElementById('statementResultInfo').textContent = importedExpenses > 0
-        ? `Uporządkowano ${importedExpenses} wydatków w cyklach od wypłaty z Grupy do kolejnej wypłaty.`
-        : 'Zaktualizowano cykl wypłat z Grupy na podstawie wyciągu.';
-      if (importedExpenses > 0) showToast(`Zaimportowano ${importedExpenses} wydatków`);
+      document.getElementById('statementResultInfo').textContent =
+        `Plik załadowany • uporządkowano ${importedExpenses} wydatków w cyklach do przodu.`;
+      showFileLoadedAndRefresh(`Zaimportowano ${importedExpenses} pozycji • widoki odświeżone`);
     }
 
     function getColSum(rec, colId) {
@@ -1296,7 +1325,7 @@
 
       if (rec.paydayStartDate) {
         document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
-          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamknięcie na kolejnym wpływie z Grupy)`
+          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamyka kolejny wpływ z Grupy)`
           : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnego wpływu z Grupy)`;
       } else {
         document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanego wpływu z Grupy (możesz wpisać ręcznie)`;
