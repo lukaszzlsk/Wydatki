@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v1.5 • Autoryzacja</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v2.0 • 3 Kolumny (Data, Miejsce, Kwota)</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v1.5</div>
+            <div class="text-xs font-medium text-slate-400">System v2.0</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -494,43 +494,39 @@
       </div>
     </section>
 
-    <!-- 4. WYCIĄG Z BANKU (PDF -> OBRAZY STRON + WYCIĘCIE KOLUMN) -->
+    <!-- 4. WYCIĄG Z BANKU (TYLKO 3 KOLUMNY: DATA, MIEJSCE ZAKUPU, KWOTA) -->
     <section id="tab-statement" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Wizualny czytnik stron PDF (Obraz + Crop kolumn)</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Czytnik 3 kolumn z PDF: Data • Miejsce zakupu • Kwota</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj wyciąg z banku (PDF)</h3>
-          <p class="text-xs text-slate-500">System zamienia strony PDF na obraz, wycina wyłącznie obszar tabeli poniżej nagłówka <strong>Data transakcji</strong> (omija podsumowanie na górze 1. strony) oraz oddziela pasek kolumny <strong>Kwota</strong> od sald konta.</p>
+          <p class="text-xs text-slate-500">System pobiera ze stron PDF wyłącznie <strong>Datę transakcji</strong>, <strong>Miejsce zakupu (Dane kontrahenta)</strong> oraz <strong>Kwotę</strong> — pomija numery kart, kody i salda konta.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
           <label class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold cursor-pointer">
-            <span>Wybierz plik wyciągu (.pdf / .txt / .csv)</span>
-            <input type="file" id="statementFileInput" accept=".pdf,.txt,.csv,application/pdf,text/*" onchange="handleStatementFile(event)" class="hidden" />
+            <span>Wybierz plik wyciągu (.pdf)</span>
+            <input type="file" id="statementFileInput" accept=".pdf,application/pdf" onchange="handleStatementFile(event)" class="hidden" />
           </label>
           <span id="pendingFileBadge" class="hidden px-3 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold"></span>
         </div>
 
         <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
-        <!-- PODGLĄD WYGENEROWANYCH OBRAZÓW STRON PDF -->
-        <div id="pdfPagesPreviewWrap" class="hidden space-y-2">
-          <div class="text-xs font-bold text-slate-600">Podgląd wyrenderowanych stron PDF (jak zdjęcia):</div>
+        <!-- PODGLĄD WYGENEROWANYCH ZDJĘĆ STRON PDF -->
+        <div id="pdfPagesPreviewWrap" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>Podgląd stron PDF:</span>
+            <span id="pdfParsedSummaryChip" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"></span>
+          </div>
           <div id="pdfPagesGallery" class="flex gap-2.5 overflow-x-auto pb-2"></div>
         </div>
 
-        <textarea
-          id="statementRawText"
-          rows="7"
-          placeholder="Tutaj pojawią się odczytane wiersze tabeli (Data | Opis | KWOTA)..."
-          class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none text-xs font-mono"
-        ></textarea>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" onclick="parseAndImportStatement(true)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button type="button" onclick="parseAndImportStatement(true)" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">
             Zatwierdź i wczytaj od nowa
           </button>
-          <button type="button" onclick="parseAndImportStatement(false)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          <button type="button" onclick="parseAndImportStatement(false)" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
             Dopisz do obecnych danych
           </button>
         </div>
@@ -665,7 +661,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_cycle_v7';
+    const STORAGE_KEY = 'wydatki_ing_3cols_v9';
     const MAX_REASONABLE_PLN = 50000;
 
     const NOW = new Date();
@@ -683,6 +679,7 @@
 
     let entryMethod = 'cash';
     let receiptImageData = null;
+    let parsedStatementBuffer = [];
     let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false };
 
     function getTodayISO() {
@@ -819,7 +816,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '1.5',
+        version: '2.0',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1069,8 +1066,8 @@
       showToast('Usunięto kolumnę');
     }
 
-    function classifyPurchase(text, hasCustomCol) {
-      const t = (text || '').toLowerCase();
+    function classifyPurchase(placeText, hasCustomCol) {
+      const t = (placeText || '').toLowerCase();
       const isTrip = hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
       let col = 'zakupy_przelewy';
       let sub = 'Inne';
@@ -1273,8 +1270,32 @@
       showToast(`Dodano ${formatPLN(amount)} do cyklu ${getMonthTitle(target.year, target.month)}`);
     }
 
-    // RENDEROWANIE STRON PDF DO OBRAZU (CANVAS) + WYCIĘCIE KOLUMN (CROP)
-    async function renderAndParsePdfAsImages(file) {
+    function extractAmountFromKwotaColumn(rawKwota) {
+      const src = String(rawKwota || '')
+        .replace(/KONTO\s*Mobi[\s\S]*$/i, '')
+        .replace(/Otwarte\s*Konto[\s\S]*$/i, '')
+        .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
+
+      const negMatch = src.match(/(-\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i);
+      if (negMatch) {
+        const v = parseFloat(negMatch[1].replace(',', '.'));
+        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
+      }
+
+      const posMatch = src.match(/(\+?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i);
+      if (posMatch) {
+        const v = parseFloat(posMatch[1].replace(',', '.'));
+        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
+      }
+
+      return null;
+    }
+
+    // WYCINA WYŁĄCZNIE 3 KOLUMNY Z PDF:
+    // 1. Data transakcji (0% - 15% szerokości)
+    // 2. Dane kontrahenta / Miejsce zakupu (15% - 37.5% szerokości)
+    // 3. Kwota (70% - 83.5% szerokości)
+    async function extractThreeColumnsFromPdf(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -1285,24 +1306,22 @@
       gallery.innerHTML = '';
       previewWrap.classList.remove('hidden');
 
-      const parsedRows = [];
+      const parsedTransactions = [];
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        pdfStatus.textContent = `Renderuję stronę ${pageNum} z ${pdf.numPages} jako obraz i wycinam kolumnę Kwota...`;
+        pdfStatus.textContent = `Odczytuję 3 kolumny (Data, Miejsce, Kwota) ze strony ${pageNum} z ${pdf.numPages}...`;
 
         const page = await pdf.getPage(pageNum);
-        const scale = 1.6;
+        const scale = 1.4;
         const viewport = page.getViewport({ scale });
 
-        // 1. Renderujemy stronę PDF na Canvas (obraz)
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
 
-        // Pokazujemy miniaturę pierwszych 4 stron jako zdjęcia w galerii
-        if (pageNum <= 4) {
+        if (pageNum <= 6) {
           const thumb = document.createElement('img');
           thumb.src = canvas.toDataURL('image/jpeg', 0.55);
           thumb.alt = `Strona ${pageNum}`;
@@ -1310,7 +1329,6 @@
           gallery.appendChild(thumb);
         }
 
-        // 2. Wycinamy strefę tabeli (poniżej nagłówka "Data transakcji", powyżej stopki)
         const rawViewport = page.getViewport({ scale: 1.0 });
         const pw = rawViewport.width || 595;
         const ph = rawViewport.height || 842;
@@ -1318,19 +1336,29 @@
 
         let tableTopY = ph;
         let tableBottomY = 45;
+        let placeMinX = pw * 0.145;
+        let placeMaxX = pw * 0.375;
+        let kwotaMinX = pw * 0.70;
+        let kwotaMaxX = pw * 0.835;
 
-        // Znajdujemy pozycję Y nagłówka tabeli "Data transakcji", żeby pominąć podsumowanie z góry 1. strony!
+        // Automatycznie kalibrujemy granice kolumn po nagłówkach tabeli ING
         content.items.forEach(it => {
           const s = (it.str || '').trim();
-          if (/Data transakcji/i.test(s)) {
-            tableTopY = it.transform[5] - 8;
+          const x = it.transform[4];
+          const y = it.transform[5];
+          if (/Data transakcji/i.test(s)) tableTopY = y - 8;
+          if (/Dokument ma charakter informacyjny/i.test(s)) tableBottomY = y + 6;
+          if (/Dane kontrahenta/i.test(s)) placeMinX = Math.max(pw * 0.13, x - 4);
+          if (/^Tytuł$/i.test(s)) placeMaxX = Math.max(pw * 0.32, x - 4);
+          if (/^Kwota$/i.test(s)) {
+            kwotaMinX = Math.max(pw * 0.66, x - 55);
+            kwotaMaxX = Math.min(pw * 0.85, x + 26);
           }
-          if (/Dokument ma charakter informacyjny/i.test(s)) {
-            tableBottomY = it.transform[5] + 6;
+          if (/Konto i saldo/i.test(s)) {
+            kwotaMaxX = Math.min(kwotaMaxX, x - 4);
           }
         });
 
-        // Filtrujemy elementy leżące WYŁĄCZNIE wewnątrz tabeli transakcji
         const tableItems = content.items
           .filter(it => it.str && it.str.trim())
           .map(it => ({
@@ -1340,9 +1368,9 @@
           }))
           .filter(it => it.y <= tableTopY && it.y >= tableBottomY);
 
-        // Szukamy kotwic wierszy po lewej kolumnie dat (0% - 15% szerokości strony)
+        // 1. Kolumna DATA (górna data = data transakcji)
         const dateAnchors = tableItems
-          .filter(it => it.x < pw * 0.15 && /^\d{2}\.\d{2}\.\d{4}$/.test(it.str))
+          .filter(it => it.x < pw * 0.145 && /^\d{2}\.\d{2}\.\d{4}$/.test(it.str))
           .sort((a, b) => b.y - a.y);
 
         const rowBands = [];
@@ -1352,26 +1380,21 @@
           }
         });
 
-        // Wycinamy dla każdego wiersza:
-        // - Pasek opisu: 15% .. 71% szerokości
-        // - Pasek KWOTY: 71% .. 87.2% szerokości (ucina kolumnę "Konto i saldo po transakcji" po prawej!)
-        const descMinX = pw * 0.15;
-        const kwotaMinX = pw * 0.71;
-        const kwotaMaxX = pw * 0.872;
-
         for (let r = 0; r < rowBands.length; r++) {
           const topY = rowBands[r].y;
           const botY = r + 1 < rowBands.length ? rowBands[r + 1].y : tableBottomY;
           const bandItems = tableItems.filter(it => it.y <= topY && it.y > botY);
 
-          const descText = bandItems
-            .filter(it => it.x >= descMinX && it.x < kwotaMinX)
+          // 2. Kolumna MIEJSCE ZAKUPU (Dane kontrahenta)
+          const placeText = bandItems
+            .filter(it => it.x >= placeMinX && it.x < placeMaxX)
             .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x))
             .map(it => it.str)
             .join(' ')
             .replace(/\s+/g, ' ')
             .trim();
 
+          // 3. Kolumna KWOTA
           const kwotaText = bandItems
             .filter(it => it.x >= kwotaMinX && it.x <= kwotaMaxX)
             .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x))
@@ -1380,13 +1403,34 @@
             .replace(/\s+/g, ' ')
             .trim();
 
-          if (descText && kwotaText) {
-            parsedRows.push(`${rowBands[r].dateStr} | ${descText} | KWOTA: ${kwotaText}`);
-          }
+          const fullRowCheck = bandItems.map(it => it.str).join(' ');
+          if (/blokada|zwolnienie blokady/i.test(kwotaText) || /blokada|zwolnienie blokady/i.test(fullRowCheck)) continue;
+          if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(fullRowCheck)) continue;
+
+          const signedVal = extractAmountFromKwotaColumn(kwotaText);
+          if (signedVal === null || signedVal === 0) continue;
+
+          const dm = rowBands[r].dateStr.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+          if (!dm) continue;
+          const isoDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
+
+          const cleanPlace = (placeText || 'Operacja z wyciągu')
+            .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim() || 'Operacja z wyciągu';
+
+          const isGroupPayout = (/paszkowski|grupa/i.test(cleanPlace) && signedVal >= 1000);
+
+          parsedTransactions.push({
+            date: isoDate,
+            place: cleanPlace,
+            signedVal,
+            isGroupPayout
+          });
         }
       }
 
-      return parsedRows.join('\n');
+      return parsedTransactions;
     }
 
     async function handleStatementFile(ev) {
@@ -1395,79 +1439,36 @@
 
       const pdfStatus = document.getElementById('statementPdfStatus');
       const badge = document.getElementById('pendingFileBadge');
-      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      const chip = document.getElementById('pdfParsedSummaryChip');
 
-      if (isPdf) {
-        pdfStatus.classList.remove('hidden');
-        pdfStatus.textContent = `Przetwarzam strony PDF na obraz: ${file.name}...`;
-        try {
-          const structured = await renderAndParsePdfAsImages(file);
-          if (structured && structured.trim().length > 0) {
-            document.getElementById('statementRawText').value = structured;
-            pdfStatus.textContent = `Gotowe! Wycięto tabelę i kolumnę Kwota (${file.name}). Kliknij „Zatwierdź i wczytaj od nowa”.`;
-            badge.textContent = `Gotowy: ${file.name}`;
-            badge.classList.remove('hidden');
-            showToast('PDF przetworzony jako obraz — kliknij Zatwierdź');
-          } else {
-            pdfStatus.textContent = `Nie znaleziono wierszy tabeli w pliku (${file.name}).`;
-            showToast('Brak wierszy tabeli w PDF');
-          }
-        } catch (err) {
-          pdfStatus.textContent = `Błąd przetwarzania PDF (${file.name}).`;
-          showToast('Błąd przetwarzania PDF');
-        }
-        ev.target.value = '';
-        return;
-      }
+      pdfStatus.classList.remove('hidden');
+      pdfStatus.textContent = `Wyciągam Datę, Miejsce zakupu i Kwotę z pliku: ${file.name}...`;
 
-      document.getElementById('pdfPagesPreviewWrap').classList.add('hidden');
-      pdfStatus.classList.add('hidden');
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById('statementRawText').value = e.target.result || '';
+      try {
+        parsedStatementBuffer = await extractThreeColumnsFromPdf(file);
+        const payoutsCount = parsedStatementBuffer.filter(t => t.isGroupPayout).length;
+        const expensesCount = parsedStatementBuffer.filter(t => t.signedVal < 0).length;
+
+        chip.textContent = `Wypłaty z Grupy: ${payoutsCount} • Wydatki: ${expensesCount}`;
+        pdfStatus.textContent = `Gotowe (${file.name}): odczytano ${payoutsCount} wypłat z pracy oraz ${expensesCount} wydatków (tylko Data, Miejsce i Kwota). Kliknij „Zatwierdź i wczytaj od nowa”.`;
         badge.textContent = `Gotowy: ${file.name}`;
         badge.classList.remove('hidden');
-        showToast('Plik w podglądzie — kliknij Zatwierdź');
-      };
-      reader.readAsText(file);
+        showToast('Odczytano 3 kolumny — kliknij Zatwierdź');
+      } catch (err) {
+        pdfStatus.textContent = `Nie udało się odczytać pliku PDF (${file.name}).`;
+        showToast('Błąd odczytu PDF');
+      }
       ev.target.value = '';
     }
 
-    function extractAmountFromRow(line) {
-      const kwotaSec = line.match(/KWOTA:\s*(.+)$/i);
-      const src = (kwotaSec ? kwotaSec[1] : line)
-        .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2}\b)/g, '$1');
-
-      const negMatch =
-        src.match(/(-\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i) ||
-        src.match(/\b(?:PLN|zł)\s*(-\d{1,5}[.,]\d{2})\b/i);
-      if (negMatch) {
-        const v = parseFloat(negMatch[1].replace(',', '.'));
-        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
-      }
-
-      const posMatch =
-        src.match(/(\+?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)?\b/i) ||
-        src.match(/\b(?:PLN|zł)\s*(\+?\d{1,5}[.,]\d{2})\b/i);
-      if (posMatch) {
-        const v = parseFloat(posMatch[1].replace(',', '.'));
-        if (isFinite(v) && Math.abs(v) <= MAX_REASONABLE_PLN) return Math.round(v * 100) / 100;
-      }
-
-      return null;
-    }
-
-    function makeTxHash(isoDate, signedVal, desc, txId) {
-      if (txId) return `tx_${txId}`;
-      const normDesc = desc.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
-      return `${isoDate}|${signedVal.toFixed(2)}|${normDesc}`;
+    function makeTxHash(isoDate, signedVal, place) {
+      const normPlace = place.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
+      return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}`;
     }
 
     function parseAndImportStatement(resetBeforeImport = true) {
-      const raw = document.getElementById('statementRawText').value || '';
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      if (!lines.length) {
-        showToast('Najpierw wybierz plik wyciągu');
+      if (!parsedStatementBuffer || !parsedStatementBuffer.length) {
+        showToast('Najpierw wybierz plik PDF wyciągu');
         return;
       }
 
@@ -1476,35 +1477,9 @@
         ensureMonth(appState.selectedYear, appState.selectedMonth);
       }
 
-      const transactions = [];
+      const transactions = parsedStatementBuffer;
 
-      lines.forEach(line => {
-        // Pomijamy blokady oraz przelewy własne między rachunkami
-        if (/blokada|zwolnienie blokady/i.test(line)) return;
-        if (/przelew własny|otwarte konto oszczędnościowe|zasilenie rachunku własnego/i.test(line)) return;
-
-        const dateMatch = line.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/);
-        if (!dateMatch) return;
-        const isoDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
-
-        const txIdMatch = line.match(/Nr tr\.:\s*(\d{12,22})/i);
-        const txId = txIdMatch ? txIdMatch[1] : null;
-
-        const signedVal = extractAmountFromRow(line);
-        if (signedVal === null || signedVal === 0) return;
-
-        const isGroupPayout = /grupa\s*paszkowski/i.test(line) && signedVal > 0;
-
-        transactions.push({
-          date: isoDate,
-          signedVal,
-          txId,
-          isGroupPayout,
-          text: line
-        });
-      });
-
-      // 1. Lokalizujemy wszystkie wypłaty z GRUPA PASZKOWSKI i ustawiamy ramy cykli
+      // 1. Ustawiamy wypłaty z pracy (Paszkowski / Grupa) i otwieramy/zamykamy cykle
       const groupPayouts = transactions
         .filter(t => t.isGroupPayout)
         .map(t => {
@@ -1516,7 +1491,7 @@
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpHash = makeTxHash(gp.date, gp.signedVal, 'grupa_paszkowski', gp.txId);
+        const gpHash = makeTxHash(gp.date, gp.signedVal, 'wyplata_grupa');
         if (!mRec.importedHashes.includes(gpHash)) {
           mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
           mRec.importedHashes.push(gpHash);
@@ -1528,7 +1503,7 @@
         if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
 
-      // 2. Przypisujemy pozostałe transakcje do właściwych cykli
+      // 2. Przypisujemy pozostałe operacje (Data + Miejsce zakupu + Kwota)
       let importedExpenses = 0;
       let skippedDuplicates = 0;
 
@@ -1538,15 +1513,7 @@
         const target = findTargetCycleForDate(tx.date);
         const rec = ensureMonth(target.year, target.month);
 
-        const cleanDesc = tx.text
-          .replace(/KWOTA:.*$/i, '')
-          .replace(/\|/g, ' ')
-          .replace(/(\d{2}\.\d{2}\.\d{4}\s*)+/g, '')
-          .replace(/\b(Płatność kartą|Płatność BLIK|Nr karty \d+xx\d+|TR\.KART|TR\.BLIK|P\.BLIK|PRZELEW|Nr tr\.:\s*\d+|1915031\/19730|Nr transakcji\s*\d+)\b/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim() || 'Operacja z wyciągu';
-
-        const txHash = makeTxHash(tx.date, tx.signedVal, cleanDesc, tx.txId);
+        const txHash = makeTxHash(tx.date, tx.signedVal, tx.place);
         if (rec.importedHashes.includes(txHash)) {
           skippedDuplicates++;
           return;
@@ -1561,13 +1528,13 @@
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
-        const cls = classifyPurchase(tx.text, (rec.customColumns || []).length > 0);
+        const cls = classifyPurchase(tx.place, (rec.customColumns || []).length > 0);
         const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
           amount,
-          note: cleanDesc.slice(0, 65),
+          note: tx.place.slice(0, 60),
           method: 'card',
           date: tx.date,
           subCategory: colId.startsWith('custom_') ? cls.sub : null
@@ -1587,7 +1554,7 @@
       saveState();
       const dupText = skippedDuplicates > 0 ? ` (pominięto ${skippedDuplicates} duplikatów)` : '';
       document.getElementById('statementResultInfo').textContent =
-        `Plik wczytany • dopisano ${importedExpenses} nowych wydatków${dupText}.`;
+        `Wczytano • dopisano ${importedExpenses} wydatków${dupText}.`;
       showFileLoadedAndRefresh(`Dopisano ${importedExpenses} wydatków${dupText}`);
     }
 
