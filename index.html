@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v5.2</title>
+  <title>Wydatki — System Budżetu v5.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -35,7 +35,7 @@
     .sheet-sum-td {
       border-right: 1px solid #e2e8f0;
       border-bottom: 1px solid #e2e8f0;
-      height: 46px;
+      min-height: 46px;
       box-sizing: border-box;
     }
 
@@ -44,6 +44,7 @@
       font-weight: 700;
       font-size: 13px;
       color: #1e293b;
+      height: 44px;
     }
 
     .sheet-sum-td {
@@ -51,14 +52,15 @@
       font-weight: 800;
       font-size: 14px;
       color: #0f172a;
+      height: 46px;
     }
 
     .cash-badge {
       display: inline-flex;
       align-items: center;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 6px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       background-color: #dcfce7;
       color: #15803d;
@@ -87,7 +89,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.2 • Analiza okresu i bezpieczne dopisywanie</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v5.4 • Pełna edycja tabel i wpisów</p>
       </div>
 
       <div class="space-y-3">
@@ -129,14 +131,14 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v5.2</div>
+            <div class="text-xs font-medium text-slate-400">System v5.4</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
       </div>
 
       <div class="space-y-1">
-        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Budżet i Kategorie</div>
+        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Budżet i Tabele</div>
 
         <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
           <span class="flex items-center gap-3">
@@ -148,7 +150,7 @@
         <button type="button" onclick="switchTab('categories')" id="nav-categories" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <span>Paski kategorii</span>
+            <span>Paski kategorii / Tabele</span>
           </span>
           <span id="badge-entries-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
         </button>
@@ -177,7 +179,7 @@
       </div>
 
       <div class="space-y-1">
-        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Finanse i Kolumny</div>
+        <div class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Finanse i Zarządzanie</div>
 
         <button type="button" onclick="switchTab('sums')" id="nav-sums" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
           <span class="flex items-center gap-3">
@@ -189,7 +191,7 @@
         <button type="button" onclick="openAddColumnModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>Dodaj kolumnę (Wakacje)</span>
+            <span>Dodaj tabelę (Wakacje)</span>
           </span>
         </button>
 
@@ -367,7 +369,7 @@
           <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
           <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg PDF (ING)</button>
           <button type="button" onclick="switchTab('legend')" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer">Legenda / Reguły</button>
-          <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Kolumna (Wakacje)</button>
+          <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Tabela (Wakacje)</button>
         </div>
       </div>
     </section>
@@ -376,12 +378,17 @@
     <section id="tab-categories" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i kolumn</h3>
-          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij wiersz w tabeli, aby edytować wszystko (kategorię, datę, kwotę, miesiąc, pozycje paragonu).</p>
+          <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i tabele</h3>
+          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek, aby otworzyć tabelę. Każdą tabelę i każdą pozycję w środku możesz dowolnie edytować.</p>
         </div>
-        <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
-          + Dodaj kolumnę (np. Wakacje)
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="restoreDefaultTablesBtn" onclick="restoreMissingDefaultTables()" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            Przywróć usunięte domyślne tabele
+          </button>
+          <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
+            + Dodaj nową tabelę
+          </button>
+        </div>
       </div>
 
       <div id="categoryStripsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -390,12 +397,12 @@
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 id="activeTableTitle" class="text-sm font-extrabold text-slate-900">Kategoria</h4>
-            <p id="activeTableSubtitle" class="text-xs text-slate-500">Kliknij dowolny wiersz, aby go edytować lub przenieść do innej kategorii</p>
+            <p id="activeTableSubtitle" class="text-xs text-slate-500">Kliknij pole w wierszu, aby edytować na miejscu, lub kliknij „Edytuj” dla pełnych opcji</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openAddCellForActiveColumn()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Dodaj wiersz</button>
-            <button type="button" id="renameActiveCustomColBtn" onclick="renameActiveCustomColumn()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer">Zmień nazwę kolumny</button>
-            <button type="button" id="deleteActiveCustomColBtn" onclick="deleteActiveCustomColumn()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Usuń kolumnę</button>
+            <button type="button" onclick="openRenameTableModal(appState.activeStripId)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer">Zmień nazwę tabeli</button>
+            <button type="button" onclick="openDeleteTableModal(appState.activeStripId)" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Usuń tabelę</button>
           </div>
         </div>
 
@@ -405,19 +412,21 @@
           <table class="sheet-table">
             <thead>
               <tr>
-                <th class="sheet-th w-16 text-center">Lp.</th>
-                <th class="sheet-th px-3 text-left">Co kupiono / Miejsce</th>
+                <th class="sheet-th w-12 text-center">Lp.</th>
+                <th class="sheet-th px-3 text-left">Co kupiono / Miejsce (kliknij, aby edytować)</th>
                 <th class="sheet-th px-3 text-left">Data</th>
                 <th class="sheet-th px-3 text-left">Metoda</th>
                 <th class="sheet-th px-3 text-right">Kwota</th>
+                <th class="sheet-th px-3 text-center">Akcje</th>
               </tr>
             </thead>
             <tbody id="activeCategoryTbody"></tbody>
             <tfoot>
               <tr>
                 <td class="sheet-sum-td text-center">&Sigma;</td>
-                <td colspan="3" class="sheet-sum-td px-3 text-slate-700">Suma kategorii</td>
+                <td colspan="3" class="sheet-sum-td px-3 text-slate-700">Suma tabeli</td>
                 <td id="activeCategorySumCell" class="sheet-sum-td px-3 text-right">0,00 zł</td>
+                <td class="sheet-sum-td"></td>
               </tr>
             </tfoot>
           </table>
@@ -475,7 +484,7 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Gdy system nie rozpozna nazwy sklepu/odbiorcy, zapyta Cię wprost o kategorię i zapamięta ją na przyszłość.</p>
+            <p class="text-xs text-slate-500">Gdy system nie rozpozna nazwy sklepu/odbiorcy, zapyta Cię wprost o tabelę i zapamięta ją na przyszłość.</p>
           </div>
 
           <div class="space-y-3">
@@ -487,7 +496,7 @@
             <!-- KARTA PYTANIA O NIEZNANE MIEJSCE / ODBIORCĘ -->
             <div id="unknownEntryAskCard" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 space-y-2.5">
               <div>
-                <div class="text-xs font-extrabold text-amber-950">Nie wiem jeszcze, gdzie przypisać ten wpis — wybierz kategorię:</div>
+                <div class="text-xs font-extrabold text-amber-950">Nie wiem jeszcze, gdzie przypisać ten wpis — wybierz tabelę:</div>
                 <div class="text-[11px] text-amber-800">Kliknij właściwy przycisk poniżej, a system zapamięta wybór.</div>
               </div>
               <div id="unknownEntryQuickButtons" class="flex flex-wrap gap-1.5"></div>
@@ -518,7 +527,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kolumna w arkuszu</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tabela docelowa</label>
                 <select id="entryColumnSelect" onchange="onManualEntryColumnChanged()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
               </div>
               <div id="entrySubcatWrapper" class="hidden">
@@ -556,7 +565,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.2 • Analiza okresu i bezpieczne dopisywanie</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.4 • Analiza okresu i bezpieczne dopisywanie</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
             <p class="text-xs text-slate-500">System błyskawicznie porównuje PDF z tym, co już masz wpisane, nie kasuje żadnych danych i dopisuje wyłącznie brakujące pozycje.</p>
           </div>
@@ -627,8 +636,8 @@
         <div id="unknownPdfExpensesBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-3.5 sm:p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż kategorię:</div>
-              <div class="text-[11px] text-amber-800 mt-0.5">Poniżej widzisz pełny opis z wyciągu (nazwa sklepu, odbiorcy i tytuł), żeby łatwo wybrać kategorię.</div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż tabelę:</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">Poniżej widzisz pełny opis z wyciągu (nazwa sklepu, odbiorcy i tytuł), żeby łatwo wybrać tabelę.</div>
             </div>
             <span id="unknownPdfCountBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold">0 do decyzji</span>
           </div>
@@ -648,7 +657,7 @@
                   <th class="py-2 px-3 whitespace-nowrap">Status</th>
                   <th class="py-2 px-3 whitespace-nowrap">Data</th>
                   <th class="py-2 px-3 min-w-[200px]">Pełny opis / Miejsce / Nadawca</th>
-                  <th class="py-2 px-3 whitespace-nowrap">Kategoria</th>
+                  <th class="py-2 px-3 whitespace-nowrap">Tabela</th>
                   <th class="py-2 px-3 text-right whitespace-nowrap">Kwota</th>
                   <th class="py-2 px-3 text-center whitespace-nowrap">Legenda</th>
                 </tr>
@@ -671,9 +680,9 @@
     <section id="tab-legend" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Uczący się słownik kategorii</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Uczący się słownik tabel</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Legenda przypisywania sklepów i odbiorców</h3>
-          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii, wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Każdą regułę możesz tu również edytować lub usunąć.</p>
+          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej tabeli, wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą tabelę. Każdą regułę możesz tu również edytować lub usunąć.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-violet-50/60 border border-violet-200 rounded-2xl p-4 items-end">
@@ -682,7 +691,7 @@
             <input type="text" id="legendKeywordInput" placeholder="np. Kredyt, Santander, Rata, Orlen..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Przypisz zawsze do kategorii</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Przypisz zawsze do tabeli</label>
             <select id="legendCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
           </div>
           <button type="button" onclick="addCustomLegendRuleFromTab()" class="py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer">
@@ -692,7 +701,7 @@
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (edytuj nazwę lub kategorię)</h4>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (edytuj nazwę lub tabelę)</h4>
             <span id="customRulesCountLabel" class="text-xs font-semibold text-slate-500">0 reguł</span>
           </div>
           <div class="rounded-2xl border border-slate-200 overflow-hidden">
@@ -700,7 +709,7 @@
               <thead class="bg-slate-100 text-slate-600">
                 <tr>
                   <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy</th>
-                  <th class="py-2.5 px-3">Kategoria docelowa</th>
+                  <th class="py-2.5 px-3">Tabela docelowa</th>
                   <th class="py-2.5 px-3 text-right">Akcja</th>
                 </tr>
               </thead>
@@ -710,7 +719,7 @@
         </div>
 
         <div class="space-y-2 pt-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Domyślna legenda systemu (słowa kluczowe dla kategorii)</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Domyślna legenda systemu (słowa kluczowe dla tabel)</h4>
           <div id="builtInLegendList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
         </div>
       </div>
@@ -720,7 +729,7 @@
     <section id="tab-sums" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie kategorii i kolumn w cyklu</h3>
+          <h3 class="text-base font-extrabold text-slate-900">Podsumowanie tabel w cyklu</h3>
           <button type="button" onclick="exportMonthCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Eksport CSV / Excel</button>
         </div>
         <div id="sumsTableWrap" class="overflow-x-auto"></div>
@@ -728,6 +737,54 @@
     </section>
 
   </main>
+
+  <!-- MODAL: ZMIANA NAZWY DOWOLNEJ TABELI -->
+  <div id="renameTableModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Edytuj nazwę tabeli</h3>
+        <button type="button" onclick="closeRenameTableModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Wpisz nową nazwę dla tej tabeli. Wszystkie przypisane do niej wydatki i reguły w Legendzie zostaną zachowane.</p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa tabeli</label>
+        <input type="text" id="renameTableInput" onkeydown="if(event.key==='Enter') confirmRenameTable()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-400 focus:outline-none text-sm font-bold" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeRenameTableModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="confirmRenameTable()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer">Zapisz nową nazwę</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: USUWANIE DOWOLNEJ TABELI (Z OPCJĄ PRZENIESIENIA WPISÓW) -->
+  <div id="deleteTableModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="deleteTableModalTitle" class="text-base font-extrabold text-rose-700">Usuń tabelę</h3>
+        <button type="button" onclick="closeDeleteTableModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p id="deleteTableInfoText" class="text-xs text-slate-600 leading-relaxed"></p>
+
+      <div id="deleteTableMigrationBox" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5 text-xs">
+        <label class="flex items-start gap-2 font-bold text-slate-800 cursor-pointer">
+          <input type="radio" name="deleteTableMode" value="move" checked class="mt-0.5 accent-blue-600" />
+          <span>Przenieś istniejące wpisy do innej tabeli przed usunięciem:</span>
+        </label>
+        <select id="deleteTableTargetSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"></select>
+
+        <label class="flex items-start gap-2 font-bold text-rose-700 cursor-pointer pt-1">
+          <input type="radio" name="deleteTableMode" value="wipe" class="mt-0.5 accent-rose-600" />
+          <span>Usuń tabelę razem ze wszystkimi wpisami w środku</span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeDeleteTableModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="confirmDeleteTable()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">Usuń tabelę</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: EDYCJA / DODANIE PRZYCHODU POBOCZNEGO -->
   <div id="sideInflowModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -767,18 +824,18 @@
         <h3 class="text-base font-extrabold text-slate-900">Zapamiętaj regułę w Legendzie</h3>
         <button type="button" onclick="closeQuickRuleModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-500">System zawsze przypisze operacje zawierające poniższą nazwę do wybranej kategorii:</p>
+      <p class="text-xs text-slate-500">System zawsze przypisze operacje zawierające poniższą nazwę do wybranej tabeli:</p>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa odbiorcy / sklepu</label>
         <input type="text" id="quickRuleKeywordInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Kategoria docelowa</label>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Tabela docelowa</label>
         <select id="quickRuleCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
       </div>
       <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
         <input type="checkbox" id="quickRuleMoveExisting" checked class="w-4 h-4 accent-violet-600 rounded" />
-        <span>Przenieś od razu istniejące pasujące wpisy w bieżącym cyklu do tej kategorii</span>
+        <span>Przenieś od razu istniejące pasujące wpisy w bieżącym cyklu do tej tabeli</span>
       </label>
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeQuickRuleModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
@@ -787,22 +844,23 @@
     </div>
   </div>
 
-  <!-- MODAL: NOWA KOLUMNA -->
+  <!-- MODAL: NOWA TABELA -->
   <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Dodaj kolumnę do cyklu</h3>
+        <h3 class="text-base font-extrabold text-slate-900">Dodaj nową tabelę do cyklu</h3>
         <button type="button" onclick="closeAddColumnModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-500">Wpisz nazwę kolumny (np. <strong>Wydatki z wakacji</strong>). Wewnątrz niej system porządkuje: Paliwo, Jedzenie, Atrakcje, Zabawa, Alkohol.</p>
+      <p class="text-xs text-slate-500">Wpisz nazwę nowej tabeli (np. <strong>Wydatki z wakacji</strong>, <strong>Remont</strong>, <strong>Dom</strong>).</p>
       <input type="text" id="newColumnNameInput" placeholder="np. Wydatki z wakacji" onkeydown="if(event.key==='Enter') createCustomColumn()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wydatki z wakacji'" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">Wydatki z wakacji</button>
         <button type="button" onclick="document.getElementById('newColumnNameInput').value='Wyjazd weekendowy'" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Wyjazd weekendowy</button>
+        <button type="button" onclick="document.getElementById('newColumnNameInput').value='Rachunki i mieszkanie'" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Rachunki i mieszkanie</button>
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeAddColumnModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
-        <button type="button" onclick="createCustomColumn()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Dodaj kolumnę</button>
+        <button type="button" onclick="createCustomColumn()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Dodaj tabelę</button>
       </div>
     </div>
   </div>
@@ -817,7 +875,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
-          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Kategoria / Kolumna</label>
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Tabela docelowa</label>
           <select id="mTargetColSelect" onchange="onModalTargetColChange()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"></select>
         </div>
         <div>
@@ -932,7 +990,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v5_2_safe_merge';
+    const STORAGE_KEY = 'wydatki_ing_v5_4_full_table_edit';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -946,6 +1004,8 @@
       selectedYear: DEFAULT_YEAR,
       selectedMonth: DEFAULT_MONTH,
       customRules: [],
+      categoryNames: {},
+      hiddenBaseCategories: [],
       months: {}
     };
 
@@ -959,6 +1019,7 @@
     let parsedStatementBuffer = [];
     let rawDebugLinesBuffer = [];
     let sideInflowEditIdx = -1;
+    let tableActionTargetId = null;
     let modalCtx = {
       srcMonthKey: null,
       colId: null,
@@ -989,6 +1050,8 @@
     }
 
     function createEmptyMonth() {
+      const entries = {};
+      BASE_CATEGORIES.forEach(bc => { entries[bc.id] = []; });
       return {
         income: 0,
         cycleInflows: 0,
@@ -997,17 +1060,7 @@
         nextPaydayDate: null,
         importedHashes: [],
         customColumns: [],
-        entries: {
-          jedzenie: [],
-          paliwo: [],
-          kredyty: [],
-          auto: [],
-          zdrowie: [],
-          alkohol: [],
-          akcesoria: [],
-          rozrywka: [],
-          zakupy_przelewy: []
-        }
+        entries
       };
     }
 
@@ -1033,9 +1086,29 @@
       return ensureMonth(appState.selectedYear, appState.selectedMonth);
     }
 
+    function getCategoryDisplayName(baseCat) {
+      const customLabel = appState.categoryNames && appState.categoryNames[baseCat.id];
+      return (customLabel && customLabel.trim()) ? customLabel.trim() : baseCat.name;
+    }
+
     function getAllColumns(rec) {
-      const custom = (rec.customColumns || []).map(c => ({ id: c.id, name: c.name, isCustom: true, color: 'bg-amber-500' }));
-      return [...BASE_CATEGORIES, ...custom];
+      const hiddenSet = new Set(appState.hiddenBaseCategories || []);
+      const visibleBase = BASE_CATEGORIES
+        .filter(bc => !hiddenSet.has(bc.id))
+        .map(bc => ({
+          id: bc.id,
+          name: getCategoryDisplayName(bc),
+          isCustom: false,
+          color: bc.color,
+          keywords: bc.keywords
+        }));
+      const custom = (rec.customColumns || []).map(c => ({
+        id: c.id,
+        name: c.name,
+        isCustom: true,
+        color: 'bg-amber-500'
+      }));
+      return [...visibleBase, ...custom];
     }
 
     function formatPLN(val) {
@@ -1093,6 +1166,8 @@
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
           customRules: appState.customRules || [],
+          categoryNames: appState.categoryNames || {},
+          hiddenBaseCategories: appState.hiddenBaseCategories || [],
           months: appState.months
         }));
       } catch (e) {
@@ -1103,6 +1178,8 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('wydatki_ing_v5_3_table_mgmt')
+          || localStorage.getItem('wydatki_ing_v5_2_safe_merge')
           || localStorage.getItem('wydatki_ing_v5_1_readable_dedup')
           || localStorage.getItem('wydatki_ing_v5_0_full_edit')
           || localStorage.getItem('wydatki_ing_v4_9_legend');
@@ -1113,6 +1190,8 @@
           if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
           if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
           if (Array.isArray(parsed.customRules)) appState.customRules = parsed.customRules;
+          if (parsed.categoryNames && typeof parsed.categoryNames === 'object') appState.categoryNames = parsed.categoryNames;
+          if (Array.isArray(parsed.hiddenBaseCategories)) appState.hiddenBaseCategories = parsed.hiddenBaseCategories;
           if (parsed.months && typeof parsed.months === 'object') appState.months = parsed.months;
         }
       } catch (e) {}
@@ -1122,13 +1201,15 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '5.2',
+        version: '5.4',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
           customRules: appState.customRules || [],
+          categoryNames: appState.categoryNames || {},
+          hiddenBaseCategories: appState.hiddenBaseCategories || [],
           months: appState.months
         }
       };
@@ -1157,6 +1238,8 @@
           if (AVAILABLE_YEARS.includes(stateObj.selectedYear)) appState.selectedYear = stateObj.selectedYear;
           if (stateObj.selectedMonth >= 1 && stateObj.selectedMonth <= 12) appState.selectedMonth = stateObj.selectedMonth;
           if (Array.isArray(stateObj.customRules)) appState.customRules = stateObj.customRules;
+          if (stateObj.categoryNames && typeof stateObj.categoryNames === 'object') appState.categoryNames = stateObj.categoryNames;
+          if (Array.isArray(stateObj.hiddenBaseCategories)) appState.hiddenBaseCategories = stateObj.hiddenBaseCategories;
           appState.months = stateObj.months;
           saveState();
           closeSidebar();
@@ -1171,9 +1254,11 @@
     }
 
     function wipeAllSystemData() {
-      if (!confirm('Na pewno wyzerować WSZYSTKIE zapisane miesiące i paragony?')) return;
+      if (!confirm('Na pewno wyzerować WSZYSTKIE zapisane miesiące, tabele i paragony?')) return;
       closeSidebar();
       appState.months = {};
+      appState.categoryNames = {};
+      appState.hiddenBaseCategories = [];
       localStorage.removeItem(STORAGE_KEY);
       ensureMonth(appState.selectedYear, appState.selectedMonth);
       renderAll();
@@ -1254,7 +1339,7 @@
 
       const names = {
         dashboard: 'Mój pulpit',
-        categories: 'Paski kategorii',
+        categories: 'Paski kategorii i tabele',
         receipt: 'Paragon / Gotówka',
         statement: 'Wyciąg z banku (PDF)',
         legend: 'Legenda / Reguły',
@@ -1403,12 +1488,13 @@
     }
 
     /* =========================================================================
-       WŁASNE KOLUMNY
+       ZARZĄDZANIE DOWOLNYMI TABELAMI (DODAWANIE, ZMIANA NAZWY, USUWANIE)
        ========================================================================= */
     function openAddColumnModal() {
       closeSidebar();
       document.getElementById('newColumnNameInput').value = '';
       document.getElementById('addColumnModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newColumnNameInput').focus(), 50);
     }
 
     function closeAddColumnModal() {
@@ -1426,39 +1512,147 @@
       saveState();
       closeAddColumnModal();
       switchTab('categories');
-      showToast(`Dodano kolumnę: ${name}`);
+      showToast(`Dodano tabelę: ${name}`);
     }
 
-    function renameActiveCustomColumn() {
+    function openRenameTableModal(colId) {
       const rec = getCurrentMonth();
-      const id = appState.activeStripId;
-      const col = (rec.customColumns || []).find(c => c.id === id);
+      const cols = getAllColumns(rec);
+      const col = cols.find(c => c.id === colId);
       if (!col) return;
-      const nextName = prompt('Nowa nazwa kolumny:', col.name);
-      if (nextName && nextName.trim()) {
-        col.name = nextName.trim();
-        saveState();
-        renderAll();
-        showToast('Zmieniono nazwę kolumny');
-      }
+      tableActionTargetId = colId;
+      const inp = document.getElementById('renameTableInput');
+      inp.value = col.name;
+      document.getElementById('renameTableModal').classList.remove('hidden');
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
     }
 
-    function deleteActiveCustomColumn() {
+    function closeRenameTableModal() {
+      document.getElementById('renameTableModal').classList.add('hidden');
+      tableActionTargetId = null;
+    }
+
+    function confirmRenameTable() {
+      const nextName = document.getElementById('renameTableInput').value.trim();
+      if (!nextName || !tableActionTargetId) {
+        showToast('Wpisz nazwę tabeli');
+        return;
+      }
+
+      if (tableActionTargetId.startsWith('custom_')) {
+        const rec = getCurrentMonth();
+        const col = (rec.customColumns || []).find(c => c.id === tableActionTargetId);
+        if (col) col.name = nextName;
+      } else {
+        if (!appState.categoryNames || typeof appState.categoryNames !== 'object') {
+          appState.categoryNames = {};
+        }
+        appState.categoryNames[tableActionTargetId] = nextName;
+      }
+
+      closeRenameTableModal();
+      saveState();
+      if (parsedStatementBuffer.length > 0) renderDetectedInflowsAndPreview();
+      renderAll();
+      showToast(`Zmieniono nazwę tabeli na: ${nextName}`);
+    }
+
+    function openDeleteTableModal(colId) {
       const rec = getCurrentMonth();
-      const id = appState.activeStripId;
-      if (!id || !id.startsWith('custom_')) return;
-      if (!confirm('Usunąć tę kolumnę wraz z jej wpisami?')) return;
-      rec.customColumns = rec.customColumns.filter(c => c.id !== id);
-      delete rec.entries[id];
-      appState.activeStripId = 'jedzenie';
+      const cols = getAllColumns(rec);
+      if (cols.length <= 1) {
+        showToast('Musi pozostać przynajmniej jedna tabela w systemie');
+        return;
+      }
+      const col = cols.find(c => c.id === colId);
+      if (!col) return;
+
+      tableActionTargetId = colId;
+      const itemsCount = (rec.entries[colId] || []).length;
+      const otherCols = cols.filter(c => c.id !== colId);
+
+      document.getElementById('deleteTableModalTitle').textContent = `Usuń tabelę: ${col.name}`;
+      const migBox = document.getElementById('deleteTableMigrationBox');
+      const infoEl = document.getElementById('deleteTableInfoText');
+
+      if (itemsCount > 0) {
+        infoEl.textContent = `W tej tabeli znajduje się obecnie ${itemsCount} wpisów. Zdecyduj, czy przenieść je do innej tabeli, czy usunąć razem z tabelą:`;
+        migBox.classList.remove('hidden');
+        document.getElementById('deleteTableTargetSelect').innerHTML = otherCols
+          .map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`)
+          .join('');
+      } else {
+        infoEl.textContent = col.isCustom
+          ? `Tabela „${col.name}” jest pusta. Czy na pewno chcesz ją usunąć?`
+          : `Tabela „${col.name}” jest pusta. Zostanie usunięta z listy (w każdej chwili możesz ją przywrócić przyciskiem na górze).`;
+        migBox.classList.add('hidden');
+      }
+
+      document.getElementById('deleteTableModal').classList.remove('hidden');
+    }
+
+    function closeDeleteTableModal() {
+      document.getElementById('deleteTableModal').classList.add('hidden');
+      tableActionTargetId = null;
+    }
+
+    function confirmDeleteTable() {
+      const colId = tableActionTargetId;
+      if (!colId) return;
+      const rec = getCurrentMonth();
+      const cols = getAllColumns(rec);
+      const otherCols = cols.filter(c => c.id !== colId);
+      if (!otherCols.length) return;
+
+      const items = rec.entries[colId] || [];
+      const fallbackTargetId = document.getElementById('deleteTableTargetSelect').value || otherCols[0].id;
+      const selectedMode = document.querySelector('input[name="deleteTableMode"]:checked')?.value || 'move';
+
+      if (items.length > 0 && selectedMode === 'move') {
+        if (!rec.entries[fallbackTargetId]) rec.entries[fallbackTargetId] = [];
+        rec.entries[fallbackTargetId].push(...items);
+      }
+
+      if (colId.startsWith('custom_')) {
+        rec.customColumns = (rec.customColumns || []).filter(c => c.id !== colId);
+        delete rec.entries[colId];
+      } else {
+        if (!Array.isArray(appState.hiddenBaseCategories)) appState.hiddenBaseCategories = [];
+        if (!appState.hiddenBaseCategories.includes(colId)) {
+          appState.hiddenBaseCategories.push(colId);
+        }
+        rec.entries[colId] = [];
+      }
+
+      appState.customRules = (appState.customRules || []).map(r =>
+        r.colId === colId ? { ...r, colId: fallbackTargetId } : r
+      );
+
+      appState.activeStripId = otherCols[0].id;
+      closeDeleteTableModal();
+      saveState();
+      if (parsedStatementBuffer.length > 0) renderDetectedInflowsAndPreview();
+      renderAll();
+      showToast('Usunięto tabelę');
+    }
+
+    function restoreMissingDefaultTables() {
+      appState.hiddenBaseCategories = [];
       saveState();
       renderAll();
-      showToast('Usunięto kolumnę');
+      showToast('Przywrócono wszystkie domyślne tabele');
     }
 
     /* =========================================================================
        KLASYFIKATOR I LEGENDA
        ========================================================================= */
+    function resolveValidColId(preferredId, hasCustomCol) {
+      const rec = getCurrentMonth();
+      const validCols = getAllColumns(rec);
+      if (validCols.some(c => c.id === preferredId)) return preferredId;
+      return validCols[0]?.id || 'jedzenie';
+    }
+
     function classifyPurchase(placeText, hasCustomCol) {
       const t = (placeText || '').toLowerCase().trim();
 
@@ -1467,9 +1661,10 @@
         const rule = userRules[i];
         const kw = (rule.keyword || '').trim().toLowerCase();
         if (kw && t.includes(kw)) {
+          const validCol = resolveValidColId(rule.colId, hasCustomCol);
           return {
-            isTrip: rule.colId.startsWith('custom_'),
-            col: rule.colId,
+            isTrip: validCol.startsWith('custom_'),
+            col: validCol,
             sub: 'Inne',
             matchedRule: rule.keyword,
             isUnknown: false
@@ -1481,42 +1676,42 @@
         return { isTrip: true, col: 'custom_first', sub: 'Atrakcje', matchedRule: null, isUnknown: false };
       }
       if (/kredyt|rata|pożyczk|pozyczk|santander consumer|alior|provident|paypo|klarna|spłata rat|splata rat/.test(t)) {
-        return { isTrip: false, col: 'kredyty', sub: 'Inne', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('kredyty', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
       }
       if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
-        return { isTrip: false, col: 'paliwo', sub: 'Paliwo', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('paliwo', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
       }
       if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
-        return { isTrip: false, col: 'alkohol', sub: 'Alkohol', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('alkohol', hasCustomCol), sub: 'Alkohol', matchedRule: null, isUnknown: false };
       }
       if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) {
-        return { isTrip: false, col: 'jedzenie', sub: 'Jedzenie', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('jedzenie', hasCustomCol), sub: 'Jedzenie', matchedRule: null, isUnknown: false };
       }
       if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
-        return { isTrip: false, col: 'auto', sub: 'Paliwo', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('auto', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
       }
       if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
-        return { isTrip: false, col: 'zdrowie', sub: 'Inne', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('zdrowie', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
       }
-      if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney|pirat automaty/.test(t)) {
+      if (/netflix|spotify|youtube|playstation|apple|google\s*one|google g1|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|steam|hbo|disney|pirat automaty/.test(t)) {
         return {
           isTrip: false,
-          col: 'rozrywka',
+          col: resolveValidColId('rozrywka', hasCustomCol),
           sub: /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa',
           matchedRule: null,
           isUnknown: false
         };
       }
       if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
-        return { isTrip: false, col: 'akcesoria', sub: 'Inne', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('akcesoria', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
       }
       if (/allegro|inpost|vinted|payu|przelewy24|amazon|temu|shein|zalando/.test(t)) {
-        return { isTrip: false, col: 'zakupy_przelewy', sub: 'Inne', matchedRule: null, isUnknown: false };
+        return { isTrip: false, col: resolveValidColId('zakupy_przelewy', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
       }
 
       return {
         isTrip: false,
-        col: 'zakupy_przelewy',
+        col: resolveValidColId('zakupy_przelewy', hasCustomCol),
         sub: 'Inne',
         matchedRule: null,
         isUnknown: t.length > 0
@@ -1662,7 +1857,7 @@
     }
 
     /* =========================================================================
-       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ KATEGORIĘ
+       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ TABELĘ
        ========================================================================= */
     function initEntryForm() {
       const dInp = document.getElementById('entryDate');
@@ -1719,7 +1914,7 @@
       toggleSubcatSelect();
       renderUnknownEntryQuickButtons();
       const cName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
-      document.getElementById('entryAutoSummary').innerHTML = `Wybrałeś ręcznie kategorię: <strong>${cName}</strong>`;
+      document.getElementById('entryAutoSummary').innerHTML = `Wybrałeś ręcznie tabelę: <strong>${cName}</strong>`;
     }
 
     function onManualEntryColumnChanged() {
@@ -1761,7 +1956,7 @@
       if (res.isUnknown && txt.trim().length > 1) {
         askCard.classList.remove('hidden');
         renderUnknownEntryQuickButtons();
-        document.getElementById('entryAutoSummary').innerHTML = `<span class="text-amber-800 font-bold">System nie zna tego sklepu/odbiorcy — wskaż kategorię powyżej.</span>`;
+        document.getElementById('entryAutoSummary').innerHTML = `<span class="text-amber-800 font-bold">System nie zna tego sklepu/odbiorcy — wskaż tabelę powyżej.</span>`;
         return;
       } else {
         askCard.classList.add('hidden');
@@ -1777,8 +1972,8 @@
         sel.value = res.col;
         toggleSubcatSelect();
         document.getElementById('entrySubcatSelect').value = res.sub;
-        const cName = BASE_CATEGORIES.find(c => c.id === res.col)?.name || res.col;
-        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do kategorii: <strong>${cName}</strong>${res.matchedRule ? ` (reguła Legendy: „${res.matchedRule}”)` : ''}`;
+        const cName = getAllColumns(rec).find(c => c.id === res.col)?.name || res.col;
+        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do tabeli: <strong>${cName}</strong>${res.matchedRule ? ` (reguła Legendy: „${res.matchedRule}”)` : ''}`;
       }
     }
 
@@ -1932,11 +2127,11 @@
         renderDraftReceiptItems();
         autoSortEntry();
         const colSel = document.getElementById('entryColumnSelect');
-        const colLabel = colSel.options[colSel.selectedIndex]?.text || 'Kategoria';
+        const colLabel = colSel.options[colSel.selectedIndex]?.text || 'Tabela';
 
         const pts = [
           `Co / gdzie: ${place || 'Nie podano'}`,
-          `Kategoria / kolumna: ${currentEntryIsUnknown ? 'System pyta — wybierz kategorię po prawej' : colLabel}`,
+          `Tabela docelowa: ${currentEntryIsUnknown ? 'System pyta — wybierz tabelę po prawej' : colLabel}`,
           `Data paragonu: ${finalDateForPreview}${detectedDate ? ' (odczytana z paragonu)' : ''}`,
           `Kwota łączna: ${amountVal ? formatPLN(amountVal) : 'Wpisz po prawej stronie'}`,
           `Odczytane pozycje na paragonie: ${draftReceiptItems.length} szt.`
@@ -1968,7 +2163,7 @@
       if (currentEntryIsUnknown && !userPickedEntryCategory) {
         document.getElementById('unknownEntryAskCard').classList.remove('hidden');
         document.getElementById('unknownEntryAskCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast('Wybierz kategorię dla nieznanego miejsca w żółtej ramce');
+        showToast('Wybierz tabelę dla nieznanego miejsca w żółtej ramce');
         return;
       }
 
@@ -2020,7 +2215,7 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v5.2 — BEZ UTRATY DANYCH + SZYBKA ANALIZA OKRESU
+       SILNIK ING PDF v5.4 — BEZ UTRATY DANYCH + SZYBKA ANALIZA OKRESU
        ========================================================================= */
     function makeTxFingerprint(isoDate, signedVal, place) {
       const normPlace = (place || '').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
@@ -2421,7 +2616,7 @@
                 onchange="updatePdfTxCategory('${tx.id}', this.value)"
                 class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer"
               >
-                <option value="">-- Wybierz kategorię --</option>
+                <option value="">-- Wybierz tabelę --</option>
                 ${allCols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
               </select>
               <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-violet-50 border border-violet-200 text-xs font-bold text-violet-900 cursor-pointer shrink-0">
@@ -2438,7 +2633,7 @@
       allRowsWrap.classList.remove('hidden');
       allRowsTbody.innerHTML = parsedStatementBuffer.map(tx => {
         const isIn = tx.signedVal > 0;
-        const activeColId = tx.chosenColId || 'zakupy_przelewy';
+        const activeColId = resolveValidColId(tx.chosenColId, false);
 
         return `
           <tr class="${tx.alreadyInSystem ? 'bg-slate-50/80 text-slate-400' : (isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : (tx.isUnknown ? 'bg-amber-50/60' : ''))}">
@@ -2508,7 +2703,7 @@
         } else if (diff.missingCount === 0) {
           pdfStatus.textContent = `Analiza zakończona: wszystkie ${diff.existingCount} operacji z okresu ${diff.minDate} – ${diff.maxDate} masz już wpisane w systemie (0 brakujących).`;
         } else if (unknownMissingCount > 0) {
-          pdfStatus.textContent = `Analiza zakończona: znaleziono ${diff.missingCount} brakujących operacji (${diff.existingCount} już jest). Wskaż kategorię dla ${unknownMissingCount} nowych odbiorców poniżej.`;
+          pdfStatus.textContent = `Analiza zakończona: znaleziono ${diff.missingCount} brakujących operacji (${diff.existingCount} już jest). Wskaż tabelę dla ${unknownMissingCount} nowych odbiorców poniżej.`;
         } else {
           pdfStatus.textContent = `Analiza zakończona: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już jest w systemie (zostaną pominięte).`;
         }
@@ -2611,7 +2806,8 @@
         }
 
         rec.importedHashes.push(indexedFp);
-        const colId = tx.chosenColId || classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0).col;
+        const rawCol = tx.chosenColId || classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0).col;
+        const colId = resolveValidColId(rawCol, (rec.customColumns || []).length > 0);
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
@@ -2683,18 +2879,25 @@
         `).join('');
       }
 
-      document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES.map(bc => `
-        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-          <div class="font-extrabold text-slate-800">${bc.name}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${bc.keywords}</div>
-        </div>
-      `).join('');
+      const hiddenSet = new Set(appState.hiddenBaseCategories || []);
+      document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES
+        .filter(bc => !hiddenSet.has(bc.id))
+        .map(bc => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <div class="font-extrabold text-slate-800">${escapeHtml(getCategoryDisplayName(bc))}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${bc.keywords}</div>
+          </div>
+        `).join('');
     }
 
     function renderAll() {
       const rec = getCurrentMonth();
       const cols = getAllColumns(rec);
       const mTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+
+      const hiddenCount = (appState.hiddenBaseCategories || []).length;
+      const restoreBtn = document.getElementById('restoreDefaultTablesBtn');
+      if (restoreBtn) restoreBtn.classList.toggle('hidden', hiddenCount === 0);
 
       document.getElementById('monthSelect').value = String(appState.selectedMonth);
       document.getElementById('yearSelect').value = String(appState.selectedYear);
@@ -2724,8 +2927,8 @@
       document.getElementById('badge-entries-count').textContent = String(countAll);
       document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
       document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
-        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Kliknij wiersz, aby edytować wszystko`
-        : `Miesiąc ${mTitle} • kliknij dowolny wiersz w tabeli, aby edytować wszystko.`;
+        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Edytuj nazwę tabeli, usuń tabelę lub zmień dowolną pozycję w środku`
+        : `Miesiąc ${mTitle} • Edytuj nazwę tabeli, usuń tabelę lub kliknij dowolne pole w tabeli, aby edytować.`;
 
       document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
       document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(totalCash)} • Karta: ${formatPLN(totalCard)}`;
@@ -2770,7 +2973,7 @@
           return `
             <div onclick="appState.activeStripId='${c.id}'; switchTab('categories');" class="cursor-pointer group">
               <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-700 group-hover:text-blue-600 transition">${c.isCustom ? '★ ' + c.name : c.name}</span>
+                <span class="font-bold text-slate-700 group-hover:text-blue-600 transition">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</span>
                 <span class="font-extrabold text-slate-900">${formatPLN(c.sum)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
               </div>
               <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -2782,7 +2985,7 @@
       }
 
       if (!cols.some(c => c.id === appState.activeStripId)) {
-        appState.activeStripId = cols[0]?.id || 'jedzenie';
+        appState.activeStripId = cols[0]?.id || '';
       }
 
       document.getElementById('categoryStripsContainer').innerHTML = cols.map(c => {
@@ -2790,10 +2993,9 @@
         const cnt = (rec.entries[c.id] || []).length;
         const isSelected = appState.activeStripId === c.id;
         return `
-          <button
-            type="button"
+          <div
             onclick="selectCategoryStrip('${c.id}')"
-            class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-3 ${
+            class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-2 ${
               isSelected
                 ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20'
                 : c.isCustom
@@ -2801,15 +3003,33 @@
                   : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50'
             }"
           >
-            <div>
-              <div class="text-sm font-extrabold text-slate-900">${c.isCustom ? '★ ' + c.name : c.name}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${cnt} pozycji • kliknij, aby otworzyć tabelę</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-extrabold text-slate-900 truncate">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${cnt} pozycji</div>
             </div>
-            <div class="text-right">
-              <div class="text-sm font-extrabold text-slate-900">${formatPLN(sum)}</div>
-              <span class="text-[11px] font-bold text-blue-600">Tabela &rarr;</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="text-right mr-1">
+                <div class="text-sm font-extrabold text-slate-900">${formatPLN(sum)}</div>
+                <span class="text-[11px] font-bold text-blue-600">Otwórz &rarr;</span>
+              </div>
+              <button
+                type="button"
+                title="Zmień nazwę tabeli"
+                onclick="event.stopPropagation(); openRenameTableModal('${c.id}')"
+                class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center justify-center cursor-pointer"
+              >
+                &#9998;
+              </button>
+              <button
+                type="button"
+                title="Usuń tabelę"
+                onclick="event.stopPropagation(); openDeleteTableModal('${c.id}')"
+                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center cursor-pointer"
+              >
+                &times;
+              </button>
             </div>
-          </button>
+          </div>
         `;
       }).join('');
 
@@ -2834,6 +3054,83 @@
       renderAll();
     }
 
+    /* =========================================================================
+       SZYBKA EDYCJA RZECZY W TABELI (BEZPOŚREDNIO W WIERSZU + PEŁNY MODAL)
+       ========================================================================= */
+    function updateInlineRowField(colId, idx, field, rawVal) {
+      const rec = getCurrentMonth();
+      const item = rec.entries[colId]?.[idx];
+      if (!item) return;
+
+      if (field === 'note') {
+        const clean = String(rawVal || '').trim();
+        if (clean) item.note = clean;
+      } else if (field === 'date') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(rawVal)) item.date = rawVal;
+      } else if (field === 'amount') {
+        const parsed = parseAmount(rawVal);
+        if (parsed !== null && parsed > 0) {
+          item.amount = parsed;
+        } else {
+          showToast('Nieprawidłowa kwota');
+        }
+      } else if (field === 'toggleMethod') {
+        item.method = item.method === 'cash' ? 'card' : 'cash';
+      }
+
+      saveState();
+      renderAll();
+      showToast('Zaktualizowano wiersz w tabeli');
+    }
+
+    function quickDeleteRowFromTable(ev, colId, idx) {
+      ev.stopPropagation();
+      const rec = getCurrentMonth();
+      if (!rec.entries[colId]?.[idx]) return;
+      if (!confirm('Usunąć ten wiersz z tabeli?')) return;
+      rec.entries[colId].splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Usunięto wiersz');
+    }
+
+    function updateInlineSubItem(colId, entryIdx, subIdx, field, rawVal) {
+      const rec = getCurrentMonth();
+      const entry = rec.entries[colId]?.[entryIdx];
+      if (!entry || !Array.isArray(entry.receiptItems) || !entry.receiptItems[subIdx]) return;
+
+      if (field === 'name') {
+        const clean = String(rawVal || '').trim();
+        if (clean) entry.receiptItems[subIdx].name = clean;
+      } else if (field === 'price') {
+        const parsed = parseAmount(rawVal);
+        if (parsed !== null) entry.receiptItems[subIdx].price = parsed;
+      }
+
+      saveState();
+      renderAll();
+      showToast('Zaktualizowano pozycję paragonu');
+    }
+
+    function addInlineSubItem(colId, entryIdx) {
+      const rec = getCurrentMonth();
+      const entry = rec.entries[colId]?.[entryIdx];
+      if (!entry) return;
+      if (!Array.isArray(entry.receiptItems)) entry.receiptItems = [];
+      entry.receiptItems.push({ name: 'Nowa pozycja', price: 0 });
+      saveState();
+      renderAll();
+    }
+
+    function removeInlineSubItem(colId, entryIdx, subIdx) {
+      const rec = getCurrentMonth();
+      const entry = rec.entries[colId]?.[entryIdx];
+      if (!entry || !Array.isArray(entry.receiptItems)) return;
+      entry.receiptItems.splice(subIdx, 1);
+      saveState();
+      renderAll();
+    }
+
     function renderActiveCategoryTable(rec, cols) {
       const col = cols.find(c => c.id === appState.activeStripId);
       const card = document.getElementById('activeCategoryTableCard');
@@ -2841,9 +3138,7 @@
       card.classList.remove('hidden');
 
       document.getElementById('activeTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
-      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)} • Kliknij wiersz, aby edytować wszystko`;
-      document.getElementById('renameActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
-      document.getElementById('deleteActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
+      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)} • Kliknij nazwę, datę, metodę lub kwotę, aby poprawić od razu`;
 
       const items = rec.entries[col.id] || [];
       const subBar = document.getElementById('activeColumnSubcatsBar');
@@ -2859,7 +3154,7 @@
 
       const tbody = document.getElementById('activeCategoryTbody');
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów w tej tabeli. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>`;
       } else {
         tbody.innerHTML = items.map((it, idx) => {
           const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [];
@@ -2868,34 +3163,87 @@
           const isExpanded = expandedReceiptRows.has(rowKey);
 
           let rowHtml = `
-            <tr onclick="openEditCellItem('${col.id}', ${idx})" class="hover:bg-blue-50/50 cursor-pointer">
-              <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
-              <td class="sheet-td px-3 text-xs font-bold text-slate-800">
+            <tr class="hover:bg-blue-50/40">
+              <td onclick="openEditCellItem('${col.id}', ${idx})" class="sheet-td text-center font-semibold text-slate-500 text-xs cursor-pointer">${idx + 1}</td>
+              <td class="sheet-td px-2.5 py-1.5 text-xs font-bold text-slate-800">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span>${escapeHtml(it.note || '-')}</span>
+                  <input
+                    type="text"
+                    value="${escapeHtml(it.note || '')}"
+                    onchange="updateInlineRowField('${col.id}', ${idx}, 'note', this.value)"
+                    class="min-w-[160px] flex-1 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-slate-800"
+                  />
                   ${hasExpandable ? `
                     <button
                       type="button"
                       onclick="toggleReceiptRowDetails(event, '${rowKey}')"
-                      class="px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-extrabold cursor-pointer"
+                      class="px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-extrabold cursor-pointer whitespace-nowrap"
                     >
-                      ${isExpanded ? '▲ Zwiń paragon' : `▼ Rozwiń paragon${rItems.length ? ` (${rItems.length} poz.)` : ''}`}
+                      ${isExpanded ? '▲ Zwiń' : `▼ Pozycje${rItems.length ? ` (${rItems.length})` : ''}`}
                     </button>
                   ` : ''}
                   <button
                     type="button"
-                    onclick="event.stopPropagation(); openQuickRuleModal('${escapeHtml(it.note || '').replace(/'/g, "\\'")}', '${col.id}')"
+                    onclick="openQuickRuleModal('${escapeHtml(it.note || '').replace(/'/g, "\\'")}', '${col.id}')"
                     title="Zapamiętaj w Legendzie"
-                    class="px-1.5 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer"
+                    class="px-1.5 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer whitespace-nowrap"
                   >
                     + Reguła
                   </button>
                   ${it.subCategory ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${escapeHtml(it.subCategory)}</span>` : ''}
                 </div>
               </td>
-              <td class="sheet-td px-3 text-xs text-slate-500 whitespace-nowrap">${it.date || '-'}</td>
-              <td class="sheet-td px-3 text-xs whitespace-nowrap">${it.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="text-slate-600 font-semibold">Karta / BLIK</span>'}</td>
-              <td class="sheet-td px-3 text-right text-sm font-extrabold text-slate-900 whitespace-nowrap">${formatPLN(it.amount)}</td>
+              <td class="sheet-td px-2 py-1.5 text-xs text-slate-600 whitespace-nowrap">
+                <input
+                  type="date"
+                  value="${it.date || ''}"
+                  onchange="updateInlineRowField('${col.id}', ${idx}, 'date', this.value)"
+                  class="px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-xs font-semibold text-slate-600 cursor-pointer"
+                />
+              </td>
+              <td class="sheet-td px-2.5 py-1.5 text-xs whitespace-nowrap">
+                <button
+                  type="button"
+                  title="Kliknij, aby przełączyć Gotówka / Karta"
+                  onclick="updateInlineRowField('${col.id}', ${idx}, 'toggleMethod', null)"
+                  class="cursor-pointer"
+                >
+                  ${it.method === 'cash'
+                    ? '<span class="cash-badge">Gotówka</span>'
+                    : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Karta / BLIK</span>'
+                  }
+                </button>
+              </td>
+              <td class="sheet-td px-2 py-1.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <input
+                    type="text"
+                    value="${sanitizeNumber(it.amount).toFixed(2).replace('.', ',')}"
+                    onchange="updateInlineRowField('${col.id}', ${idx}, 'amount', this.value)"
+                    class="w-24 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-right text-sm font-extrabold text-slate-900"
+                  />
+                  <span class="text-xs font-bold text-slate-500">zł</span>
+                </div>
+              </td>
+              <td class="sheet-td px-2.5 py-1.5 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onclick="openEditCellItem('${col.id}', ${idx})"
+                    class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold cursor-pointer"
+                  >
+                    Edytuj
+                  </button>
+                  <button
+                    type="button"
+                    title="Usuń wiersz"
+                    onclick="quickDeleteRowFromTable(event, '${col.id}', ${idx})"
+                    class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                </div>
+              </td>
             </tr>
           `;
 
@@ -2903,20 +3251,34 @@
             rowHtml += `
               <tr class="bg-blue-50/40">
                 <td class="sheet-td"></td>
-                <td colspan="4" class="sheet-td p-3 text-xs">
+                <td colspan="5" class="sheet-td p-3 text-xs">
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="space-y-1">
-                      <div class="font-extrabold text-blue-950">Szczegółowa rozpiska paragonu (na co poszły pieniądze):</div>
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-blue-950">Pozycje na paragonie (kliknij, aby edytować):</span>
+                        <button type="button" onclick="addInlineSubItem('${col.id}', ${idx})" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer">+ Dodaj pozycję</button>
+                      </div>
                       ${rItems.length > 0
-                        ? `<ul class="divide-y divide-blue-100 bg-white rounded-xl border border-blue-200 px-3 py-1">
-                            ${rItems.map(ri => `
+                        ? `<ul class="divide-y divide-blue-100 bg-white rounded-xl border border-blue-200 px-2.5 py-1">
+                            ${rItems.map((ri, rIdx) => `
                               <li class="py-1.5 flex items-center justify-between gap-2">
-                                <span class="font-semibold text-slate-800">${escapeHtml(ri.name)}</span>
-                                <span class="font-extrabold text-slate-900">${formatPLN(ri.price)}</span>
+                                <input
+                                  type="text"
+                                  value="${escapeHtml(ri.name)}"
+                                  onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'name', this.value)"
+                                  class="flex-1 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 font-semibold text-slate-800"
+                                />
+                                <input
+                                  type="text"
+                                  value="${sanitizeNumber(ri.price).toFixed(2).replace('.', ',')}"
+                                  onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'price', this.value)"
+                                  class="w-20 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 text-right font-extrabold text-slate-900"
+                                />
+                                <button type="button" onclick="removeInlineSubItem('${col.id}', ${idx}, ${rIdx})" class="text-rose-600 font-bold px-1 cursor-pointer">&times;</button>
                               </li>
                             `).join('')}
                           </ul>`
-                        : `<div class="text-slate-500 italic">Brak osobnych pozycji — kliknij wiersz, aby dopisać produkty z paragonu.</div>`
+                        : `<div class="text-slate-500 italic">Brak osobnych pozycji — kliknij „+ Dodaj pozycję” powyżej.</div>`
                       }
                     </div>
                     ${it.receiptImg ? `
@@ -2944,14 +3306,14 @@
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500 uppercase">
-              <th class="py-2.5 px-3">Kategoria / Kolumna</th>
+              <th class="py-2.5 px-3">Tabela</th>
               <th class="py-2.5 px-3 text-right">Suma</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             ${cols.map(c => `
               <tr>
-                <td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + c.name : c.name}</td>
+                <td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</td>
                 <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPLN(getColSum(rec, c.id))}</td>
               </tr>
             `).join('')}
@@ -2961,7 +3323,7 @@
     }
 
     /* =========================================================================
-       PEŁNA EDYCJA WIERSZA
+       PEŁNA EDYCJA WIERSZA (MODAL)
        ========================================================================= */
     function setModalMethod(m) {
       modalCtx.method = m === 'card' ? 'card' : 'cash';
@@ -3187,7 +3549,7 @@
       closeSidebar();
       const rec = getCurrentMonth();
       const cols = getAllColumns(rec);
-      const rows = [['Cykl', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data', 'Pozycje paragonu']];
+      const rows = [['Cykl', 'Tabela', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data', 'Pozycje paragonu']];
       cols.forEach(c => {
         (rec.entries[c.id] || []).forEach(it => {
           const itemsStr = (it.receiptItems || []).map(ri => `${ri.name}: ${ri.price.toFixed(2)} zł`).join(' | ');
