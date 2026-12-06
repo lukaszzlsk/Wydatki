@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v5.0</title>
+  <title>Wydatki — System Budżetu v5.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -71,8 +71,8 @@
   <!-- BANER NA ŚRODKU EKRANU PO ZATWIERDZENIU PLIKU -->
   <div id="centerLoadedBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
     <div class="bg-slate-900/95 text-white px-7 py-4 rounded-2xl shadow-2xl border border-emerald-400/50 text-center">
-      <div class="text-lg font-extrabold tracking-tight text-emerald-400">Plik wczytany</div>
-      <div id="centerLoadedSub" class="text-xs text-slate-200 mt-0.5">Zaakceptowano i odświeżono dane</div>
+      <div class="text-lg font-extrabold tracking-tight text-emerald-400">Dopisano brakujące dane</div>
+      <div id="centerLoadedSub" class="text-xs text-slate-200 mt-0.5">Zachowano wszystkie wcześniejsze wpisy bez duplikatów</div>
     </div>
   </div>
 
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.0 • Pełna edycja i pytania o nieznane kategorie</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v5.2 • Analiza okresu i bezpieczne dopisywanie</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v5.0</div>
+            <div class="text-xs font-medium text-slate-400">System v5.2</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -486,11 +486,9 @@
 
             <!-- KARTA PYTANIA O NIEZNANE MIEJSCE / ODBIORCĘ -->
             <div id="unknownEntryAskCard" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 space-y-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="text-xs font-extrabold text-amber-950">Nie wiem jeszcze, gdzie przypisać ten wpis — wybierz kategorię:</div>
-                  <div class="text-[11px] text-amber-800">Kliknij właściwy przycisk poniżej, a system zapamięta wybór.</div>
-                </div>
+              <div>
+                <div class="text-xs font-extrabold text-amber-950">Nie wiem jeszcze, gdzie przypisać ten wpis — wybierz kategorię:</div>
+                <div class="text-[11px] text-amber-800">Kliknij właściwy przycisk poniżej, a system zapamięta wybór.</div>
               </div>
               <div id="unknownEntryQuickButtons" class="flex flex-wrap gap-1.5"></div>
               <label class="flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer pt-0.5">
@@ -558,9 +556,9 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.0 (pyta o nieznane operacje i uczy się Legendy)</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.2 • Analiza okresu i bezpieczne dopisywanie</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
-            <p class="text-xs text-slate-500">Każda wypłata od <strong>Grupa Paszkowski</strong> zamyka poprzedni okres dzień przed sobą i otwiera nowy miesiąc rozliczeniowy.</p>
+            <p class="text-xs text-slate-500">System błyskawicznie porównuje PDF z tym, co już masz wpisane, nie kasuje żadnych danych i dopisuje wyłącznie brakujące pozycje.</p>
           </div>
           <button
             type="button"
@@ -582,6 +580,31 @@
 
         <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
 
+        <!-- SZYBKA ANALIZA OKRESU: CO JUŻ JEST W SYSTEMIE VS CZEGO BRAKUJE -->
+        <div id="periodDiffAnalysisBox" class="hidden rounded-2xl border-2 border-blue-500 bg-blue-50/70 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-blue-950">Szybka analiza okresu z pliku PDF</div>
+              <div id="periodDiffRangeText" class="text-xs font-bold text-blue-800 mt-0.5">Zakres dat: —</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white border border-blue-200 text-blue-900 text-[11px] font-extrabold">Zero utraty danych</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-white border border-emerald-300 p-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Brakujące w systemie (do dopisania)</div>
+              <div id="diffMissingCountVal" class="text-lg font-extrabold text-emerald-800 mt-0.5">0 pozycji</div>
+              <div id="diffMissingDetail" class="text-[11px] text-slate-600 mt-0.5">Wydatki: 0 • Wypłaty: 0 • Przychody: 0</div>
+            </div>
+
+            <div class="rounded-xl bg-white border border-slate-300 p-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Już wpisane wcześniej (zostaną pominięte)</div>
+              <div id="diffExistingCountVal" class="text-lg font-extrabold text-slate-800 mt-0.5">0 pozycji</div>
+              <div id="diffExistingDetail" class="text-[11px] text-slate-600 mt-0.5">Wykryte w bazie i paragonach — bez duplikatów</div>
+            </div>
+          </div>
+        </div>
+
         <!-- DIAGNOSTYKA: SUROWY TEKST Z KARTKI A4 -->
         <div id="rawPdfTextWrap" class="hidden rounded-2xl border border-slate-300 bg-slate-900 text-slate-100 p-4 space-y-2">
           <div class="flex items-center justify-between text-xs font-bold text-amber-300">
@@ -594,39 +617,40 @@
         <!-- KROK 1: WYKRYTE WPŁYWY (+) -->
         <div id="detectedInflowsBox" class="hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/60 p-4 space-y-3">
           <div>
-            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">1. Wykryte wpływy na konto (+) — podział na WYPŁATĘ (Grupa Paszkowski) i PRZYCHÓD POBOCZNY:</div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">1. Wykryte wpływy na konto (+) — podział na WYPŁATĘ i PRZYCHÓD POBOCZNY:</div>
             <div class="text-[11px] text-emerald-800 mt-0.5">Zaznaczona wypłata zamyka poprzedni okres dzień przed sobą, trafia do nowego miesiąca i otwiera nowy cykl.</div>
           </div>
           <div id="detectedInflowsList" class="space-y-2"></div>
         </div>
 
-        <!-- KROK 1B: NIEZNANE WYDATKI — SYSTEM PYTA GDZIE JE PRZYPISAĆ -->
-        <div id="unknownPdfExpensesBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-4 space-y-3">
+        <!-- KROK 2: NIEZNANE WYDATKI — PEŁNY OPIS OPERACJI NA CAŁĄ SZEROKOŚĆ -->
+        <div id="unknownPdfExpensesBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-3.5 sm:p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż, gdzie je przypisać:</div>
-              <div class="text-[11px] text-amber-800 mt-0.5">Te operacje nie pasują do żadnej reguły. Wybierz im kategorię i zaznacz „Zapamiętaj”, aby dodać je do Legendy.</div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż kategorię:</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">Poniżej widzisz pełny opis z wyciągu (nazwa sklepu, odbiorcy i tytuł), żeby łatwo wybrać kategorię.</div>
             </div>
             <span id="unknownPdfCountBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold">0 do decyzji</span>
           </div>
-          <div id="unknownPdfExpensesList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          <div id="unknownPdfExpensesList" class="space-y-2.5 max-h-[28rem] overflow-y-auto"></div>
         </div>
 
         <!-- KROK 3: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI -->
         <div id="detectedAllRowsWrap" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-800">3. Pełny podgląd wszystkich odczytanych operacji przed zapisem:</span>
+            <span class="text-xs font-extrabold text-slate-800">3. Pełny podgląd wszystkich odczytanych operacji (status w systemie):</span>
             <span id="pdfParsedSummaryChip" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold"></span>
           </div>
-          <div class="max-h-80 overflow-y-auto">
+          <div class="max-h-96 overflow-x-auto overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead class="bg-slate-100 text-slate-600 sticky top-0">
                 <tr>
-                  <th class="py-2 px-3">Data</th>
-                  <th class="py-2 px-3">Opis / Miejsce / Nadawca</th>
-                  <th class="py-2 px-3">Kategoria (możesz zmienić)</th>
-                  <th class="py-2 px-3 text-right">Kwota</th>
-                  <th class="py-2 px-3 text-center">Legenda</th>
+                  <th class="py-2 px-3 whitespace-nowrap">Status</th>
+                  <th class="py-2 px-3 whitespace-nowrap">Data</th>
+                  <th class="py-2 px-3 min-w-[200px]">Pełny opis / Miejsce / Nadawca</th>
+                  <th class="py-2 px-3 whitespace-nowrap">Kategoria</th>
+                  <th class="py-2 px-3 text-right whitespace-nowrap">Kwota</th>
+                  <th class="py-2 px-3 text-center whitespace-nowrap">Legenda</th>
                 </tr>
               </thead>
               <tbody id="detectedAllRowsTbody" class="divide-y divide-slate-100"></tbody>
@@ -634,15 +658,12 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 pt-2">
-          <button type="button" onclick="parseAndImportStatement(true)" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-2xs">
-            Zatwierdź i wczytaj od nowa
-          </button>
-          <button type="button" onclick="parseAndImportStatement(false)" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-            Dopisz do obecnych danych
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button type="button" onclick="parseAndImportStatement()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-2xs">
+            Zatwierdź i dopisz tylko brakujące dane (bez duplikatów)
           </button>
         </div>
-        <div id="statementResultInfo" class="text-xs font-semibold text-slate-500"></div>
+        <div id="statementResultInfo" class="text-xs font-semibold text-slate-600"></div>
       </div>
     </section>
 
@@ -652,10 +673,9 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Uczący się słownik kategorii</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Legenda przypisywania sklepów i odbiorców</h3>
-          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii (np. ratę kredytu do Paliwa), wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Każdą regułę możesz tu również edytować lub usunąć.</p>
+          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii, wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Każdą regułę możesz tu również edytować lub usunąć.</p>
         </div>
 
-        <!-- FORMULARZ DODAWANIA REGUŁY -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-violet-50/60 border border-violet-200 rounded-2xl p-4 items-end">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa sklepu / odbiorcy (lub jej fragment)</label>
@@ -670,18 +690,17 @@
           </button>
         </div>
 
-        <!-- TWOJE WŁASNE REGUŁY (Z PEŁNĄ EDYCJĄ) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (możesz edytować nazwę i kategorię bezpośrednio)</h4>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (edytuj nazwę lub kategorię)</h4>
             <span id="customRulesCountLabel" class="text-xs font-semibold text-slate-500">0 reguł</span>
           </div>
           <div class="rounded-2xl border border-slate-200 overflow-hidden">
             <table class="w-full text-left border-collapse text-xs">
               <thead class="bg-slate-100 text-slate-600">
                 <tr>
-                  <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy (edytuj)</th>
-                  <th class="py-2.5 px-3">Kategoria docelowa (zmień)</th>
+                  <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy</th>
+                  <th class="py-2.5 px-3">Kategoria docelowa</th>
                   <th class="py-2.5 px-3 text-right">Akcja</th>
                 </tr>
               </thead>
@@ -690,7 +709,6 @@
           </div>
         </div>
 
-        <!-- WBUDOWANA LEGENDA SYSTEMU -->
         <div class="space-y-2 pt-2">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Domyślna legenda systemu (słowa kluczowe dla kategorii)</h4>
           <div id="builtInLegendList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
@@ -789,7 +807,7 @@
     </div>
   </div>
 
-  <!-- MODAL: PEŁNA EDYCJA WIERSZA (KATEGORIA, CYKL, KWOTA, DATA, POZYCJE, ZDJĘCIE) -->
+  <!-- MODAL: PEŁNA EDYCJA WIERSZA -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -797,7 +815,6 @@
         <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
 
-      <!-- KATEGORIA DOCELOWA + CYKL (MIESIĄC) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
           <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Kategoria / Kolumna</label>
@@ -842,7 +859,6 @@
         </div>
       </div>
 
-      <!-- POZYCJE PARAGONU W EDYCJI -->
       <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-blue-950">Pozycje paragonu (szczegóły zakupów)</span>
@@ -851,7 +867,6 @@
         <div id="mReceiptItemsList" class="space-y-1.5"></div>
       </div>
 
-      <!-- ZDJĘCIE PARAGONU W EDYCJI (PODMIANA / DODANIE / USUNIĘCIE) -->
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-700">Zdjęcie paragonu:</span>
@@ -917,7 +932,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v5_0_full_edit';
+    const STORAGE_KEY = 'wydatki_ing_v5_2_safe_merge';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -1056,7 +1071,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add('hidden'), 2800);
+      window._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
     function showFileLoadedAndRefresh(subText) {
@@ -1068,7 +1083,7 @@
       clearTimeout(window._loadedTimer);
       window._loadedTimer = setTimeout(() => {
         banner.classList.add('hidden');
-      }, 1900);
+      }, 2200);
     }
 
     function saveState() {
@@ -1087,7 +1102,10 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('wydatki_ing_v4_9_legend');
+        const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('wydatki_ing_v5_1_readable_dedup')
+          || localStorage.getItem('wydatki_ing_v5_0_full_edit')
+          || localStorage.getItem('wydatki_ing_v4_9_legend');
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed) {
@@ -1104,7 +1122,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '5.0',
+        version: '5.2',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1385,7 +1403,7 @@
     }
 
     /* =========================================================================
-       WŁASNE KOLUMNY (DODAWANIE, ZMIANA NAZWY, USUWANIE)
+       WŁASNE KOLUMNY
        ========================================================================= */
     function openAddColumnModal() {
       closeSidebar();
@@ -1439,12 +1457,11 @@
     }
 
     /* =========================================================================
-       KLASYFIKATOR Z FLAGĄ „isUnknown” (GDY SYSTEM NIE WIE — PYTA UŻYTKOWNIKA)
+       KLASYFIKATOR I LEGENDA
        ========================================================================= */
     function classifyPurchase(placeText, hasCustomCol) {
       const t = (placeText || '').toLowerCase().trim();
 
-      // 1. NAJPIERW WŁASNE REGUŁY Z LEGENDY
       const userRules = appState.customRules || [];
       for (let i = userRules.length - 1; i >= 0; i--) {
         const rule = userRules[i];
@@ -1460,7 +1477,6 @@
         }
       }
 
-      // 2. WBUDOWANE SŁOWA KLUCZOWE
       if (hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t)) {
         return { isTrip: true, col: 'custom_first', sub: 'Atrakcje', matchedRule: null, isUnknown: false };
       }
@@ -1498,7 +1514,6 @@
         return { isTrip: false, col: 'zakupy_przelewy', sub: 'Inne', matchedRule: null, isUnknown: false };
       }
 
-      // 3. SYSTEM NIE WIE — ZWRACA isUnknown: true, ABY ZAPYTAĆ UŻYTKOWNIKA
       return {
         isTrip: false,
         col: 'zakupy_przelewy',
@@ -1647,7 +1662,7 @@
     }
 
     /* =========================================================================
-       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ KATEGORIĘ + ZACHOWANIE DATY
+       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ KATEGORIĘ
        ========================================================================= */
     function initEntryForm() {
       const dInp = document.getElementById('entryDate');
@@ -2005,8 +2020,113 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v5.0 — PYTANIE O NIEZNANYCH ODBIORCÓW PRZED ZAPISEM
+       SILNIK ING PDF v5.2 — BEZ UTRATY DANYCH + SZYBKA ANALIZA OKRESU
        ========================================================================= */
+    function makeTxFingerprint(isoDate, signedVal, place) {
+      const normPlace = (place || '').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
+      return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}`;
+    }
+
+    function isDuplicateOfExistingManualEntry(rec, isoDate, amount) {
+      const targetTs = new Date(isoDate + 'T12:00:00').getTime();
+      if (!isFinite(targetTs)) return false;
+      const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
+
+      for (const colKey of Object.keys(rec.entries || {})) {
+        const list = rec.entries[colKey] || [];
+        for (const item of list) {
+          if (Math.abs(sanitizeNumber(item.amount) - amount) < 0.01 && item.date) {
+            const itemTs = new Date(item.date + 'T12:00:00').getTime();
+            if (isFinite(itemTs) && Math.abs(itemTs - targetTs) <= twoDaysMs) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function checkIfTransactionAlreadyInSystem(tx, occurrenceInPdf = 0) {
+      if (tx.isGroupPayout && tx.signedVal > 0) {
+        const [yy, mm] = tx.date.split('-').map(Number);
+        const mRec = appState.months[getMonthKey(yy, mm)];
+        if (!mRec) return false;
+        const fp = makeTxFingerprint(tx.date, tx.signedVal, 'paszkowski_cykl');
+        if ((mRec.importedHashes || []).includes(fp)) return true;
+        if (mRec.paydayStartDate === tx.date && Math.abs(sanitizeNumber(mRec.income) - tx.signedVal) < 0.01) return true;
+        return false;
+      }
+
+      const target = findTargetCycleForDate(tx.date);
+      const rec = appState.months[getMonthKey(target.year, target.month)];
+      if (!rec) return false;
+
+      const fp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
+      const fpIndexed = `${fp}#${occurrenceInPdf}`;
+      const existingHashes = rec.importedHashes || [];
+      if (existingHashes.includes(fpIndexed) || (occurrenceInPdf === 0 && existingHashes.includes(fp))) {
+        return true;
+      }
+
+      if (tx.signedVal > 0) {
+        const amt = sanitizeNumber(tx.signedVal);
+        return (rec.sideInflowsList || []).some(si => si.date === tx.date && Math.abs(sanitizeNumber(si.amount) - amt) < 0.01);
+      }
+
+      const absAmt = sanitizeNumber(Math.abs(tx.signedVal));
+      return isDuplicateOfExistingManualEntry(rec, tx.date, absAmt);
+    }
+
+    function analyzePeriodDiff(transactions) {
+      const seenCounts = new Map();
+      let missingCount = 0;
+      let existingCount = 0;
+      let missingExpenses = 0;
+      let missingExpensesSum = 0;
+      let missingPayouts = 0;
+      let missingSideInflows = 0;
+      let minDate = null;
+      let maxDate = null;
+
+      transactions.forEach(tx => {
+        if (!minDate || tx.date < minDate) minDate = tx.date;
+        if (!maxDate || tx.date > maxDate) maxDate = tx.date;
+
+        const baseFp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
+        const occ = seenCounts.get(baseFp) || 0;
+        seenCounts.set(baseFp, occ + 1);
+
+        const exists = checkIfTransactionAlreadyInSystem(tx, occ);
+        tx.alreadyInSystem = exists;
+        tx.occurrenceIndex = occ;
+
+        if (exists) {
+          existingCount++;
+        } else {
+          missingCount++;
+          if (tx.signedVal < 0) {
+            missingExpenses++;
+            missingExpensesSum = sanitizeNumber(missingExpensesSum + Math.abs(tx.signedVal));
+          } else if (tx.isGroupPayout) {
+            missingPayouts++;
+          } else {
+            missingSideInflows++;
+          }
+        }
+      });
+
+      return {
+        minDate,
+        maxDate,
+        missingCount,
+        existingCount,
+        missingExpenses,
+        missingExpensesSum,
+        missingPayouts,
+        missingSideInflows
+      };
+    }
+
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
       const arrayBuffer = await file.arrayBuffer();
@@ -2150,7 +2270,7 @@
             .replace(/\+48[xX*\d]+/g, '')
             .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 75) || 'Operacja z wyciągu';
+            .slice(0, 120) || rawDesc.slice(0, 120) || 'Operacja z wyciągu';
 
           const combinedDesc = rawDesc + ' ' + wideDesc;
           const isPaszkowskiPayout = anchor.signedVal > 0 && (
@@ -2183,7 +2303,9 @@
             isGroupPayout: isPaszkowskiPayout,
             chosenColId,
             isUnknown,
-            rememberRule: true
+            rememberRule: true,
+            alreadyInSystem: false,
+            occurrenceIndex: 0
           });
         }
       }
@@ -2213,6 +2335,7 @@
     }
 
     function renderDetectedInflowsAndPreview() {
+      const diffBox = document.getElementById('periodDiffAnalysisBox');
       const inflowsBox = document.getElementById('detectedInflowsBox');
       const inflowsList = document.getElementById('detectedInflowsList');
       const unknownBox = document.getElementById('unknownPdfExpensesBox');
@@ -2222,31 +2345,55 @@
       const allRowsTbody = document.getElementById('detectedAllRowsTbody');
       const summaryChip = document.getElementById('pdfParsedSummaryChip');
 
+      if (!parsedStatementBuffer.length) {
+        diffBox.classList.add('hidden');
+        inflowsBox.classList.add('hidden');
+        unknownBox.classList.add('hidden');
+        allRowsWrap.classList.add('hidden');
+        return;
+      }
+
+      const diff = analyzePeriodDiff(parsedStatementBuffer);
+
+      diffBox.classList.remove('hidden');
+      document.getElementById('periodDiffRangeText').textContent = `Analizowany okres z PDF: od ${diff.minDate} do ${diff.maxDate}`;
+      document.getElementById('diffMissingCountVal').textContent = `${diff.missingCount} pozycji (${formatPLN(diff.missingExpensesSum)} wydatków)`;
+      document.getElementById('diffMissingDetail').textContent = `Wydatki: ${diff.missingExpenses} • Wypłaty: ${diff.missingPayouts} • Przychody poboczne: ${diff.missingSideInflows}`;
+      document.getElementById('diffExistingCountVal').textContent = `${diff.existingCount} pozycji`;
+      document.getElementById('diffExistingDetail').textContent = diff.existingCount > 0
+        ? 'Już dodane w tym okresie — zostaną automatycznie pominięte (brak duplikatów)'
+        : 'Brak wcześniejszych wpisów z tego wyciągu — wszystko jest nowe';
+
       const inflows = parsedStatementBuffer.filter(t => t.signedVal > 0);
       const expenses = parsedStatementBuffer.filter(t => t.signedVal < 0);
-      const unknownExpenses = expenses.filter(t => t.isUnknown);
-      const selectedSalaryCount = inflows.filter(t => t.isGroupPayout).length;
+      const unknownExpenses = expenses.filter(t => t.isUnknown && !t.alreadyInSystem);
       const allCols = getAllColumns(getCurrentMonth());
 
-      summaryChip.textContent = `Wypłaty: ${selectedSalaryCount} • Przychody poboczne: ${inflows.length - selectedSalaryCount} • Wydatki: ${expenses.length}`;
+      summaryChip.textContent = `Nowe do dopisania: ${diff.missingCount} • Już w systemie: ${diff.existingCount}`;
 
       if (inflows.length > 0) {
         inflowsBox.classList.remove('hidden');
         inflowsList.innerHTML = inflows.map(inf => `
-          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/80 border-teal-200'} cursor-pointer">
-            <div class="flex items-center gap-2.5 min-w-0">
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl border ${inf.alreadyInSystem ? 'bg-slate-50 border-slate-200 opacity-75' : (inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/90 border-teal-200')} cursor-pointer">
+            <div class="flex items-start gap-2.5 flex-1">
               <input
                 type="checkbox"
                 ${inf.isGroupPayout ? 'checked' : ''}
                 onchange="toggleInflowAsSalary('${inf.id}', this.checked)"
-                class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+                class="w-4 h-4 mt-0.5 accent-emerald-600 rounded cursor-pointer shrink-0"
               />
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(inf.place)}</div>
-                <div class="text-[11px] text-slate-500">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">WYPŁATA (Zamyka poprzedni okres i zaczyna nowy miesiąc)</span>' : '<span class="text-teal-700 font-bold">Przychód z pobocznego źródła</span>'}</div>
+              <div class="break-words">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(inf.place)}</span>
+                  ${inf.alreadyInSystem
+                    ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'
+                  }
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">WYPŁATA (Otwiera nowy cykl)</span>' : '<span class="text-teal-700 font-bold">Przychód z pobocznego źródła</span>'}</div>
               </div>
             </div>
-            <div class="text-sm font-extrabold ${inf.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'} shrink-0">+${formatPLN(inf.signedVal)}</div>
+            <div class="text-sm font-extrabold ${inf.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'} shrink-0 whitespace-nowrap">+${formatPLN(inf.signedVal)}</div>
           </label>
         `).join('');
       } else {
@@ -2257,21 +2404,28 @@
         unknownBox.classList.remove('hidden');
         unknownBadge.textContent = `${unknownExpenses.length} do decyzji`;
         unknownList.innerHTML = unknownExpenses.map(tx => `
-          <div class="flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-amber-300 text-xs">
-            <div class="min-w-0 flex-1">
-              <div class="font-extrabold text-slate-900 truncate">${escapeHtml(tx.place)}</div>
-              <div class="text-[11px] text-slate-500">${tx.date} • Kwota: <strong class="text-slate-800">${formatPLN(Math.abs(tx.signedVal))}</strong></div>
+          <div class="p-3 rounded-xl bg-white border border-amber-300 text-xs space-y-2.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+              <span class="font-bold text-slate-500">${tx.date}</span>
+              <span class="text-sm font-extrabold text-slate-900">${formatPLN(Math.abs(tx.signedVal))}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="space-y-1">
+              <div class="font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(tx.place)}</div>
+              ${tx.rawFull && tx.rawFull !== tx.place
+                ? `<div class="text-[11px] text-slate-500 leading-relaxed break-words bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">${escapeHtml(tx.rawFull)}</div>`
+                : ''
+              }
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
               <select
                 onchange="updatePdfTxCategory('${tx.id}', this.value)"
-                class="px-2.5 py-1.5 rounded-lg border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer"
+                class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer"
               >
                 <option value="">-- Wybierz kategorię --</option>
                 ${allCols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
               </select>
-              <label class="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
-                <input type="checkbox" ${tx.rememberRule ? 'checked' : ''} onchange="togglePdfTxRemember('${tx.id}', this.checked)" class="w-3.5 h-3.5 accent-violet-600 rounded" />
+              <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-violet-50 border border-violet-200 text-xs font-bold text-violet-900 cursor-pointer shrink-0">
+                <input type="checkbox" ${tx.rememberRule ? 'checked' : ''} onchange="togglePdfTxRemember('${tx.id}', this.checked)" class="w-4 h-4 accent-violet-600 rounded" />
                 <span>Zapamiętaj</span>
               </label>
             </div>
@@ -2281,36 +2435,41 @@
         unknownBox.classList.add('hidden');
       }
 
-      if (parsedStatementBuffer.length > 0) {
-        allRowsWrap.classList.remove('hidden');
-        allRowsTbody.innerHTML = parsedStatementBuffer.map(tx => {
-          const isIn = tx.signedVal > 0;
-          const activeColId = tx.chosenColId || 'zakupy_przelewy';
+      allRowsWrap.classList.remove('hidden');
+      allRowsTbody.innerHTML = parsedStatementBuffer.map(tx => {
+        const isIn = tx.signedVal > 0;
+        const activeColId = tx.chosenColId || 'zakupy_przelewy';
 
-          return `
-            <tr class="${isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : (tx.isUnknown ? 'bg-amber-50/60' : '')}">
-              <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${tx.date}</td>
-              <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(tx.place)}</td>
-              <td class="py-2 px-3 text-[11px]">
-                ${isIn
-                  ? `<span class="font-bold ${tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'}">${tx.isGroupPayout ? 'WYPŁATA (Nowy cykl)' : 'Przychód z pobocznego źródła'}</span>`
-                  : `<select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="px-2 py-1 rounded-lg border ${tx.isUnknown ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-700'} text-[11px] font-bold cursor-pointer">
-                      ${allCols.map(c => `<option value="${c.id}" ${c.id === activeColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
-                    </select>`
-                }
-              </td>
-              <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap ${isIn ? 'text-emerald-700' : 'text-slate-900'}">
-                ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
-              </td>
-              <td class="py-2 px-3 text-center">
-                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
-              </td>
-            </tr>
-          `;
-        }).join('');
-      } else {
-        allRowsWrap.classList.add('hidden');
-      }
+        return `
+          <tr class="${tx.alreadyInSystem ? 'bg-slate-50/80 text-slate-400' : (isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : (tx.isUnknown ? 'bg-amber-50/60' : ''))}">
+            <td class="py-2.5 px-3 whitespace-nowrap align-top">
+              ${tx.alreadyInSystem
+                ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>'
+                : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'
+              }
+            </td>
+            <td class="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap align-top">${tx.date}</td>
+            <td class="py-2.5 px-3 align-top break-words">
+              <div class="font-bold ${tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-800'} leading-snug">${escapeHtml(tx.place)}</div>
+              ${tx.rawFull && tx.rawFull !== tx.place ? `<div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${escapeHtml(tx.rawFull.slice(0, 140))}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-[11px] align-top whitespace-nowrap">
+              ${isIn
+                ? `<span class="font-bold ${tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'}">${tx.isGroupPayout ? 'WYPŁATA' : 'Przychód poboczny'}</span>`
+                : `<select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="px-2 py-1 rounded-lg border ${tx.isUnknown && !tx.alreadyInSystem ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-700'} text-[11px] font-bold cursor-pointer">
+                    ${allCols.map(c => `<option value="${c.id}" ${c.id === activeColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
+                  </select>`
+              }
+            </td>
+            <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap align-top ${isIn ? 'text-emerald-700' : (tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-900')}">
+              ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
+            </td>
+            <td class="py-2.5 px-3 text-center align-top whitespace-nowrap">
+              ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function toggleInflowAsSalary(txId, isChecked) {
@@ -2341,22 +2500,22 @@
 
         renderDetectedInflowsAndPreview();
 
-        const inflowsCount = parsedStatementBuffer.filter(t => t.signedVal > 0).length;
-        const payoutsCount = parsedStatementBuffer.filter(t => t.isGroupPayout).length;
-        const expensesCount = parsedStatementBuffer.filter(t => t.signedVal < 0).length;
-        const unknownCount = parsedStatementBuffer.filter(t => t.signedVal < 0 && t.isUnknown).length;
+        const diff = analyzePeriodDiff(parsedStatementBuffer);
+        const unknownMissingCount = parsedStatementBuffer.filter(t => t.signedVal < 0 && t.isUnknown && !t.alreadyInSystem).length;
 
         if (parsedStatementBuffer.length === 0) {
           pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
-        } else if (unknownCount > 0) {
-          pdfStatus.textContent = `Odczytano ${parsedStatementBuffer.length} pozycji (w tym ${unknownCount} nieznanych odbiorców — wskaż im kategorię w żółtej ramce poniżej, a następnie zatwierdź).`;
+        } else if (diff.missingCount === 0) {
+          pdfStatus.textContent = `Analiza zakończona: wszystkie ${diff.existingCount} operacji z okresu ${diff.minDate} – ${diff.maxDate} masz już wpisane w systemie (0 brakujących).`;
+        } else if (unknownMissingCount > 0) {
+          pdfStatus.textContent = `Analiza zakończona: znaleziono ${diff.missingCount} brakujących operacji (${diff.existingCount} już jest). Wskaż kategorię dla ${unknownMissingCount} nowych odbiorców poniżej.`;
         } else {
-          pdfStatus.textContent = `Gotowe! Wykryte wypłaty: ${payoutsCount} • Przychody poboczne: ${inflowsCount - payoutsCount} • Wydatki: ${expensesCount}. Kliknij „Zatwierdź i wczytaj od nowa”.`;
+          pdfStatus.textContent = `Analiza zakończona: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już jest w systemie (zostaną pominięte).`;
         }
 
         badge.textContent = `Plik: ${file.name} (${parsedStatementBuffer.length} pozycji)`;
         badge.classList.remove('hidden');
-        showToast(`Odczytano ${parsedStatementBuffer.length} operacji z PDF`);
+        showToast(`Przeanalizowano okres: ${diff.missingCount} nowych, ${diff.existingCount} już w systemie`);
       } catch (err) {
         pdfStatus.textContent = `Błąd odczytu pliku PDF (${file.name}): ${err.message || err}`;
         showToast('Błąd odczytu PDF');
@@ -2364,18 +2523,12 @@
       ev.target.value = '';
     }
 
-    function makeTxHash(isoDate, signedVal, place, idx) {
-      const normPlace = place.toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 24);
-      return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}|${idx}`;
-    }
-
-    function parseAndImportStatement(resetBeforeImport = true) {
+    function parseAndImportStatement() {
       if (!parsedStatementBuffer || !parsedStatementBuffer.length) {
         showToast('Najpierw wybierz plik PDF wyciągu');
         return;
       }
 
-      // Zapisujemy wybrane reguły dla operacji oznaczonych jako „Zapamiętaj”
       parsedStatementBuffer.forEach(tx => {
         if (tx.signedVal < 0 && !tx.isUnknown && tx.rememberRule && tx.chosenColId) {
           const alreadyHasRule = (appState.customRules || []).some(r => tx.place.toLowerCase().includes(r.keyword.toLowerCase()));
@@ -2386,12 +2539,8 @@
         }
       });
 
-      if (resetBeforeImport) {
-        appState.months = {};
-        ensureMonth(appState.selectedYear, appState.selectedMonth);
-      }
-
       const transactions = parsedStatementBuffer;
+      analyzePeriodDiff(transactions);
 
       const groupPayouts = transactions
         .filter(t => t.isGroupPayout && t.signedVal > 0)
@@ -2401,13 +2550,18 @@
         })
         .sort((a, b) => a.date.localeCompare(b.date));
 
+      let importedPayouts = 0;
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpHash = makeTxHash(gp.date, gp.signedVal, 'paszkowski_cykl', pIdx);
-        if (!mRec.importedHashes.includes(gpHash)) {
+        const gpFp = makeTxFingerprint(gp.date, gp.signedVal, 'paszkowski_cykl');
+        const alreadyPaid = mRec.importedHashes.includes(gpFp)
+          || (mRec.paydayStartDate === gp.date && Math.abs(sanitizeNumber(mRec.income) - gp.signedVal) < 0.01);
+
+        if (!alreadyPaid) {
           mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
-          mRec.importedHashes.push(gpHash);
+          mRec.importedHashes.push(gpFp);
+          importedPayouts++;
         }
         if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) {
           mRec.paydayStartDate = gp.date;
@@ -2418,18 +2572,25 @@
 
       let importedExpenses = 0;
       let importedSideInflows = 0;
+      let skippedDuplicates = 0;
 
-      transactions.forEach((tx, idx) => {
+      transactions.forEach(tx => {
         if (tx.isGroupPayout) return;
 
         const target = findTargetCycleForDate(tx.date);
         const rec = ensureMonth(target.year, target.month);
 
-        const txHash = makeTxHash(tx.date, tx.signedVal, tx.place, idx);
-        if (rec.importedHashes.includes(txHash)) return;
-        rec.importedHashes.push(txHash);
+        const baseFp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
+        const indexedFp = `${baseFp}#${tx.occurrenceIndex}`;
+
+        if (tx.alreadyInSystem || rec.importedHashes.includes(indexedFp)) {
+          if (!rec.importedHashes.includes(indexedFp)) rec.importedHashes.push(indexedFp);
+          skippedDuplicates++;
+          return;
+        }
 
         if (tx.signedVal > 0) {
+          rec.importedHashes.push(indexedFp);
           rec.sideInflowsList.push({
             date: tx.date,
             note: tx.place,
@@ -2443,12 +2604,19 @@
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
+        if (isDuplicateOfExistingManualEntry(rec, tx.date, amount)) {
+          rec.importedHashes.push(indexedFp);
+          skippedDuplicates++;
+          return;
+        }
+
+        rec.importedHashes.push(indexedFp);
         const colId = tx.chosenColId || classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0).col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
           amount,
-          note: tx.place.slice(0, 65),
+          note: tx.place.slice(0, 85),
           method: 'card',
           date: tx.date,
           subCategory: colId.startsWith('custom_') ? 'Inne' : null
@@ -2466,9 +2634,11 @@
       }
 
       saveState();
+      renderDetectedInflowsAndPreview();
+      const totalAdded = importedExpenses + importedSideInflows + importedPayouts;
       document.getElementById('statementResultInfo').textContent =
-        `Zapisano • cykle wypłat: ${groupPayouts.length} • przychody poboczne: ${importedSideInflows} • wydatki: ${importedExpenses}.`;
-      showFileLoadedAndRefresh(`Cykle: ${groupPayouts.length} • Przychody poboczne: ${importedSideInflows} • Wydatki: ${importedExpenses}`);
+        `Gotowe! Dopisano nowych pozycji: ${totalAdded} (wydatki: ${importedExpenses}, przychody poboczne: ${importedSideInflows}, wypłaty: ${importedPayouts}) • pominięto duplikatów: ${skippedDuplicates}.`;
+      showFileLoadedAndRefresh(`Dopisano nowych: ${totalAdded} • pominięto istniejących: ${skippedDuplicates}`);
     }
 
     function getColSum(rec, colId) {
@@ -2791,7 +2961,7 @@
     }
 
     /* =========================================================================
-       PEŁNA EDYCJA WIERSZA (ZMIANA KATEGORII, CYKLU, KWOTY, POZYCJI I ZDJĘCIA)
+       PEŁNA EDYCJA WIERSZA
        ========================================================================= */
     function setModalMethod(m) {
       modalCtx.method = m === 'card' ? 'card' : 'cash';
