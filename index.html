@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v4.8</title>
+  <title>Wydatki — System Budżetu v4.9</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v4.8 • Pełne cykle od wypłaty do wypłaty</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v4.9 • Legenda reguł i rozpiska paragonów</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v4.8</div>
+            <div class="text-xs font-medium text-slate-400">System v4.9</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -166,6 +166,14 @@
             <span>Wyciąg z banku (PDF)</span>
           </span>
         </button>
+
+        <button type="button" onclick="switchTab('legend')" id="nav-legend" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            <span>Legenda / Reguły</span>
+          </span>
+          <span id="badge-rules-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-700">0</span>
+        </button>
       </div>
 
       <div class="space-y-1">
@@ -173,7 +181,7 @@
 
         <button type="button" onclick="switchTab('sums')" id="nav-sums" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
           <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             <span>Podsumowanie sum</span>
           </span>
         </button>
@@ -269,6 +277,7 @@
         <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
         <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
         <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku (PDF)</button>
+        <button type="button" onclick="switchTab('legend')" id="quicktab-legend" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Legenda / Reguły</button>
         <button type="button" onclick="switchTab('sums')" id="quicktab-sums" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Sumy</button>
       </div>
     </div>
@@ -346,12 +355,12 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Szybkie akcje</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Dodaj paragon ze zdjęciem, wpisz gotówkę bez paragonu, wczytaj wyciąg PDF z ING lub utwórz kolumnę Wakacje.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Dodaj paragon ze zdjęciem, wpisz gotówkę bez paragonu, wczytaj wyciąg PDF z ING lub ustaw własne reguły w Legendzie.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
           <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg PDF (ING)</button>
-          <button type="button" onclick="switchTab('categories')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Paski kategorii</button>
+          <button type="button" onclick="switchTab('legend')" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer">Legenda / Reguły</button>
           <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Kolumna (Wakacje)</button>
         </div>
       </div>
@@ -362,7 +371,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i kolumn</h3>
-          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny (np. Wakacje), aby otworzyć jej równą tabelę Lp. z sumą &Sigma;.</p>
+          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny, aby otworzyć jej tabelę Lp. z sumą &Sigma;.</p>
         </div>
         <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
           + Dodaj kolumnę (np. Wakacje)
@@ -416,13 +425,13 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Zdjęcie paragonu</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Dodaj zdjęcie paragonu</h3>
-            <p class="text-xs text-slate-500">System odczyta paragon, skompresuje zdjęcie (oszczędność miejsca) i wypisze dane w punktach.</p>
+            <p class="text-xs text-slate-500">System odczyta datę, sklep oraz poszczególne pozycje z cenami (z możliwością edycji przed zapisem).</p>
           </div>
 
           <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-5 text-center cursor-pointer bg-slate-50/70">
             <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="handleReceiptUpload(event)" class="hidden" />
             <div class="text-sm font-bold text-slate-800">Kliknij, aby dodać lub zrobić zdjęcie paragonu</div>
-            <div class="text-xs text-slate-400 mt-1">JPG / PNG • Automatyczna kompresja + OCR</div>
+            <div class="text-xs text-slate-400 mt-1">JPG / PNG • Odczyt daty, pozycji i kompresja</div>
           </label>
 
           <div id="receiptOcrProgress" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl p-3"></div>
@@ -430,6 +439,20 @@
           <div id="receiptPointsCard" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Odczyt paragonu w punktach:</div>
             <ul id="receiptPointsList" class="list-disc pl-5 space-y-1 text-xs text-slate-800 font-medium"></ul>
+          </div>
+
+          <!-- POZYCJE Z PARAGONU (NA CO POSZŁY PIENIĄDZE) -->
+          <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-blue-950">Pozycje na paragonie (na co poszły pieniądze)</div>
+                <div class="text-[11px] text-blue-700">Rozwiniesz je później w tabeli kategorii</div>
+              </div>
+              <button type="button" onclick="addDraftReceiptItem()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">+ Pozycja</button>
+            </div>
+            <div id="draftReceiptItemsList" class="space-y-1.5">
+              <div class="text-[11px] text-slate-500">Brak pozycji — wczytaj paragon lub kliknij „+ Pozycja”, aby wpisać produkty ręcznie.</div>
+            </div>
           </div>
 
           <div id="receiptPreviewWrapper" class="hidden space-y-2">
@@ -445,13 +468,13 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Przydatne przy płatności gotówką lub gdy zgubisz paragon — system sam przypisze wpis do cyklu od wypłaty do kolejnej wypłaty.</p>
+            <p class="text-xs text-slate-500">Data paragonu zostaje dokładnie taka, jaką odczytano lub wpisano — system nie zamienia jej na dzisiejszą.</p>
           </div>
 
           <div class="space-y-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Co kupiłeś / gdzie były zakupy</label>
-              <input type="text" id="entryWhatPlace" oninput="autoSortEntry()" placeholder="np. Biedronka zakupy, Orlen paliwo, Park wodny wakacje" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-medium" />
+              <input type="text" id="entryWhatPlace" oninput="autoSortEntry()" placeholder="np. Biedronka zakupy, Orlen paliwo, Rata kredytu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-medium" />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -460,8 +483,8 @@
                 <input type="text" id="entryAmount" placeholder="np. 34,50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-extrabold text-right" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kiedy (data)</label>
-                <input type="date" id="entryDate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-semibold" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kiedy (data paragonu / zakupu)</label>
+                <input type="date" id="entryDate" onchange="onEntryDateChanged()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-semibold" />
               </div>
             </div>
 
@@ -491,8 +514,13 @@
               </div>
             </div>
 
+            <div class="flex items-center justify-between rounded-xl bg-violet-50 border border-violet-200 px-3 py-2 text-xs">
+              <span class="text-violet-900 font-semibold">Zapamiętać ten sklep/odbiorcę w Legendzie?</span>
+              <button type="button" onclick="saveRuleFromReceiptForm()" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold cursor-pointer">+ Zapisz regułę</button>
+            </div>
+
             <div id="entryAutoSummary" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
-              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty.
+              System automatycznie przypisze wpis do odpowiedniego cyklu od wypłaty z zachowaniem dokładnej daty.
             </div>
 
             <button type="button" onclick="saveSmartEntry()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition cursor-pointer">
@@ -508,7 +536,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.8 (naprawiona 1. strona • pełne 126 operacji)</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.9 (współpracuje z Twoją Legendą reguł)</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
             <p class="text-xs text-slate-500">Każda wypłata od <strong>Grupa Paszkowski</strong> zamyka poprzedni okres dzień przed sobą i otwiera nowy miesiąc rozliczeniowy.</p>
           </div>
@@ -541,7 +569,7 @@
           <pre id="rawPdfTextContent" class="max-h-60 overflow-y-auto text-[11px] leading-relaxed font-mono whitespace-pre-wrap text-slate-200"></pre>
         </div>
 
-        <!-- KROK 1: WYKRYTE WPŁYWY (+) — PODZIAŁ NA WYPŁATĘ GRUPA PASZKOWSKI I PRZYCHÓD POBOCZNY -->
+        <!-- KROK 1: WYKRYTE WPŁYWY (+) -->
         <div id="detectedInflowsBox" class="hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/60 p-4 space-y-3">
           <div>
             <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">1. Wykryte wpływy na konto (+) — podział na WYPŁATĘ (Grupa Paszkowski) i PRZYCHÓD POBOCZNY:</div>
@@ -550,13 +578,13 @@
           <div id="detectedInflowsList" class="space-y-2"></div>
         </div>
 
-        <!-- KROK 2: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI -->
+        <!-- KROK 2: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI + SZYBKA NAUKA LEGENDY -->
         <div id="detectedAllRowsWrap" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-800">2. Wszystkie odczytane operacje z pliku PDF (sprawdź przed zapisem):</span>
+            <span class="text-xs font-extrabold text-slate-800">2. Wszystkie odczytane operacje z pliku PDF (możesz od razu przypisać odbiorcę do Legendy):</span>
             <span id="pdfParsedSummaryChip" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold"></span>
           </div>
-          <div class="max-h-72 overflow-y-auto">
+          <div class="max-h-80 overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead class="bg-slate-100 text-slate-600 sticky top-0">
                 <tr>
@@ -564,6 +592,7 @@
                   <th class="py-2 px-3">Opis / Miejsce / Nadawca</th>
                   <th class="py-2 px-3">Kategoria</th>
                   <th class="py-2 px-3 text-right">Kwota</th>
+                  <th class="py-2 px-3 text-center">Legenda</th>
                 </tr>
               </thead>
               <tbody id="detectedAllRowsTbody" class="divide-y divide-slate-100"></tbody>
@@ -583,7 +612,59 @@
       </div>
     </section>
 
-    <!-- 5. PODSUMOWANIE SUM -->
+    <!-- 5. LEGENDA / REGUŁY PRZYPISYWANIA -->
+    <section id="tab-legend" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Uczący się słownik kategorii</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Legenda przypisywania sklepów i odbiorców</h3>
+          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii (np. ratę kredytu do Paliwa), wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Od tej chwili system będzie automatycznie kierował takie operacje dokładnie tam.</p>
+        </div>
+
+        <!-- FORMULARZ DODAWANIA REGUŁY -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-violet-50/60 border border-violet-200 rounded-2xl p-4 items-end">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa sklepu / odbiorcy (lub jej fragment)</label>
+            <input type="text" id="legendKeywordInput" placeholder="np. Kredyt, Santander, Rata, Orlen..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Przypisz zawsze do kategorii</label>
+            <select id="legendCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
+          </div>
+          <button type="button" onclick="addCustomLegendRuleFromTab()" class="py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer">
+            + Dodaj regułę do Legendy
+          </button>
+        </div>
+
+        <!-- TWOJE WŁASNE REGUŁY -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (najwyższy priorytet)</h4>
+            <span id="customRulesCountLabel" class="text-xs font-semibold text-slate-500">0 reguł</span>
+          </div>
+          <div class="rounded-2xl border border-slate-200 overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-600">
+                <tr>
+                  <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy</th>
+                  <th class="py-2.5 px-3">Kategoria docelowa</th>
+                  <th class="py-2.5 px-3 text-right">Akcja</th>
+                </tr>
+              </thead>
+              <tbody id="customLegendRulesTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- WBUDOWANA LEGENDA SYSTEMU -->
+        <div class="space-y-2 pt-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Domyślna legenda systemu (słowa kluczowe dla kategorii)</h4>
+          <div id="builtInLegendList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PODSUMOWANIE SUM -->
     <section id="tab-sums" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
@@ -595,6 +676,33 @@
     </section>
 
   </main>
+
+  <!-- MODAL: SZYBKIE PRZYPISANIE REGUŁY Z TABELI / PDF -->
+  <div id="quickRuleModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Zapamiętaj regułę w Legendzie</h3>
+        <button type="button" onclick="closeQuickRuleModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">System zawsze przypisze operacje zawierające poniższą nazwę do wybranej kategorii:</p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nazwa odbiorcy / sklepu</label>
+        <input type="text" id="quickRuleKeywordInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Kategoria docelowa</label>
+        <select id="quickRuleCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
+      </div>
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="quickRuleMoveExisting" checked class="w-4 h-4 accent-violet-600 rounded" />
+        <span>Przenieś od razu istniejące pasujące wpisy w bieżącym cyklu do tej kategorii</span>
+      </label>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeQuickRuleModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
+        <button type="button" onclick="saveQuickRuleModal()" class="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold cursor-pointer">Zapisz w Legendzie</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: NOWA KOLUMNA -->
   <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -616,9 +724,9 @@
     </div>
   </div>
 
-  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA -->
+  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA + POZYCJE PARAGONU -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="cellModalTitle" class="text-base font-extrabold text-slate-900">Wpis</h3>
         <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
@@ -655,6 +763,15 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
           <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold text-right" />
         </div>
+      </div>
+
+      <!-- POZYCJE PARAGONU W EDYCJI -->
+      <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-blue-950">Pozycje paragonu (szczegóły zakupów)</span>
+          <button type="button" onclick="addModalReceiptItem()" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold cursor-pointer">+ Pozycja</button>
+        </div>
+        <div id="mReceiptItemsList" class="space-y-1.5"></div>
       </div>
 
       <div id="mReceiptPreviewBox" class="hidden space-y-1.5 pt-1">
@@ -699,18 +816,19 @@
     const AVAILABLE_YEARS = [2025, 2026, 2027, 2028];
 
     const BASE_CATEGORIES = [
-      { id: 'jedzenie', name: 'Jedzenie', isCustom: false, color: 'bg-emerald-500' },
-      { id: 'paliwo', name: 'Paliwo', isCustom: false, color: 'bg-amber-500' },
-      { id: 'auto', name: 'Auto', isCustom: false, color: 'bg-slate-600' },
-      { id: 'zdrowie', name: 'Zdrowie', isCustom: false, color: 'bg-rose-500' },
-      { id: 'alkohol', name: 'Alkohol', isCustom: false, color: 'bg-purple-500' },
-      { id: 'akcesoria', name: 'Akcesoria', isCustom: false, color: 'bg-cyan-500' },
-      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false, color: 'bg-indigo-500' },
-      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false, color: 'bg-blue-500' }
+      { id: 'jedzenie', name: 'Jedzenie', isCustom: false, color: 'bg-emerald-500', keywords: 'Biedronka, Dino, Lidl, Auchan, Kaufland, Żabka, McDonald, KFC, kebab, pizza, piekarnia, sklep spożywczy' },
+      { id: 'paliwo', name: 'Paliwo', isCustom: false, color: 'bg-amber-500', keywords: 'Orlen, BP, Shell, Circle K, Avia, Moya, MOL, tankowanie, diesel, benzyna, LPG' },
+      { id: 'kredyty', name: 'Kredyty i raty', isCustom: false, color: 'bg-rose-600', keywords: 'Kredyt, rata, pożyczka, Alior, Santander Consumer, Provident, PayPo, Klarna, spłata raty' },
+      { id: 'auto', name: 'Auto', isCustom: false, color: 'bg-slate-600', keywords: 'Myjnia, mechanik, olej, opony, ubezpieczenie OC/AC, Ergo Hestia, Link4, Inter Cars, parking, autostrada' },
+      { id: 'zdrowie', name: 'Zdrowie', isCustom: false, color: 'bg-pink-500', keywords: 'Apteka, lekarz, stomatolog, dentysta, leki, poradnia, Medicover, Luxmed' },
+      { id: 'alkohol', name: 'Alkohol', isCustom: false, color: 'bg-purple-500', keywords: 'Piwo, wódka, wino, whisky, alkohol, monopolowy, Żubr, Tyskie, Lech' },
+      { id: 'akcesoria', name: 'Akcesoria', isCustom: false, color: 'bg-cyan-500', keywords: 'Rossmann, Hebe, Pepco, Action, Dealz, Cropp, Sinsay, Empik, Mrówka' },
+      { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false, color: 'bg-indigo-500', keywords: 'Netflix, Spotify, YouTube, PlayStation, Apple, Google One, kino, bilety, aquapark, muzeum' },
+      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false, color: 'bg-blue-500', keywords: 'Allegro, InPost, Vinted, przelew BLIK na telefon, pozostałe przelewy i zakupy' }
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v4_8_paszkowski';
+    const STORAGE_KEY = 'wydatki_ing_v4_9_legend';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -723,14 +841,18 @@
       activeStripId: 'jedzenie',
       selectedYear: DEFAULT_YEAR,
       selectedMonth: DEFAULT_MONTH,
+      customRules: [],
       months: {}
     };
 
     let entryMethod = 'cash';
     let receiptImageData = null;
+    let draftReceiptItems = [];
+    let userEditedEntryDate = false;
+    let expandedReceiptRows = new Set();
     let parsedStatementBuffer = [];
     let rawDebugLinesBuffer = [];
-    let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false };
+    let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false, items: [] };
 
     function getTodayISO() {
       const d = new Date();
@@ -763,6 +885,7 @@
         entries: {
           jedzenie: [],
           paliwo: [],
+          kredyty: [],
           auto: [],
           zdrowie: [],
           alkohol: [],
@@ -785,6 +908,9 @@
       if (!Array.isArray(obj.customColumns)) obj.customColumns = [];
       if (!Array.isArray(obj.importedHashes)) obj.importedHashes = [];
       if (!obj.entries || typeof obj.entries !== 'object') obj.entries = createEmptyMonth().entries;
+      BASE_CATEGORIES.forEach(bc => {
+        if (!Array.isArray(obj.entries[bc.id])) obj.entries[bc.id] = [];
+      });
       return obj;
     }
 
@@ -817,6 +943,14 @@
       return Math.max(0, Math.round(v * 100) / 100);
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -843,6 +977,7 @@
           pinCode: appState.pinCode,
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
+          customRules: appState.customRules || [],
           months: appState.months
         }));
       } catch (e) {
@@ -859,6 +994,7 @@
           if (parsed.pinCode) appState.pinCode = String(parsed.pinCode);
           if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
           if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
+          if (Array.isArray(parsed.customRules)) appState.customRules = parsed.customRules;
           if (parsed.months && typeof parsed.months === 'object') appState.months = parsed.months;
         }
       } catch (e) {}
@@ -868,12 +1004,13 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '4.8',
+        version: '4.9',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
+          customRules: appState.customRules || [],
           months: appState.months
         }
       };
@@ -901,6 +1038,7 @@
           if (stateObj.pinCode) appState.pinCode = String(stateObj.pinCode);
           if (AVAILABLE_YEARS.includes(stateObj.selectedYear)) appState.selectedYear = stateObj.selectedYear;
           if (stateObj.selectedMonth >= 1 && stateObj.selectedMonth <= 12) appState.selectedMonth = stateObj.selectedMonth;
+          if (Array.isArray(stateObj.customRules)) appState.customRules = stateObj.customRules;
           appState.months = stateObj.months;
           saveState();
           closeSidebar();
@@ -980,7 +1118,7 @@
     function switchTab(tab) {
       appState.activeTab = tab;
       closeSidebar();
-      ['dashboard', 'categories', 'receipt', 'statement', 'sums'].forEach(t => {
+      ['dashboard', 'categories', 'receipt', 'statement', 'legend', 'sums'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById(`nav-${t}`);
         if (nav) {
@@ -1001,6 +1139,7 @@
         categories: 'Paski kategorii',
         receipt: 'Paragon / Gotówka',
         statement: 'Wyciąg z banku (PDF)',
+        legend: 'Legenda / Reguły',
         sums: 'Podsumowanie sum'
       };
       document.getElementById('topBarTitle').textContent = names[tab] || 'Wydatki';
@@ -1118,13 +1257,35 @@
       showToast('Usunięto kolumnę');
     }
 
+    /* =========================================================================
+       KLASYFIKATOR Z UWZGLĘDNIENIEM WŁASNEJ LEGENDY UŻYTKOWNIKA (NAJWYŻSZY PRIORYTET)
+       ========================================================================= */
     function classifyPurchase(placeText, hasCustomCol) {
       const t = (placeText || '').toLowerCase();
+
+      // 1. NAJPIERW SPRAWDZAMY WŁASNE REGUŁY Z ZAKŁADKI „LEGENDA / REGUŁY”
+      const userRules = appState.customRules || [];
+      for (let i = userRules.length - 1; i >= 0; i--) {
+        const rule = userRules[i];
+        const kw = (rule.keyword || '').trim().toLowerCase();
+        if (kw && t.includes(kw)) {
+          return {
+            isTrip: rule.colId.startsWith('custom_'),
+            col: rule.colId,
+            sub: 'Inne',
+            matchedRule: rule.keyword
+          };
+        }
+      }
+
+      // 2. DOMYŚLNA LOGIKA SYSTEMU
       const isTrip = hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
       let col = 'zakupy_przelewy';
       let sub = 'Inne';
 
-      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
+      if (/kredyt|rata|pożyczk|pozyczk|santander consumer|alior|provident|paypo|klarna|spłata rat|splata rat/.test(t)) {
+        col = 'kredyty'; sub = 'Inne';
+      } else if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
         col = 'paliwo'; sub = 'Paliwo';
       } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
         col = 'alkohol'; sub = 'Alkohol';
@@ -1140,7 +1301,113 @@
         col = 'akcesoria'; sub = 'Inne';
       }
 
-      return { isTrip, col, sub };
+      return { isTrip, col, sub, matchedRule: null };
+    }
+
+    function upsertCustomLegendRule(keyword, colId, moveExistingInCurrentCycle = true) {
+      const cleanKw = (keyword || '').trim();
+      if (!cleanKw || !colId) return;
+
+      const existingIdx = appState.customRules.findIndex(r => r.keyword.toLowerCase() === cleanKw.toLowerCase());
+      if (existingIdx >= 0) {
+        appState.customRules[existingIdx].colId = colId;
+      } else {
+        appState.customRules.push({
+          id: 'rule_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          keyword: cleanKw,
+          colId
+        });
+      }
+
+      let movedCount = 0;
+      if (moveExistingInCurrentCycle) {
+        const rec = getCurrentMonth();
+        const kwLow = cleanKw.toLowerCase();
+        Object.keys(rec.entries).forEach(srcColId => {
+          if (srcColId === colId) return;
+          const keep = [];
+          (rec.entries[srcColId] || []).forEach(item => {
+            if ((item.note || '').toLowerCase().includes(kwLow)) {
+              if (!rec.entries[colId]) rec.entries[colId] = [];
+              rec.entries[colId].push(item);
+              movedCount++;
+            } else {
+              keep.push(item);
+            }
+          });
+          rec.entries[srcColId] = keep;
+        });
+      }
+
+      saveState();
+      if (parsedStatementBuffer.length > 0) {
+        renderDetectedInflowsAndPreview();
+      }
+      renderAll();
+
+      const catName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
+      showToast(
+        movedCount > 0
+          ? `Zapisano regułę „${cleanKw}” → ${catName} (przeniesiono ${movedCount} wpisów)`
+          : `Zapisano regułę: „${cleanKw}” → ${catName}`
+      );
+    }
+
+    function addCustomLegendRuleFromTab() {
+      const kw = document.getElementById('legendKeywordInput').value.trim();
+      const colId = document.getElementById('legendCategorySelect').value;
+      if (!kw) {
+        showToast('Wpisz nazwę sklepu lub odbiorcy');
+        return;
+      }
+      document.getElementById('legendKeywordInput').value = '';
+      upsertCustomLegendRule(kw, colId, true);
+    }
+
+    function deleteCustomLegendRule(ruleId) {
+      appState.customRules = (appState.customRules || []).filter(r => r.id !== ruleId);
+      saveState();
+      if (parsedStatementBuffer.length > 0) renderDetectedInflowsAndPreview();
+      renderAll();
+      showToast('Usunięto regułę z Legendy');
+    }
+
+    function openQuickRuleModal(defaultKeyword, defaultColId) {
+      const rec = getCurrentMonth();
+      const cols = getAllColumns(rec);
+      const sel = document.getElementById('quickRuleCategorySelect');
+      sel.innerHTML = cols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
+      if (defaultColId && cols.some(c => c.id === defaultColId)) sel.value = defaultColId;
+
+      document.getElementById('quickRuleKeywordInput').value = defaultKeyword || '';
+      document.getElementById('quickRuleMoveExisting').checked = true;
+      document.getElementById('quickRuleModal').classList.remove('hidden');
+    }
+
+    function closeQuickRuleModal() {
+      document.getElementById('quickRuleModal').classList.add('hidden');
+    }
+
+    function saveQuickRuleModal() {
+      const kw = document.getElementById('quickRuleKeywordInput').value.trim();
+      const colId = document.getElementById('quickRuleCategorySelect').value;
+      const moveEx = document.getElementById('quickRuleMoveExisting').checked;
+      if (!kw) {
+        showToast('Podaj nazwę odbiorcy lub sklepu');
+        return;
+      }
+      closeQuickRuleModal();
+      upsertCustomLegendRule(kw, colId, moveEx);
+    }
+
+    function saveRuleFromReceiptForm() {
+      const place = document.getElementById('entryWhatPlace').value.trim();
+      const colId = document.getElementById('entryColumnSelect').value;
+      if (!place) {
+        showToast('Najpierw wpisz nazwę sklepu lub odbiorcy powyżej');
+        return;
+      }
+      openQuickRuleModal(place, colId);
     }
 
     function classifySideIncomeLabel(rawText, cleanPlace) {
@@ -1157,11 +1424,21 @@
       return `Przychód poboczny: ${cleanPlace}`;
     }
 
+    /* =========================================================================
+       PARAGON / GOTÓWKA + ZACHOWANIE DATY PARAGONU + ROZPISKA POZYCJI
+       ========================================================================= */
     function initEntryForm() {
       const dInp = document.getElementById('entryDate');
-      if (!dInp.value) dInp.value = getTodayISO();
+      if (!dInp.value && !userEditedEntryDate) {
+        dInp.value = getTodayISO();
+      }
       setEntryMethod(entryMethod);
       populateEntryColumns();
+      renderDraftReceiptItems();
+    }
+
+    function onEntryDateChanged() {
+      userEditedEntryDate = true;
     }
 
     function populateEntryColumns() {
@@ -1199,17 +1476,95 @@
       const sel = document.getElementById('entryColumnSelect');
 
       if (res.isTrip && customCols.length > 0) {
-        sel.value = customCols[0].id;
+        const targetCustom = customCols.find(c => c.id === res.col) || customCols[0];
+        sel.value = targetCustom.id;
         toggleSubcatSelect();
         document.getElementById('entrySubcatSelect').value = res.sub;
-        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do: <strong>${customCols[0].name}</strong> (${res.sub})`;
+        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do: <strong>${targetCustom.name}</strong>${res.matchedRule ? ` (reguła Legendy: „${res.matchedRule}”)` : ` (${res.sub})`}`;
       } else {
         sel.value = res.col;
         toggleSubcatSelect();
         document.getElementById('entrySubcatSelect').value = res.sub;
         const cName = BASE_CATEGORIES.find(c => c.id === res.col)?.name || res.col;
-        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do kategorii: <strong>${cName}</strong>`;
+        document.getElementById('entryAutoSummary').innerHTML = `Przypisano do kategorii: <strong>${cName}</strong>${res.matchedRule ? ` (reguła Legendy: „${res.matchedRule}”)` : ''}`;
       }
+    }
+
+    function extractDateFromReceiptText(text) {
+      // 1. Format RRRR-MM-DD lub RRRR.MM.DD lub RRRR/MM/DD
+      const isoMatch = text.match(/\b(202[4-9])[-./](0[1-9]|1[0-2])[-./](0[1-9]|[12]\d|3[01])\b/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      }
+      // 2. Polski format DD.MM.RRRR lub DD-MM-RRRR lub DD/MM/RRRR
+      const plMatch = text.match(/\b(0[1-9]|[12]\d|3[01])[-./](0[1-9]|1[0-2])[-./](202[4-9])\b/);
+      if (plMatch) {
+        return `${plMatch[3]}-${plMatch[2]}-${plMatch[1]}`;
+      }
+      return null;
+    }
+
+    function extractLineItemsFromReceiptText(text, totalAmount) {
+      const items = [];
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
+      const ignoreRe = /suma|razem|ptu|vat|sprzeda[żz]|got[óo]wka|karta|reszta|paragon|fiskaln|nip|data|godz|kasjer|rabat|podatek/i;
+
+      for (const line of lines) {
+        if (ignoreRe.test(line)) continue;
+        // Szukamy nazwy produktu i ceny na końcu linii (np. "CHLEB WIEJSKI 1 x 5,49 5,49 A")
+        const m = line.match(/^([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9 .,\-"/()]{3,36}?)\s+(?:\d+\s*[x*]\s*\d+[.,]\d{2}\s+)?(\d{1,4}[.,]\d{2})\s*[A-Z]?$/);
+        if (m) {
+          const itemName = m[1].replace(/\s+/g, ' ').trim();
+          const price = parseFloat(m[2].replace(',', '.'));
+          if (itemName.length >= 2 && isFinite(price) && price > 0 && (!totalAmount || price < totalAmount)) {
+            items.push({ name: itemName, price: Math.round(price * 100) / 100 });
+          }
+        }
+      }
+      return items.slice(0, 35);
+    }
+
+    function renderDraftReceiptItems() {
+      const wrap = document.getElementById('draftReceiptItemsList');
+      if (!wrap) return;
+      if (!draftReceiptItems.length) {
+        wrap.innerHTML = `<div class="text-[11px] text-slate-500">Brak pozycji — wczytaj paragon lub kliknij „+ Pozycja”, aby wpisać produkty ręcznie.</div>`;
+        return;
+      }
+      wrap.innerHTML = draftReceiptItems.map((it, idx) => `
+        <div class="flex items-center gap-1.5">
+          <input
+            type="text"
+            value="${escapeHtml(it.name)}"
+            placeholder="Nazwa towaru..."
+            onchange="draftReceiptItems[${idx}].name = this.value"
+            class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium"
+          />
+          <input
+            type="text"
+            value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}"
+            placeholder="0,00"
+            onchange="updateDraftReceiptItemPrice(${idx}, this.value)"
+            class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right"
+          />
+          <button type="button" onclick="removeDraftReceiptItem(${idx})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addDraftReceiptItem() {
+      draftReceiptItems.push({ name: '', price: 0 });
+      renderDraftReceiptItems();
+    }
+
+    function removeDraftReceiptItem(idx) {
+      draftReceiptItems.splice(idx, 1);
+      renderDraftReceiptItems();
+    }
+
+    function updateDraftReceiptItemPrice(idx, raw) {
+      const val = parseAmount(raw);
+      draftReceiptItems[idx].price = val || 0;
     }
 
     function compressReceiptImage(dataUrl, maxWidth = 850, quality = 0.62) {
@@ -1242,7 +1597,7 @@
         const rawDataUrl = e.target.result;
         const prog = document.getElementById('receiptOcrProgress');
         prog.classList.remove('hidden');
-        prog.textContent = 'Kompresuję zdjęcie i odczytuję tekst paragonu...';
+        prog.textContent = 'Kompresuję zdjęcie i odczytuję datę, sklep oraz pozycje paragonu...';
 
         receiptImageData = await compressReceiptImage(rawDataUrl);
         document.getElementById('receiptPreviewImg').src = receiptImageData;
@@ -1250,20 +1605,29 @@
 
         let place = document.getElementById('entryWhatPlace').value.trim() || 'Zakupy z paragonu';
         let amountVal = parseAmount(document.getElementById('entryAmount').value);
-        const dateVal = document.getElementById('entryDate').value || getTodayISO();
+        let detectedDate = null;
 
         try {
           if (window.Tesseract) {
             const { data: { text } } = await Tesseract.recognize(rawDataUrl, 'pol+eng');
             const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
             const foundPlace = lines.find(l => !/paragon|fiskalny|nip|pln|suma/i.test(l));
-            if (foundPlace) place = foundPlace.slice(0, 40);
+            if (foundPlace) place = foundPlace.slice(0, 45);
+
+            // Odczyt dokładnej daty paragonu (np. 29.11.2026 -> 2026-11-29)
+            detectedDate = extractDateFromReceiptText(text);
 
             const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)]
               .map(m => parseFloat(m[1].replace(',', '.')))
               .filter(n => isFinite(n) && n > 0 && n <= MAX_REASONABLE_PLN);
             if (nums.length && (!amountVal || amountVal <= 0)) {
               amountVal = Math.max(...nums);
+            }
+
+            // Odczyt poszczególnych pozycji z paragonu
+            const parsedItems = extractLineItemsFromReceiptText(text, amountVal);
+            if (parsedItems.length > 0) {
+              draftReceiptItems = parsedItems;
             }
           }
         } catch (err) {}
@@ -1272,6 +1636,14 @@
         if (place) document.getElementById('entryWhatPlace').value = place;
         if (amountVal && amountVal > 0) document.getElementById('entryAmount').value = amountVal.toFixed(2).replace('.', ',');
 
+        // Ustawiamy datę z paragonu w polu daty i blokujemy jej nadpisanie
+        if (detectedDate) {
+          document.getElementById('entryDate').value = detectedDate;
+          userEditedEntryDate = true;
+        }
+        const finalDateForPreview = document.getElementById('entryDate').value || getTodayISO();
+
+        renderDraftReceiptItems();
         autoSortEntry();
         const colSel = document.getElementById('entryColumnSelect');
         const colLabel = colSel.options[colSel.selectedIndex]?.text || 'Kategoria';
@@ -1279,8 +1651,9 @@
         const pts = [
           `Co / gdzie: ${place || 'Nie podano'}`,
           `Kategoria / kolumna: ${colLabel}`,
-          `Kiedy: ${dateVal}`,
-          `Kwota: ${amountVal ? formatPLN(amountVal) : 'Wpisz po prawej stronie'}`
+          `Data paragonu: ${finalDateForPreview}${detectedDate ? ' (odczytana z paragonu)' : ''}`,
+          `Kwota łączna: ${amountVal ? formatPLN(amountVal) : 'Wpisz po prawej stronie'}`,
+          `Odczytane pozycje na paragonie: ${draftReceiptItems.length} szt.`
         ];
         document.getElementById('receiptPointsList').innerHTML = pts.map(p => `<li>${p}</li>`).join('');
         document.getElementById('receiptPointsCard').classList.remove('hidden');
@@ -1298,24 +1671,30 @@
     function saveSmartEntry() {
       const note = document.getElementById('entryWhatPlace').value.trim() || 'Wydatek';
       const amount = parseAmount(document.getElementById('entryAmount').value);
-      const dateStr = document.getElementById('entryDate').value || getTodayISO();
+      const rawDateField = document.getElementById('entryDate').value;
+      // Zachowujemy dokładną datę wybraną/odczytaną w polu — NIGDY nie zamieniamy jej na dzisiejszą
+      const dateStr = (rawDateField && /^\d{4}-\d{2}-\d{2}$/.test(rawDateField)) ? rawDateField : getTodayISO();
 
       if (!amount || amount <= 0) {
         showToast('Wpisz kwotę większą niż 0 zł');
         return;
       }
 
-      let target = { year: appState.selectedYear, month: appState.selectedMonth };
-      if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        target = findTargetCycleForDate(dateStr);
-        appState.selectedYear = target.year;
-        appState.selectedMonth = target.month;
-      }
+      const target = findTargetCycleForDate(dateStr);
+      appState.selectedYear = target.year;
+      appState.selectedMonth = target.month;
 
       const rec = ensureMonth(target.year, target.month);
       const colId = document.getElementById('entryColumnSelect').value;
       const isCustom = colId.startsWith('custom_');
       const subCategory = isCustom ? document.getElementById('entrySubcatSelect').value : null;
+
+      const cleanReceiptItems = (draftReceiptItems || [])
+        .filter(it => (it.name || '').trim().length > 0 || Number(it.price) > 0)
+        .map(it => ({
+          name: (it.name || 'Pozycja').trim(),
+          price: sanitizeNumber(it.price)
+        }));
 
       if (!rec.entries[colId]) rec.entries[colId] = [];
       rec.entries[colId].push({
@@ -1324,26 +1703,24 @@
         method: entryMethod,
         date: dateStr,
         subCategory,
-        receiptImg: receiptImageData || null
+        receiptImg: receiptImageData || null,
+        receiptItems: cleanReceiptItems
       });
 
       document.getElementById('entryWhatPlace').value = '';
       document.getElementById('entryAmount').value = '';
+      draftReceiptItems = [];
+      userEditedEntryDate = false;
+      renderDraftReceiptItems();
       clearReceiptImage();
       appState.activeStripId = colId;
       saveState();
       switchTab('categories');
-      showToast(`Dodano ${formatPLN(amount)} do cyklu ${getMonthTitle(target.year, target.month)}`);
+      showToast(`Zapisano ${formatPLN(amount)} z datą ${dateStr} w cyklu ${getMonthTitle(target.year, target.month)}`);
     }
 
     /* =========================================================================
-       SILNIK ING PDF v4.8:
-       - Poprawiona dolna granica tabeli (tableBottomY): szuka stopki wyłącznie
-         PONIŻEJ nagłówka tabeli (tableTopY) i po słowach "Dokument ma charakter
-         informacyjny" / "Strona:", dzięki czemu słowo "Podsumowanie" w górnym
-         nagłówku strony 1 NIE wycina już całej 1. strony wyciągu!
-       - Każda wpłata od "PASZKOWSKI" (lub wynagrodzenie >= 2500 zł) zamyka
-         poprzedni okres dzień przed sobą i otwiera nowy miesiąc rozliczeniowy.
+       SILNIK ING PDF v4.9
        ========================================================================= */
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
@@ -1377,7 +1754,6 @@
           ? headerDateItem.y + 4
           : (headerContraItem ? headerContraItem.y + 4 : 800);
 
-        // Stopka musi znajdować się PONIŻEJ nagłówka tabeli (tableTopY), żeby nie pomylić jej z górnym blokiem "Podsumowanie" na stronie 1!
         const summaryFooterItem = rawItems.find(it =>
           it.y < tableTopY - 20 &&
           /Dokument ma charakter informacyjny|Strona:\s*\d+\s*z\s*\d+/i.test(it.str)
@@ -1536,6 +1912,7 @@
       const inflows = parsedStatementBuffer.filter(t => t.signedVal > 0);
       const expenses = parsedStatementBuffer.filter(t => t.signedVal < 0);
       const selectedSalaryCount = inflows.filter(t => t.isGroupPayout).length;
+      const allCols = getAllColumns(getCurrentMonth());
 
       summaryChip.textContent = `Wypłaty: ${selectedSalaryCount} • Przychody poboczne: ${inflows.length - selectedSalaryCount} • Wydatki: ${expenses.length}`;
 
@@ -1551,7 +1928,7 @@
                 class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
               />
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${inf.place}</div>
+                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(inf.place)}</div>
                 <div class="text-[11px] text-slate-500">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">WYPŁATA (Zamyka poprzedni okres i zaczyna nowy miesiąc)</span>' : '<span class="text-teal-700 font-bold">Przychód z pobocznego źródła</span>'}</div>
               </div>
             </div>
@@ -1569,15 +1946,21 @@
           const cls = classifyPurchase(tx.place + ' ' + tx.rawFull, false);
           const catName = isIn
             ? (tx.isGroupPayout ? 'WYPŁATA (Nowy cykl)' : 'Przychód z pobocznego źródła')
-            : (BASE_CATEGORIES.find(c => c.id === cls.col)?.name || 'Inne');
+            : (allCols.find(c => c.id === cls.col)?.name || 'Inne');
 
           return `
             <tr class="${isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : ''}">
               <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${tx.date}</td>
-              <td class="py-2 px-3 font-bold text-slate-800">${tx.place}</td>
-              <td class="py-2 px-3 text-[11px] font-bold ${isIn ? (tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700') : 'text-slate-500'}">${catName}</td>
+              <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(tx.place)}</td>
+              <td class="py-2 px-3 text-[11px] font-bold ${isIn ? (tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700') : 'text-slate-600'}">
+                ${escapeHtml(catName)}
+                ${cls.matchedRule ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px]">Reguła</span>` : ''}
+              </td>
               <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap ${isIn ? 'text-emerald-700' : 'text-slate-900'}">
                 ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
+              </td>
+              <td class="py-2 px-3 text-center">
+                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${cls.col}')" class="px-2 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
               </td>
             </tr>
           `;
@@ -1653,7 +2036,6 @@
 
       const transactions = parsedStatementBuffer;
 
-      // 1. Każda wypłata zamyka poprzedni okres dzień przed sobą i otwiera nowy miesiąc
       const groupPayouts = transactions
         .filter(t => t.isGroupPayout && t.signedVal > 0)
         .map(t => {
@@ -1677,7 +2059,6 @@
         if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
 
-      // 2. Przypisujemy wydatki i przychody poboczne do właściwego okresu
       let importedExpenses = 0;
       let importedSideInflows = 0;
 
@@ -1706,7 +2087,9 @@
         if (amount <= 0) return;
 
         const cls = classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0);
-        const colId = cls.isTrip && rec.customColumns.length ? rec.customColumns[0].id : cls.col;
+        const colId = cls.isTrip && rec.customColumns.length
+          ? (rec.customColumns.find(c => c.id === cls.col)?.id || rec.customColumns[0].id)
+          : cls.col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
@@ -1738,6 +2121,42 @@
       return sanitizeNumber((rec.entries[colId] || []).reduce((acc, it) => acc + sanitizeNumber(it.amount), 0));
     }
 
+    function renderLegendTab(rec, cols) {
+      const catSel = document.getElementById('legendCategorySelect');
+      const prev = catSel.value;
+      catSel.innerHTML = cols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
+      if (prev && cols.some(c => c.id === prev)) catSel.value = prev;
+
+      const rules = appState.customRules || [];
+      document.getElementById('customRulesCountLabel').textContent = `${rules.length} reguł`;
+      const tbody = document.getElementById('customLegendRulesTbody');
+
+      if (!rules.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400">Brak własnych reguł. Dodaj pierwszą powyżej lub kliknij „+ Reguła” przy wybranym zakupie.</td></tr>`;
+      } else {
+        tbody.innerHTML = rules.map(r => {
+          const cObj = cols.find(c => c.id === r.colId);
+          const cName = cObj ? (cObj.isCustom ? '★ ' + cObj.name : cObj.name) : r.colId;
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-extrabold text-slate-800">${escapeHtml(r.keyword)}</td>
+              <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 font-bold">${escapeHtml(cName)}</span></td>
+              <td class="py-2.5 px-3 text-right">
+                <button type="button" onclick="deleteCustomLegendRule('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Usuń</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES.map(bc => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div class="font-extrabold text-slate-800">${bc.name}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${bc.keywords}</div>
+        </div>
+      `).join('');
+    }
+
     function renderAll() {
       const rec = getCurrentMonth();
       const cols = getAllColumns(rec);
@@ -1747,6 +2166,7 @@
       document.getElementById('yearSelect').value = String(appState.selectedYear);
       document.getElementById('cycleStartDateInput').value = rec.paydayStartDate || '';
       document.getElementById('cycleEndDateInput').value = rec.nextPaydayDate || '';
+      document.getElementById('badge-rules-count').textContent = String((appState.customRules || []).length);
 
       if (rec.paydayStartDate) {
         document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
@@ -1793,7 +2213,7 @@
         sideListEl.innerHTML = sideItems.map(si => `
           <div class="py-2 flex items-center justify-between gap-2">
             <div>
-              <span class="font-bold text-slate-800">${si.note}</span>
+              <span class="font-bold text-slate-800">${escapeHtml(si.note)}</span>
               <span class="text-slate-400 ml-2">${si.date}</span>
             </div>
             <span class="font-extrabold text-teal-700">+${formatPLN(si.amount)}</span>
@@ -1861,6 +2281,7 @@
       }).join('');
 
       renderActiveCategoryTable(rec, cols);
+      renderLegendTab(rec, cols);
       renderSumsTab(rec, cols);
     }
 
@@ -1868,6 +2289,16 @@
       appState.activeStripId = colId;
       renderAll();
       document.getElementById('activeCategoryTableCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function toggleReceiptRowDetails(ev, rowKey) {
+      ev.stopPropagation();
+      if (expandedReceiptRows.has(rowKey)) {
+        expandedReceiptRows.delete(rowKey);
+      } else {
+        expandedReceiptRows.add(rowKey);
+      }
+      renderAll();
     }
 
     function renderActiveCategoryTable(rec, cols) {
@@ -1896,19 +2327,78 @@
       if (!items.length) {
         tbody.innerHTML = `<tr><td colspan="5" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>`;
       } else {
-        tbody.innerHTML = items.map((it, idx) => `
-          <tr onclick="openEditCellItem('${col.id}', ${idx}, ${col.isCustom})" class="hover:bg-blue-50/50 cursor-pointer">
-            <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
-            <td class="sheet-td px-3 text-xs font-bold text-slate-800">
-              ${it.note || '-'}
-              ${it.receiptImg ? '<span title="Zapisany paragon" class="ml-1 inline-block px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px]">📷 Paragon</span>' : ''}
-              ${it.subCategory ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${it.subCategory}</span>` : ''}
-            </td>
-            <td class="sheet-td px-3 text-xs text-slate-500">${it.date || '-'}</td>
-            <td class="sheet-td px-3 text-xs">${it.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="text-slate-600 font-semibold">Karta / BLIK</span>'}</td>
-            <td class="sheet-td px-3 text-right text-sm font-extrabold text-slate-900">${formatPLN(it.amount)}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = items.map((it, idx) => {
+          const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [];
+          const hasExpandable = rItems.length > 0 || !!it.receiptImg;
+          const rowKey = `${getMonthKey(appState.selectedYear, appState.selectedMonth)}_${col.id}_${idx}`;
+          const isExpanded = expandedReceiptRows.has(rowKey);
+
+          let rowHtml = `
+            <tr onclick="openEditCellItem('${col.id}', ${idx}, ${col.isCustom})" class="hover:bg-blue-50/50 cursor-pointer">
+              <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
+              <td class="sheet-td px-3 text-xs font-bold text-slate-800">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span>${escapeHtml(it.note || '-')}</span>
+                  ${hasExpandable ? `
+                    <button
+                      type="button"
+                      onclick="toggleReceiptRowDetails(event, '${rowKey}')"
+                      class="px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-extrabold cursor-pointer"
+                    >
+                      ${isExpanded ? '▲ Zwiń paragon' : `▼ Rozwiń paragon${rItems.length ? ` (${rItems.length} poz.)` : ''}`}
+                    </button>
+                  ` : ''}
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openQuickRuleModal('${escapeHtml(it.note || '').replace(/'/g, "\\'")}', '${col.id}')"
+                    title="Zapamiętaj w Legendzie"
+                    class="px-1.5 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer"
+                  >
+                    + Reguła
+                  </button>
+                  ${it.subCategory ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${escapeHtml(it.subCategory)}</span>` : ''}
+                </div>
+              </td>
+              <td class="sheet-td px-3 text-xs text-slate-500 whitespace-nowrap">${it.date || '-'}</td>
+              <td class="sheet-td px-3 text-xs whitespace-nowrap">${it.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="text-slate-600 font-semibold">Karta / BLIK</span>'}</td>
+              <td class="sheet-td px-3 text-right text-sm font-extrabold text-slate-900 whitespace-nowrap">${formatPLN(it.amount)}</td>
+            </tr>
+          `;
+
+          if (isExpanded && hasExpandable) {
+            rowHtml += `
+              <tr class="bg-blue-50/40">
+                <td class="sheet-td"></td>
+                <td colspan="4" class="sheet-td p-3 text-xs">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                      <div class="font-extrabold text-blue-950">Szczegółowa rozpiska paragonu (na co poszły pieniądze):</div>
+                      ${rItems.length > 0
+                        ? `<ul class="divide-y divide-blue-100 bg-white rounded-xl border border-blue-200 px-3 py-1">
+                            ${rItems.map(ri => `
+                              <li class="py-1.5 flex items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-800">${escapeHtml(ri.name)}</span>
+                                <span class="font-extrabold text-slate-900">${formatPLN(ri.price)}</span>
+                              </li>
+                            `).join('')}
+                          </ul>`
+                        : `<div class="text-slate-500 italic">Brak osobnych pozycji — kliknij wiersz, aby dopisać produkty z paragonu.</div>`
+                      }
+                    </div>
+                    ${it.receiptImg ? `
+                      <div>
+                        <div class="font-extrabold text-slate-700 mb-1">Zdjęcie paragonu:</div>
+                        <img src="${it.receiptImg}" alt="Paragon" class="max-h-48 rounded-xl border border-slate-200 bg-white object-contain" />
+                      </div>
+                    ` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }
+
+          return rowHtml;
+        }).join('');
       }
 
       const total = sanitizeNumber(items.reduce((a, b) => a + sanitizeNumber(b.amount), 0));
@@ -1946,11 +2436,45 @@
         : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
 
+    function renderModalReceiptItems() {
+      const wrap = document.getElementById('mReceiptItemsList');
+      const items = modalCtx.items || [];
+      if (!items.length) {
+        wrap.innerHTML = `<div class="text-[11px] text-slate-500">Brak pozycji — kliknij „+ Pozycja”, aby dodać szczegóły paragonu.</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map((it, idx) => `
+        <div class="flex items-center gap-1.5">
+          <input
+            type="text"
+            value="${escapeHtml(it.name)}"
+            placeholder="Produkt..."
+            onchange="modalCtx.items[${idx}].name = this.value"
+            class="flex-1 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
+          />
+          <input
+            type="text"
+            value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}"
+            placeholder="0,00"
+            onchange="modalCtx.items[${idx}].price = parseAmount(this.value) || 0"
+            class="w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right"
+          />
+          <button type="button" onclick="modalCtx.items.splice(${idx}, 1); renderModalReceiptItems();" class="w-6 h-6 rounded bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addModalReceiptItem() {
+      if (!Array.isArray(modalCtx.items)) modalCtx.items = [];
+      modalCtx.items.push({ name: '', price: 0 });
+      renderModalReceiptItems();
+    }
+
     function openAddCellForActiveColumn() {
       const rec = getCurrentMonth();
       const col = getAllColumns(rec).find(c => c.id === appState.activeStripId);
       if (!col) return;
-      modalCtx = { colId: col.id, idx: null, isNew: true, method: 'cash', isCustom: !!col.isCustom };
+      modalCtx = { colId: col.id, idx: null, isNew: true, method: 'cash', isCustom: !!col.isCustom, items: [] };
       setModalMethod('cash');
       document.getElementById('cellModalTitle').textContent = `Nowy wpis — ${col.name}`;
       document.getElementById('mNoteInput').value = '';
@@ -1959,6 +2483,7 @@
       document.getElementById('mSubcatWrap').classList.toggle('hidden', !col.isCustom);
       document.getElementById('mReceiptPreviewBox').classList.add('hidden');
       document.getElementById('mDeleteBtn').classList.add('hidden');
+      renderModalReceiptItems();
       document.getElementById('cellModal').classList.remove('hidden');
     }
 
@@ -1966,7 +2491,14 @@
       const rec = getCurrentMonth();
       const it = rec.entries[colId]?.[idx];
       if (!it) return;
-      modalCtx = { colId, idx, isNew: false, method: it.method === 'card' ? 'card' : 'cash', isCustom: !!isCustom };
+      modalCtx = {
+        colId,
+        idx,
+        isNew: false,
+        method: it.method === 'card' ? 'card' : 'cash',
+        isCustom: !!isCustom,
+        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : []
+      };
       setModalMethod(modalCtx.method);
       document.getElementById('cellModalTitle').textContent = `Edytuj wpis #${idx + 1}`;
       document.getElementById('mNoteInput').value = it.note || '';
@@ -1974,6 +2506,8 @@
       document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
       document.getElementById('mSubcatWrap').classList.toggle('hidden', !isCustom);
       if (isCustom && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
+
+      renderModalReceiptItems();
 
       const rBox = document.getElementById('mReceiptPreviewBox');
       if (it.receiptImg) {
@@ -1997,11 +2531,15 @@
       const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek';
       const date = document.getElementById('mDateInput').value || getTodayISO();
       const subCategory = modalCtx.isCustom ? document.getElementById('mSubcatSelect').value : null;
+      const cleanItems = (modalCtx.items || [])
+        .filter(x => (x.name || '').trim().length > 0 || Number(x.price) > 0)
+        .map(x => ({ name: (x.name || 'Pozycja').trim(), price: sanitizeNumber(x.price) }));
+
       const rec = getCurrentMonth();
       if (!rec.entries[modalCtx.colId]) rec.entries[modalCtx.colId] = [];
 
       if (modalCtx.isNew) {
-        rec.entries[modalCtx.colId].push({ amount, note, date, method: modalCtx.method, subCategory });
+        rec.entries[modalCtx.colId].push({ amount, note, date, method: modalCtx.method, subCategory, receiptItems: cleanItems });
       } else {
         const target = rec.entries[modalCtx.colId][modalCtx.idx];
         if (target) {
@@ -2009,6 +2547,7 @@
           target.note = note;
           target.date = date;
           target.method = modalCtx.method;
+          target.receiptItems = cleanItems;
           if (modalCtx.isCustom) target.subCategory = subCategory;
         }
       }
@@ -2033,9 +2572,10 @@
       closeSidebar();
       const rec = getCurrentMonth();
       const cols = getAllColumns(rec);
-      const rows = [['Cykl', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data']];
+      const rows = [['Cykl', 'Kolumna', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data', 'Pozycje paragonu']];
       cols.forEach(c => {
         (rec.entries[c.id] || []).forEach(it => {
+          const itemsStr = (it.receiptItems || []).map(ri => `${ri.name}: ${ri.price.toFixed(2)} zł`).join(' | ');
           rows.push([
             getMonthTitle(appState.selectedYear, appState.selectedMonth),
             c.name,
@@ -2043,7 +2583,8 @@
             sanitizeNumber(it.amount).toFixed(2).replace('.', ','),
             it.method === 'cash' ? 'Gotówka' : 'Karta / BLIK',
             `"${(it.note || '').replace(/"/g, '""')}"`,
-            it.date || ''
+            it.date || '',
+            `"${itemsStr.replace(/"/g, '""')}"`
           ]);
         });
       });
