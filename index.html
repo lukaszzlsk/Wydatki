@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Wydatki — System Budżetu v5.4</title>
+  <title>Wydatki — System Budżetu v5.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -102,7 +102,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.4</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v5.5</p>
       </div>
 
       <div class="space-y-3">
@@ -144,7 +144,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v5.4</div>
+            <div class="text-xs font-medium text-slate-400">System v5.5</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -166,6 +166,14 @@
             <span>Paski kategorii / Tabele</span>
           </span>
           <span id="badge-entries-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
+        </button>
+
+        <button type="button" onclick="switchTab('history')" id="nav-history" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Historia transakcji i paragonów</span>
+          </span>
+          <span id="badge-history-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700">0</span>
         </button>
 
         <button type="button" onclick="switchTab('receipt')" id="nav-receipt" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
@@ -290,6 +298,7 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
         <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
         <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
+        <button type="button" onclick="switchTab('history')" id="quicktab-history" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Historia</button>
         <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
         <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku (PDF)</button>
         <button type="button" onclick="switchTab('legend')" id="quicktab-legend" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Legenda / Reguły</button>
@@ -376,12 +385,12 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Szybkie akcje</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Dodaj paragon ze zdjęciem, wpisz gotówkę bez paragonu, wczytaj wyciąg PDF z ING lub ustaw własne reguły w Legendzie.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Dodaj paragon ze zdjęciem, przejrzyj historię wszystkich operacji, wczytaj wyciąg PDF z ING lub ustaw reguły w Legendzie.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
+          <button type="button" onclick="switchTab('history')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">Historia transakcji</button>
           <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg PDF (ING)</button>
-          <button type="button" onclick="switchTab('legend')" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer">Legenda / Reguły</button>
           <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Tabela (Wakacje)</button>
         </div>
       </div>
@@ -447,6 +456,62 @@
       </div>
     </section>
 
+    <!-- 2B. HISTORIA WSZYSTKICH TRANSAKCJI I PARAGONÓW -->
+    <section id="tab-history" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700">Pełny rejestr i synchronizacja z systemem</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Historia wszystkich transakcji i paragonów</h3>
+            <p class="text-xs text-slate-500">Każda zmiana kwoty, daty, tabeli lub pozycji paragonu w historii natychmiast aktualizuje tabele kategorii, pulpit i bilans.</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+            <button type="button" id="histScopeCycleBtn" onclick="setHistoryScope('cycle')" class="px-3 py-1.5 rounded-lg font-extrabold cursor-pointer">Bieżący cykl</button>
+            <button type="button" id="histScopeAllBtn" onclick="setHistoryScope('all')" class="px-3 py-1.5 rounded-lg font-extrabold cursor-pointer">Wszystkie miesiące</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <input
+              type="text"
+              id="historySearchInput"
+              oninput="renderHistoryTab()"
+              placeholder="Szukaj po nazwie sklepu, odbiorcy, pozycji paragonu lub tabeli..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-xs font-semibold"
+            />
+          </div>
+          <div>
+            <select id="historyTypeFilter" onchange="renderHistoryTab()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 cursor-pointer">
+              <option value="all">Wszystkie operacje</option>
+              <option value="receipts">Tylko paragony (zdjęcia / pozycje)</option>
+              <option value="expenses">Tylko wydatki (wszystkie)</option>
+              <option value="cash">Tylko gotówka</option>
+              <option value="card">Tylko karta / BLIK</option>
+              <option value="inflows">Tylko wpływy i wypłaty (+)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-slate-500 font-semibold">Pozycje na liście:</span>
+            <span id="histStatCount" class="font-extrabold text-slate-900">0</span>
+          </div>
+          <div class="rounded-xl bg-rose-50/60 border border-rose-200 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-rose-800 font-semibold">Suma wydatków:</span>
+            <span id="histStatExpenses" class="font-extrabold text-rose-700">0,00 zł</span>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-emerald-800 font-semibold">Suma wpływów (+):</span>
+            <span id="histStatInflows" class="font-extrabold text-emerald-700">0,00 zł</span>
+          </div>
+        </div>
+
+        <div id="historyTimelineContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
     <!-- 3. PARAGON / GOTÓWKA / ZGUBIONY PARAGON -->
     <section id="tab-receipt" class="hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -475,7 +540,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <div class="text-xs font-extrabold text-blue-950">Pozycje na paragonie (na co poszły pieniądze)</div>
-                <div class="text-[11px] text-blue-700">Rozwiniesz je później w tabeli kategorii</div>
+                <div class="text-[11px] text-blue-700">Rozwiniesz je później w tabeli kategorii oraz w Historii</div>
               </div>
               <button type="button" onclick="addDraftReceiptItem()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">+ Pozycja</button>
             </div>
@@ -578,9 +643,9 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.4 • Analiza okresu i bezpieczne dopisywanie</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.5 • Obsługa wielokrotnych przelewów + edycja przed zapisem</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
-            <p class="text-xs text-slate-500">System błyskawicznie porównuje PDF z tym, co już masz wpisane, nie kasuje żadnych danych i dopisuje wyłącznie brakujące pozycje.</p>
+            <p class="text-xs text-slate-500">System rozpoznaje powtarzające się przelewy z tego samego dnia jako osobne koszty, pozwala usunąć niechcianą pozycję przed zatwierdzeniem lub wywalić i podmienić cały plik PDF.</p>
           </div>
           <button
             type="button"
@@ -592,12 +657,20 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
           <label class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer shadow-2xs">
-            <span>Wybierz plik wyciągu (.pdf)</span>
+            <span id="choosePdfBtnLabel">Wybierz plik wyciągu (.pdf)</span>
             <input type="file" id="statementFileInput" accept=".pdf,application/pdf" onchange="handleStatementFile(event)" class="hidden" />
           </label>
           <span id="pendingFileBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold"></span>
+          <button
+            type="button"
+            id="clearLoadedPdfBtn"
+            onclick="clearLoadedStatementFile()"
+            class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer"
+          >
+            &times; Usuń plik / Zmień na inny
+          </button>
         </div>
 
         <div id="statementPdfStatus" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2.5 text-xs font-semibold text-indigo-900"></div>
@@ -640,7 +713,7 @@
         <div id="detectedInflowsBox" class="hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/60 p-4 space-y-3">
           <div>
             <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-950">1. Wykryte wpływy na konto (+) — podział na WYPŁATĘ i PRZYCHÓD POBOCZNY:</div>
-            <div class="text-[11px] text-emerald-800 mt-0.5">Zaznaczona wypłata zamyka poprzedni okres dzień przed sobą, trafia do nowego miesiąca i otwiera nowy cykl.</div>
+            <div class="text-[11px] text-emerald-800 mt-0.5">Zaznaczona wypłata zamyka poprzedni okres dzień przed sobą, trafia do nowego miesiąca i otwiera nowy cykl. Możesz też odrzucić niechcianą pozycję przyciskiem „&times;”.</div>
           </div>
           <div id="detectedInflowsList" class="space-y-2"></div>
         </div>
@@ -649,8 +722,8 @@
         <div id="unknownPdfExpensesBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-3.5 sm:p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż tabelę:</div>
-              <div class="text-[11px] text-amber-800 mt-0.5">Poniżej widzisz pełny opis z wyciągu (nazwa sklepu, odbiorcy i tytuł), żeby łatwo wybrać tabelę.</div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż tabelę (lub usuń przed zapisem):</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">Poniżej widzisz pełny opis z wyciągu (nazwa sklepu, odbiorcy i tytuł), żeby łatwo wybrać tabelę lub odrzucić operację.</div>
             </div>
             <span id="unknownPdfCountBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold">0 do decyzji</span>
           </div>
@@ -660,7 +733,7 @@
         <!-- KROK 3: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI -->
         <div id="detectedAllRowsWrap" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-800">3. Pełny podgląd wszystkich odczytanych operacji (status w systemie):</span>
+            <span class="text-xs font-extrabold text-slate-800">3. Pełny podgląd odczytanych operacji (usuń wiersz „&times;”, jeśli nie chcesz go dodawać):</span>
             <span id="pdfParsedSummaryChip" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold"></span>
           </div>
           <div class="max-h-96 overflow-x-auto overflow-y-auto">
@@ -672,7 +745,7 @@
                   <th class="py-2 px-3 min-w-[200px]">Pełny opis / Miejsce / Nadawca</th>
                   <th class="py-2 px-3 whitespace-nowrap">Tabela</th>
                   <th class="py-2 px-3 text-right whitespace-nowrap">Kwota</th>
-                  <th class="py-2 px-3 text-center whitespace-nowrap">Legenda</th>
+                  <th class="py-2 px-3 text-center whitespace-nowrap">Akcje</th>
                 </tr>
               </thead>
               <tbody id="detectedAllRowsTbody" class="divide-y divide-slate-100"></tbody>
@@ -878,7 +951,7 @@
     </div>
   </div>
 
-  <!-- MODAL: PEŁNA EDYCJA WIERSZA -->
+  <!-- MODAL: PEŁNA EDYCJA WIERSZA (Z TABELI LUB Z HISTORII) -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -1003,7 +1076,7 @@
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v5_4_full_table_edit';
+    const STORAGE_KEY = 'wydatki_ing_v5_5_history_and_multi_tx';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -1029,9 +1102,12 @@
     let currentEntryIsUnknown = false;
     let userPickedEntryCategory = false;
     let expandedReceiptRows = new Set();
+    let expandedHistoryRows = new Set();
+    let historyScope = 'cycle';
     let parsedStatementBuffer = [];
     let rawDebugLinesBuffer = [];
     let sideInflowEditIdx = -1;
+    let sideInflowEditMonthKey = null;
     let tableActionTargetId = null;
     let modalCtx = {
       srcMonthKey: null,
@@ -1115,13 +1191,22 @@
           color: bc.color,
           keywords: bc.keywords
         }));
-      const custom = (rec.customColumns || []).map(c => ({
+      const custom = (rec?.customColumns || []).map(c => ({
         id: c.id,
         name: c.name,
         isCustom: true,
         color: 'bg-amber-500'
       }));
       return [...visibleBase, ...custom];
+    }
+
+    function resolveColumnLabelForMonth(rec, colId) {
+      const cols = getAllColumns(rec);
+      const found = cols.find(c => c.id === colId);
+      if (found) return found.isCustom ? `★ ${found.name}` : found.name;
+      const base = BASE_CATEGORIES.find(b => b.id === colId);
+      if (base) return getCategoryDisplayName(base);
+      return colId;
     }
 
     function formatPLN(val) {
@@ -1191,6 +1276,7 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('wydatki_ing_v5_4_full_table_edit')
           || localStorage.getItem('wydatki_ing_v5_3_table_mgmt')
           || localStorage.getItem('wydatki_ing_v5_2_safe_merge')
           || localStorage.getItem('wydatki_ing_v5_1_readable_dedup')
@@ -1214,7 +1300,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '5.4',
+        version: '5.5',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1334,7 +1420,7 @@
     function switchTab(tab) {
       appState.activeTab = tab;
       closeSidebar();
-      ['dashboard', 'categories', 'receipt', 'statement', 'legend', 'sums'].forEach(t => {
+      ['dashboard', 'categories', 'history', 'receipt', 'statement', 'legend', 'sums'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById(`nav-${t}`);
         if (nav) {
@@ -1353,6 +1439,7 @@
       const names = {
         dashboard: 'Mój pulpit',
         categories: 'Paski kategorii i tabele',
+        history: 'Historia transakcji i paragonów',
         receipt: 'Paragon / Gotówka',
         statement: 'Wyciąg z banku (PDF)',
         legend: 'Legenda / Reguły',
@@ -1439,11 +1526,13 @@
     }
 
     /* =========================================================================
-       EDYCJA PRZYCHODÓW POBOCZNYCH NA PULPICIE
+       EDYCJA PRZYCHODÓW POBOCZNYCH NA PULPICIE I W HISTORII
        ========================================================================= */
-    function openSideInflowModal(idx) {
+    function openSideInflowModal(idx, monthKeyOverride = null) {
       sideInflowEditIdx = idx;
-      const rec = getCurrentMonth();
+      sideInflowEditMonthKey = monthKeyOverride || getMonthKey(appState.selectedYear, appState.selectedMonth);
+      const [yy, mm] = sideInflowEditMonthKey.split('-').map(Number);
+      const rec = ensureMonth(yy, mm);
       const list = rec.sideInflowsList || [];
       if (idx >= 0 && list[idx]) {
         const item = list[idx];
@@ -1474,7 +1563,9 @@
         showToast('Podaj kwotę większą niż 0');
         return;
       }
-      const rec = getCurrentMonth();
+      const mKey = sideInflowEditMonthKey || getMonthKey(appState.selectedYear, appState.selectedMonth);
+      const [yy, mm] = mKey.split('-').map(Number);
+      const rec = ensureMonth(yy, mm);
       if (!Array.isArray(rec.sideInflowsList)) rec.sideInflowsList = [];
       if (sideInflowEditIdx >= 0 && rec.sideInflowsList[sideInflowEditIdx]) {
         rec.sideInflowsList[sideInflowEditIdx] = { note, date, amount };
@@ -1489,7 +1580,9 @@
     }
 
     function deleteSideInflowItem() {
-      const rec = getCurrentMonth();
+      const mKey = sideInflowEditMonthKey || getMonthKey(appState.selectedYear, appState.selectedMonth);
+      const [yy, mm] = mKey.split('-').map(Number);
+      const rec = ensureMonth(yy, mm);
       if (sideInflowEditIdx >= 0 && rec.sideInflowsList) {
         rec.sideInflowsList.splice(sideInflowEditIdx, 1);
         rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
@@ -2228,17 +2321,19 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v5.4 — BEZ UTRATY DANYCH + SZYBKA ANALIZA OKRESU
+       SILNIK ING PDF v5.5 — LICZNIK WYSTĄPIEŃ (OBSŁUGA 2x TEN SAM PRZELEW)
+       + USUWANIE POJEDYNCZEJ TRANSAKCJI I WYMIANA CAŁEGO PLIKU PDF
        ========================================================================= */
     function makeTxFingerprint(isoDate, signedVal, place) {
       const normPlace = (place || '').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
       return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}`;
     }
 
-    function isDuplicateOfExistingManualEntry(rec, isoDate, amount) {
+    function countExistingMatchingEntries(rec, isoDate, amount) {
       const targetTs = new Date(isoDate + 'T12:00:00').getTime();
-      if (!isFinite(targetTs)) return false;
+      if (!isFinite(targetTs)) return 0;
       const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
+      let count = 0;
 
       for (const colKey of Object.keys(rec.entries || {})) {
         const list = rec.entries[colKey] || [];
@@ -2246,12 +2341,12 @@
           if (Math.abs(sanitizeNumber(item.amount) - amount) < 0.01 && item.date) {
             const itemTs = new Date(item.date + 'T12:00:00').getTime();
             if (isFinite(itemTs) && Math.abs(itemTs - targetTs) <= twoDaysMs) {
-              return true;
+              count++;
             }
           }
         }
       }
-      return false;
+      return count;
     }
 
     function checkIfTransactionAlreadyInSystem(tx, occurrenceInPdf = 0) {
@@ -2278,11 +2373,15 @@
 
       if (tx.signedVal > 0) {
         const amt = sanitizeNumber(tx.signedVal);
-        return (rec.sideInflowsList || []).some(si => si.date === tx.date && Math.abs(sanitizeNumber(si.amount) - amt) < 0.01);
+        const matchingInflows = (rec.sideInflowsList || []).filter(
+          si => si.date === tx.date && Math.abs(sanitizeNumber(si.amount) - amt) < 0.01
+        ).length;
+        return matchingInflows > occurrenceInPdf;
       }
 
       const absAmt = sanitizeNumber(Math.abs(tx.signedVal));
-      return isDuplicateOfExistingManualEntry(rec, tx.date, absAmt);
+      const matchingExpenses = countExistingMatchingEntries(rec, tx.date, absAmt);
+      return matchingExpenses > occurrenceInPdf;
     }
 
     function analyzePeriodDiff(transactions) {
@@ -2333,6 +2432,48 @@
         missingPayouts,
         missingSideInflows
       };
+    }
+
+    function removePdfTransactionBeforeImport(txId) {
+      const beforeLen = parsedStatementBuffer.length;
+      parsedStatementBuffer = parsedStatementBuffer.filter(t => t.id !== txId);
+      if (parsedStatementBuffer.length === beforeLen) return;
+
+      if (parsedStatementBuffer.length === 0) {
+        clearLoadedStatementFile(true);
+        showToast('Usunięto ostatnią operację z podglądu pliku');
+        return;
+      }
+
+      renderDetectedInflowsAndPreview();
+      const diff = analyzePeriodDiff(parsedStatementBuffer);
+      const pdfStatus = document.getElementById('statementPdfStatus');
+      pdfStatus.textContent = `Po odrzuceniu pozycji: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już w systemie.`;
+      showToast('Odrzucono transakcję — nie zostanie dodana do systemu');
+    }
+
+    function clearLoadedStatementFile(silent = false) {
+      parsedStatementBuffer = [];
+      rawDebugLinesBuffer = [];
+
+      const fileInput = document.getElementById('statementFileInput');
+      if (fileInput) fileInput.value = '';
+
+      document.getElementById('choosePdfBtnLabel').textContent = 'Wybierz plik wyciągu (.pdf)';
+      document.getElementById('pendingFileBadge').classList.add('hidden');
+      document.getElementById('clearLoadedPdfBtn').classList.add('hidden');
+      document.getElementById('toggleRawDebugBtn').classList.add('hidden');
+      document.getElementById('statementPdfStatus').classList.add('hidden');
+      document.getElementById('periodDiffAnalysisBox').classList.add('hidden');
+      document.getElementById('rawPdfTextWrap').classList.add('hidden');
+      document.getElementById('detectedInflowsBox').classList.add('hidden');
+      document.getElementById('unknownPdfExpensesBox').classList.add('hidden');
+      document.getElementById('detectedAllRowsWrap').classList.add('hidden');
+      document.getElementById('statementResultInfo').textContent = '';
+
+      if (!silent) {
+        showToast('Usunięto wczytany plik PDF — możesz teraz wybrać nowy');
+      }
     }
 
     async function extractIngPdfTransactions(file) {
@@ -2582,8 +2723,8 @@
       if (inflows.length > 0) {
         inflowsBox.classList.remove('hidden');
         inflowsList.innerHTML = inflows.map(inf => `
-          <label class="flex items-start justify-between gap-3 p-3 rounded-xl border ${inf.alreadyInSystem ? 'bg-slate-50 border-slate-200 opacity-75' : (inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/90 border-teal-200')} cursor-pointer">
-            <div class="flex items-start gap-2.5 flex-1">
+          <div class="flex items-start justify-between gap-2 p-3 rounded-xl border ${inf.alreadyInSystem ? 'bg-slate-50 border-slate-200 opacity-75' : (inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/90 border-teal-200')}">
+            <label class="flex items-start gap-2.5 flex-1 cursor-pointer">
               <input
                 type="checkbox"
                 ${inf.isGroupPayout ? 'checked' : ''}
@@ -2600,9 +2741,19 @@
                 </div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">WYPŁATA (Otwiera nowy cykl)</span>' : '<span class="text-teal-700 font-bold">Przychód z pobocznego źródła</span>'}</div>
               </div>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-sm font-extrabold ${inf.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'} whitespace-nowrap">+${formatPLN(inf.signedVal)}</div>
+              <button
+                type="button"
+                title="Usuń tę transakcję z wczytanego pliku"
+                onclick="removePdfTransactionBeforeImport('${inf.id}')"
+                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
+              >
+                &times;
+              </button>
             </div>
-            <div class="text-sm font-extrabold ${inf.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'} shrink-0 whitespace-nowrap">+${formatPLN(inf.signedVal)}</div>
-          </label>
+          </div>
         `).join('');
       } else {
         inflowsBox.classList.add('hidden');
@@ -2615,7 +2766,17 @@
           <div class="p-3 rounded-xl bg-white border border-amber-300 text-xs space-y-2.5 shadow-2xs">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
               <span class="font-bold text-slate-500">${tx.date}</span>
-              <span class="text-sm font-extrabold text-slate-900">${formatPLN(Math.abs(tx.signedVal))}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-900">${formatPLN(Math.abs(tx.signedVal))}</span>
+                <button
+                  type="button"
+                  title="Usuń tę transakcję z wczytanego pliku"
+                  onclick="removePdfTransactionBeforeImport('${tx.id}')"
+                  class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
+                >
+                  &times; Usuń
+                </button>
+              </div>
             </div>
             <div class="space-y-1">
               <div class="font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(tx.place)}</div>
@@ -2673,7 +2834,17 @@
               ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
             </td>
             <td class="py-2.5 px-3 text-center align-top whitespace-nowrap">
-              ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
+              <div class="inline-flex items-center gap-1">
+                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : ''}
+                <button
+                  type="button"
+                  title="Usuń tę transakcję z podglądu PDF"
+                  onclick="removePdfTransactionBeforeImport('${tx.id}')"
+                  class="w-6 h-6 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -2695,6 +2866,7 @@
       const pdfStatus = document.getElementById('statementPdfStatus');
       const badge = document.getElementById('pendingFileBadge');
       const rawBtn = document.getElementById('toggleRawDebugBtn');
+      const clearBtn = document.getElementById('clearLoadedPdfBtn');
 
       pdfStatus.classList.remove('hidden');
       pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
@@ -2703,6 +2875,8 @@
         parsedStatementBuffer = await extractIngPdfTransactions(file);
 
         rawBtn.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        document.getElementById('choosePdfBtnLabel').textContent = 'Zmień plik wyciągu (.pdf)';
         document.getElementById('rawPdfLinesCount').textContent = `${rawDebugLinesBuffer.length} operacji`;
         document.getElementById('rawPdfTextContent').textContent = rawDebugLinesBuffer.join('\n') || '(Brak warstwy tekstowej w PDF)';
 
@@ -2812,7 +2986,8 @@
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
-        if (isDuplicateOfExistingManualEntry(rec, tx.date, amount)) {
+        const existingSameCount = countExistingMatchingEntries(rec, tx.date, amount);
+        if (existingSameCount > tx.occurrenceIndex) {
           rec.importedHashes.push(indexedFp);
           skippedDuplicates++;
           return;
@@ -2852,6 +3027,324 @@
 
     function getColSum(rec, colId) {
       return sanitizeNumber((rec.entries[colId] || []).reduce((acc, it) => acc + sanitizeNumber(it.amount), 0));
+    }
+
+    /* =========================================================================
+       ZAKŁADKA HISTORIA WSZYSTKICH TRANSAKCJI I PARAGONÓW (Z EDYCJĄ)
+       ========================================================================= */
+    function setHistoryScope(scope) {
+      historyScope = scope === 'all' ? 'all' : 'cycle';
+      renderHistoryTab();
+    }
+
+    function collectAllHistoryRecords(scope) {
+      const monthKeys = scope === 'all'
+        ? Object.keys(appState.months).sort().reverse()
+        : [getMonthKey(appState.selectedYear, appState.selectedMonth)];
+
+      const records = [];
+
+      monthKeys.forEach(mKey => {
+        const [yy, mm] = mKey.split('-').map(Number);
+        if (!yy || !mm) return;
+        const rec = ensureMonth(yy, mm);
+        const mTitle = getMonthTitle(yy, mm);
+
+        if (sanitizeNumber(rec.income) > 0) {
+          records.push({
+            uid: `payout_${mKey}`,
+            kind: 'payout',
+            monthKey: mKey,
+            monthTitle: mTitle,
+            date: rec.paydayStartDate || `${mKey}-01`,
+            note: 'Wypłata (Grupa Paszkowski)',
+            amount: sanitizeNumber(rec.income),
+            signedAmount: sanitizeNumber(rec.income),
+            method: 'transfer',
+            colId: null,
+            colLabel: 'Wypłata główna',
+            idx: 0,
+            hasReceipt: false,
+            receiptImg: null,
+            receiptItems: []
+          });
+        }
+
+        (rec.sideInflowsList || []).forEach((si, sIdx) => {
+          records.push({
+            uid: `side_${mKey}_${sIdx}`,
+            kind: 'side_inflow',
+            monthKey: mKey,
+            monthTitle: mTitle,
+            date: si.date || `${mKey}-01`,
+            note: si.note || 'Przychód poboczny',
+            amount: sanitizeNumber(si.amount),
+            signedAmount: sanitizeNumber(si.amount),
+            method: 'transfer',
+            colId: null,
+            colLabel: 'Przychód poboczny',
+            idx: sIdx,
+            hasReceipt: false,
+            receiptImg: null,
+            receiptItems: []
+          });
+        });
+
+        Object.keys(rec.entries || {}).forEach(colId => {
+          const list = rec.entries[colId] || [];
+          const colLabel = resolveColumnLabelForMonth(rec, colId);
+          list.forEach((it, idx) => {
+            const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [];
+            const hasReceipt = !!it.receiptImg || rItems.length > 0;
+            records.push({
+              uid: `exp_${mKey}_${colId}_${idx}`,
+              kind: 'expense',
+              monthKey: mKey,
+              monthTitle: mTitle,
+              date: it.date || `${mKey}-01`,
+              note: it.note || 'Wydatek',
+              amount: sanitizeNumber(it.amount),
+              signedAmount: -sanitizeNumber(it.amount),
+              method: it.method === 'cash' ? 'cash' : 'card',
+              subCategory: it.subCategory || null,
+              colId,
+              colLabel,
+              idx,
+              hasReceipt,
+              receiptImg: it.receiptImg || null,
+              receiptItems: rItems
+            });
+          });
+        });
+      });
+
+      records.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      return records;
+    }
+
+    function toggleHistoryDetails(uid) {
+      if (expandedHistoryRows.has(uid)) {
+        expandedHistoryRows.delete(uid);
+      } else {
+        expandedHistoryRows.add(uid);
+      }
+      renderHistoryTab();
+    }
+
+    function openHistoryRecordEditor(monthKey, kind, colId, idx) {
+      if (kind === 'side_inflow') {
+        openSideInflowModal(idx, monthKey);
+        return;
+      }
+      if (kind === 'payout') {
+        const [yy, mm] = monthKey.split('-').map(Number);
+        appState.selectedYear = yy;
+        appState.selectedMonth = mm;
+        switchTab('dashboard');
+        setTimeout(() => {
+          const inp = document.getElementById('dashIncomeInput');
+          if (inp) inp.focus();
+        }, 80);
+        showToast('Edytuj kwotę wypłaty w polu na pulpicie');
+        return;
+      }
+
+      const [yy, mm] = monthKey.split('-').map(Number);
+      const rec = ensureMonth(yy, mm);
+      const it = rec.entries[colId]?.[idx];
+      if (!it) return;
+
+      modalCtx = {
+        srcMonthKey: monthKey,
+        colId,
+        idx,
+        isNew: false,
+        method: it.method === 'card' ? 'card' : 'cash',
+        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [],
+        receiptImg: it.receiptImg || null
+      };
+      setModalMethod(modalCtx.method);
+      populateModalTargets(colId, monthKey);
+      document.getElementById('cellModalTitle').textContent = `Edytuj wpis z historii`;
+      document.getElementById('mNoteInput').value = it.note || '';
+      document.getElementById('mDateInput').value = it.date || '';
+      document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
+      if (colId.startsWith('custom_') && it.subCategory) {
+        document.getElementById('mSubcatSelect').value = it.subCategory;
+      }
+
+      renderModalReceiptItems();
+      refreshModalReceiptPhotoUI();
+      document.getElementById('mDeleteBtn').classList.remove('hidden');
+      document.getElementById('cellModal').classList.remove('hidden');
+    }
+
+    function deleteHistoryRecordDirect(monthKey, kind, colId, idx) {
+      if (!confirm('Usunąć tę pozycję z historii i z całego systemu?')) return;
+      const [yy, mm] = monthKey.split('-').map(Number);
+      const rec = ensureMonth(yy, mm);
+
+      if (kind === 'side_inflow') {
+        if (rec.sideInflowsList?.[idx]) {
+          rec.sideInflowsList.splice(idx, 1);
+          rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
+        }
+      } else if (kind === 'expense') {
+        if (rec.entries[colId]?.[idx]) {
+          rec.entries[colId].splice(idx, 1);
+        }
+      }
+
+      saveState();
+      renderAll();
+      showToast('Usunięto pozycję — zaktualizowano cały system');
+    }
+
+    function renderHistoryTab() {
+      const cycleBtn = document.getElementById('histScopeCycleBtn');
+      const allBtn = document.getElementById('histScopeAllBtn');
+      if (cycleBtn && allBtn) {
+        cycleBtn.className = historyScope === 'cycle'
+          ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
+        allBtn.className = historyScope === 'all'
+          ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
+      }
+
+      const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+      const typeFilter = document.getElementById('historyTypeFilter')?.value || 'all';
+
+      let list = collectAllHistoryRecords(historyScope);
+
+      if (typeFilter === 'receipts') {
+        list = list.filter(r => r.kind === 'expense' && r.hasReceipt);
+      } else if (typeFilter === 'expenses') {
+        list = list.filter(r => r.kind === 'expense');
+      } else if (typeFilter === 'cash') {
+        list = list.filter(r => r.kind === 'expense' && r.method === 'cash');
+      } else if (typeFilter === 'card') {
+        list = list.filter(r => r.kind === 'expense' && r.method === 'card');
+      } else if (typeFilter === 'inflows') {
+        list = list.filter(r => r.kind === 'payout' || r.kind === 'side_inflow');
+      }
+
+      if (query) {
+        list = list.filter(r => {
+          const itemsTxt = (r.receiptItems || []).map(x => x.name).join(' ');
+          const hay = `${r.note} ${r.colLabel} ${r.date} ${r.monthTitle} ${itemsTxt}`.toLowerCase();
+          return hay.includes(query);
+        });
+      }
+
+      let expSum = 0;
+      let infSum = 0;
+      list.forEach(r => {
+        if (r.signedAmount < 0) expSum = sanitizeNumber(expSum + r.amount);
+        else infSum = sanitizeNumber(infSum + r.amount);
+      });
+
+      document.getElementById('histStatCount').textContent = String(list.length);
+      document.getElementById('histStatExpenses').textContent = formatPLN(expSum);
+      document.getElementById('histStatInflows').textContent = '+' + formatPLN(infSum);
+
+      const container = document.getElementById('historyTimelineContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-500">Brak pozycji pasujących do wybranych filtrów w historii.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const isIn = r.signedAmount > 0;
+        const isExp = expandedHistoryRows.has(r.uid);
+
+        const methodBadge = isIn
+          ? `<span class="px-2 py-0.5 rounded-md ${r.kind === 'payout' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-teal-50 text-teal-700 border-teal-200'} border text-[10px] font-extrabold">${escapeHtml(r.colLabel)}</span>`
+          : (r.method === 'cash'
+            ? '<span class="cash-badge">Gotówka</span>'
+            : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">Karta / BLIK</span>');
+
+        return `
+          <div class="rounded-2xl border ${isIn ? 'border-emerald-200 bg-emerald-50/30' : (r.hasReceipt ? 'border-amber-200 bg-amber-50/20' : 'border-slate-200 bg-white')} p-3.5 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2.5">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900 break-words">${escapeHtml(r.note)}</span>
+                  ${r.hasReceipt ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">Paragon</span>' : ''}
+                  ${methodBadge}
+                  ${!isIn ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(r.colLabel)}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+                  <span>Data: <strong class="text-slate-700">${r.date}</strong></span>
+                  <span>•</span>
+                  <span>Cykl: <strong>${escapeHtml(r.monthTitle)}</strong></span>
+                  ${r.subCategory ? `<span>• Podkategoria: <strong>${escapeHtml(r.subCategory)}</strong></span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-sm font-extrabold ${isIn ? 'text-emerald-700' : 'text-slate-900'} whitespace-nowrap">
+                  ${isIn ? '+' : '-'}${formatPLN(r.amount)}
+                </div>
+
+                ${r.hasReceipt ? `
+                  <button
+                    type="button"
+                    onclick="toggleHistoryDetails('${r.uid}')"
+                    class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold cursor-pointer"
+                  >
+                    ${isExp ? '▲ Zwiń' : `▼ Paragon${r.receiptItems.length ? ` (${r.receiptItems.length})` : ''}`}
+                  </button>
+                ` : ''}
+
+                <button
+                  type="button"
+                  onclick="openHistoryRecordEditor('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})"
+                  class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer"
+                >
+                  Edytuj
+                </button>
+
+                ${r.kind !== 'payout' ? `
+                  <button
+                    type="button"
+                    title="Usuń z systemu"
+                    onclick="deleteHistoryRecordDirect('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})"
+                    class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${isExp && r.hasReceipt ? `
+              <div class="mt-3 pt-3 border-t border-amber-200/80 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <div class="font-extrabold text-slate-800 mb-1.5">Pozycje na paragonie:</div>
+                  ${r.receiptItems.length > 0
+                    ? `<ul class="divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 px-3 py-1.5">
+                        ${r.receiptItems.map(ri => `
+                          <li class="py-1 flex items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-700">${escapeHtml(ri.name)}</span>
+                            <span class="font-extrabold text-slate-900">${formatPLN(ri.price)}</span>
+                          </li>
+                        `).join('')}
+                      </ul>`
+                    : `<div class="text-slate-500 italic">Brak rozpisanych pozycji — kliknij „Edytuj”, aby je dopisać.</div>`
+                  }
+                </div>
+                ${r.receiptImg ? `
+                  <div>
+                    <div class="font-extrabold text-slate-800 mb-1.5">Zdjęcie paragonu:</div>
+                    <img src="${r.receiptImg}" alt="Paragon" class="max-h-56 rounded-xl border border-slate-200 bg-white object-contain" />
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     function renderLegendTab(rec, cols) {
@@ -2937,7 +3430,11 @@
         });
       });
 
+      const allTimeHistoryCount = collectAllHistoryRecords('all').length;
       document.getElementById('badge-entries-count').textContent = String(countAll);
+      const histBadge = document.getElementById('badge-history-count');
+      if (histBadge) histBadge.textContent = String(allTimeHistoryCount);
+
       document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
       document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
         ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Edytuj nazwę tabeli, usuń tabelę lub zmień dowolną pozycję w środku`
@@ -3047,6 +3544,7 @@
       }).join('');
 
       renderActiveCategoryTable(rec, cols);
+      renderHistoryTab();
       renderLegendTab(rec, cols);
       renderSumsTab(rec, cols);
     }
@@ -3349,7 +3847,8 @@
     }
 
     function populateModalTargets(selectedColId, selectedMonthKey) {
-      const rec = getCurrentMonth();
+      const [sY, sM] = (selectedMonthKey || getMonthKey(appState.selectedYear, appState.selectedMonth)).split('-').map(Number);
+      const rec = ensureMonth(sY, sM);
       const cols = getAllColumns(rec);
       const colSel = document.getElementById('mTargetColSelect');
       colSel.innerHTML = cols.map(c => `<option value="${c.id}" ${c.id === selectedColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
@@ -3536,14 +4035,16 @@
         }
       }
 
-      appState.selectedYear = tY;
-      appState.selectedMonth = tM;
+      if (appState.activeTab !== 'history') {
+        appState.selectedYear = tY;
+        appState.selectedMonth = tM;
+      }
       appState.activeStripId = targetColId;
 
       closeCellModal();
       saveState();
       renderAll();
-      showToast('Zapisano wszystkie zmiany');
+      showToast('Zapisano wszystkie zmiany w systemie');
     }
 
     function deleteCellItem() {
