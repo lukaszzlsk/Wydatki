@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wydatki — System Budżetu v4.9</title>
+  <title>Wydatki — System Budżetu v5.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -87,7 +87,7 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v4.9 • Legenda reguł i rozpiska paragonów</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v5.0 • Pełna edycja i pytania o nieznane kategorie</p>
       </div>
 
       <div class="space-y-3">
@@ -129,7 +129,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v4.9</div>
+            <div class="text-xs font-medium text-slate-400">System v5.0</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -313,14 +313,17 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Przychód z pobocznych źródeł</div>
           <div id="dashCycleInflows" class="mt-1.5 text-2xl font-extrabold text-teal-600">0,00 zł</div>
-          <div id="dashCycleInflowsSub" class="mt-1 text-xs text-slate-500">BLIK od znajomych, wpłatomaty, zwroty</div>
+          <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>BLIK, wpłatomaty, zwroty</span>
+            <button type="button" onclick="openSideInflowModal(-1)" class="text-teal-700 font-extrabold hover:underline cursor-pointer">+ Dodaj</button>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
           <div class="text-xs font-semibold text-slate-500">Wypłata (Grupa Paszkowski)</div>
           <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
           <div class="mt-1.5 flex items-center gap-1.5">
-            <input type="text" id="dashIncomeInput" placeholder="Wpisz kwotę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-28 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
+            <input type="text" id="dashIncomeInput" placeholder="Edytuj wypłatę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-32 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
             <span class="text-[11px] text-slate-400">Enter</span>
           </div>
         </div>
@@ -332,11 +335,14 @@
         </div>
       </div>
 
-      <!-- LISTA PRZYCHODÓW Z POBOCZNYCH ŹRÓDEŁ W CYKLU -->
-      <div id="dashSideInflowsCard" class="hidden bg-white rounded-2xl border border-teal-200 p-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-teal-900">Przychody z pobocznych źródeł w tym cyklu (BLIK od znajomych, wpłatomaty, zwroty)</h3>
-          <span id="dashSideInflowsTotalBadge" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-extrabold">0,00 zł</span>
+      <!-- LISTA PRZYCHODÓW Z POBOCZNYCH ŹRÓDEŁ W CYKLU (Z EDYCJĄ) -->
+      <div id="dashSideInflowsCard" class="bg-white rounded-2xl border border-teal-200 p-5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-teal-900">Przychody z pobocznych źródeł w tym cyklu (kliknij wpis, aby edytować)</h3>
+          <div class="flex items-center gap-2">
+            <span id="dashSideInflowsTotalBadge" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-extrabold">0,00 zł</span>
+            <button type="button" onclick="openSideInflowModal(-1)" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold cursor-pointer">+ Dodaj wpływ</button>
+          </div>
         </div>
         <div id="dashSideInflowsList" class="divide-y divide-slate-100 text-xs"></div>
       </div>
@@ -371,7 +377,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">Paski kategorii i kolumn</h3>
-          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij pasek wybranej kategorii lub kolumny, aby otworzyć jej tabelę Lp. z sumą &Sigma;.</p>
+          <p id="categoriesCycleInfo" class="text-xs text-slate-500">Kliknij wiersz w tabeli, aby edytować wszystko (kategorię, datę, kwotę, miesiąc, pozycje paragonu).</p>
         </div>
         <button type="button" onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
           + Dodaj kolumnę (np. Wakacje)
@@ -384,10 +390,11 @@
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 id="activeTableTitle" class="text-sm font-extrabold text-slate-900">Kategoria</h4>
-            <p id="activeTableSubtitle" class="text-xs text-slate-500">Rozpiska pozycji w cyklu</p>
+            <p id="activeTableSubtitle" class="text-xs text-slate-500">Kliknij dowolny wiersz, aby go edytować lub przenieść do innej kategorii</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openAddCellForActiveColumn()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Dodaj wiersz</button>
+            <button type="button" id="renameActiveCustomColBtn" onclick="renameActiveCustomColumn()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer">Zmień nazwę kolumny</button>
             <button type="button" id="deleteActiveCustomColBtn" onclick="deleteActiveCustomColumn()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Usuń kolumnę</button>
           </div>
         </div>
@@ -468,13 +475,28 @@
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Gotówka / Zgubiony paragon</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wpisz co kupiłeś i gdzie</h3>
-            <p class="text-xs text-slate-500">Data paragonu zostaje dokładnie taka, jaką odczytano lub wpisano — system nie zamienia jej na dzisiejszą.</p>
+            <p class="text-xs text-slate-500">Gdy system nie rozpozna nazwy sklepu/odbiorcy, zapyta Cię wprost o kategorię i zapamięta ją na przyszłość.</p>
           </div>
 
           <div class="space-y-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Co kupiłeś / gdzie były zakupy</label>
               <input type="text" id="entryWhatPlace" oninput="autoSortEntry()" placeholder="np. Biedronka zakupy, Orlen paliwo, Rata kredytu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm font-medium" />
+            </div>
+
+            <!-- KARTA PYTANIA O NIEZNANE MIEJSCE / ODBIORCĘ -->
+            <div id="unknownEntryAskCard" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-amber-950">Nie wiem jeszcze, gdzie przypisać ten wpis — wybierz kategorię:</div>
+                  <div class="text-[11px] text-amber-800">Kliknij właściwy przycisk poniżej, a system zapamięta wybór.</div>
+                </div>
+              </div>
+              <div id="unknownEntryQuickButtons" class="flex flex-wrap gap-1.5"></div>
+              <label class="flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer pt-0.5">
+                <input type="checkbox" id="unknownEntryRememberChk" checked class="w-4 h-4 accent-amber-600 rounded" />
+                <span>Zapamiętaj ten sklep / odbiorcę w Legendzie na przyszłość</span>
+              </label>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -499,7 +521,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Kolumna w arkuszu</label>
-                <select id="entryColumnSelect" onchange="toggleSubcatSelect()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
+                <select id="entryColumnSelect" onchange="onManualEntryColumnChanged()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
               </div>
               <div id="entrySubcatWrapper" class="hidden">
                 <label class="block text-xs font-bold text-amber-800 mb-1">Podkategoria (np. Wakacje)</label>
@@ -536,7 +558,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v4.9 (współpracuje z Twoją Legendą reguł)</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.0 (pyta o nieznane operacje i uczy się Legendy)</span>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
             <p class="text-xs text-slate-500">Każda wypłata od <strong>Grupa Paszkowski</strong> zamyka poprzedni okres dzień przed sobą i otwiera nowy miesiąc rozliczeniowy.</p>
           </div>
@@ -578,10 +600,22 @@
           <div id="detectedInflowsList" class="space-y-2"></div>
         </div>
 
-        <!-- KROK 2: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI + SZYBKA NAUKA LEGENDY -->
+        <!-- KROK 1B: NIEZNANE WYDATKI — SYSTEM PYTA GDZIE JE PRZYPISAĆ -->
+        <div id="unknownPdfExpensesBox" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">2. System pyta: Nieznani odbiorcy / sklepy — wskaż, gdzie je przypisać:</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">Te operacje nie pasują do żadnej reguły. Wybierz im kategorię i zaznacz „Zapamiętaj”, aby dodać je do Legendy.</div>
+            </div>
+            <span id="unknownPdfCountBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold">0 do decyzji</span>
+          </div>
+          <div id="unknownPdfExpensesList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- KROK 3: TABELA WSZYSTKICH ODCZYTANYCH OPERACJI Z KARTKI -->
         <div id="detectedAllRowsWrap" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-800">2. Wszystkie odczytane operacje z pliku PDF (możesz od razu przypisać odbiorcę do Legendy):</span>
+            <span class="text-xs font-extrabold text-slate-800">3. Pełny podgląd wszystkich odczytanych operacji przed zapisem:</span>
             <span id="pdfParsedSummaryChip" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold"></span>
           </div>
           <div class="max-h-80 overflow-y-auto">
@@ -590,7 +624,7 @@
                 <tr>
                   <th class="py-2 px-3">Data</th>
                   <th class="py-2 px-3">Opis / Miejsce / Nadawca</th>
-                  <th class="py-2 px-3">Kategoria</th>
+                  <th class="py-2 px-3">Kategoria (możesz zmienić)</th>
                   <th class="py-2 px-3 text-right">Kwota</th>
                   <th class="py-2 px-3 text-center">Legenda</th>
                 </tr>
@@ -618,7 +652,7 @@
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Uczący się słownik kategorii</span>
           <h3 class="text-base font-extrabold text-slate-900 mt-1">Legenda przypisywania sklepów i odbiorców</h3>
-          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii (np. ratę kredytu do Paliwa), wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Od tej chwili system będzie automatycznie kierował takie operacje dokładnie tam.</p>
+          <p class="text-xs text-slate-500">Jeżeli system przypisze wydatek do złej kategorii (np. ratę kredytu do Paliwa), wpisz tu fragment nazwy odbiorcy lub sklepu i wybierz właściwą kategorię. Każdą regułę możesz tu również edytować lub usunąć.</p>
         </div>
 
         <!-- FORMULARZ DODAWANIA REGUŁY -->
@@ -636,18 +670,18 @@
           </button>
         </div>
 
-        <!-- TWOJE WŁASNE REGUŁY -->
+        <!-- TWOJE WŁASNE REGUŁY (Z PEŁNĄ EDYCJĄ) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (najwyższy priorytet)</h4>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Twoje własne reguły (możesz edytować nazwę i kategorię bezpośrednio)</h4>
             <span id="customRulesCountLabel" class="text-xs font-semibold text-slate-500">0 reguł</span>
           </div>
           <div class="rounded-2xl border border-slate-200 overflow-hidden">
             <table class="w-full text-left border-collapse text-xs">
               <thead class="bg-slate-100 text-slate-600">
                 <tr>
-                  <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy</th>
-                  <th class="py-2.5 px-3">Kategoria docelowa</th>
+                  <th class="py-2.5 px-3">Nazwa / Fragment odbiorcy (edytuj)</th>
+                  <th class="py-2.5 px-3">Kategoria docelowa (zmień)</th>
                   <th class="py-2.5 px-3 text-right">Akcja</th>
                 </tr>
               </thead>
@@ -676,6 +710,37 @@
     </section>
 
   </main>
+
+  <!-- MODAL: EDYCJA / DODANIE PRZYCHODU POBOCZNEGO -->
+  <div id="sideInflowModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="sideInflowModalTitle" class="text-base font-extrabold text-slate-900">Przychód poboczny</h3>
+        <button type="button" onclick="closeSideInflowModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Źródło / opis wpływu</label>
+        <input type="text" id="siNoteInput" placeholder="np. BLIK od znajomego, Wpłatomat..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Data</label>
+          <input type="date" id="siDateInput" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kwota (zł)</label>
+          <input type="text" id="siAmountInput" onkeydown="if(event.key==='Enter') saveSideInflowModal()" class="w-full px-3 py-2 rounded-xl border-2 border-teal-300 text-sm font-extrabold text-right" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button type="button" id="siDeleteBtn" onclick="deleteSideInflowItem()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 cursor-pointer">Usuń</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSideInflowModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 cursor-pointer">Anuluj</button>
+          <button type="button" onclick="saveSideInflowModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 cursor-pointer">Zapisz</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: SZYBKIE PRZYPISANIE REGUŁY Z TABELI / PDF -->
   <div id="quickRuleModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -724,12 +789,24 @@
     </div>
   </div>
 
-  <!-- MODAL: DODAWANIE / EDYCJA WIERSZA + POZYCJE PARAGONU -->
+  <!-- MODAL: PEŁNA EDYCJA WIERSZA (KATEGORIA, CYKL, KWOTA, DATA, POZYCJE, ZDJĘCIE) -->
   <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 id="cellModalTitle" class="text-base font-extrabold text-slate-900">Wpis</h3>
+        <h3 id="cellModalTitle" class="text-base font-extrabold text-slate-900">Edytuj wszystko</h3>
         <button type="button" onclick="closeCellModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <!-- KATEGORIA DOCELOWA + CYKL (MIESIĄC) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Kategoria / Kolumna</label>
+          <select id="mTargetColSelect" onchange="onModalTargetColChange()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Cykl (Miesiąc / Rok)</label>
+          <select id="mTargetMonthKeySelect" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"></select>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -751,7 +828,7 @@
 
       <div>
         <label class="block text-xs font-semibold text-slate-600 mb-1">Co kupiono / gdzie</label>
-        <input type="text" id="mNoteInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
+        <input type="text" id="mNoteInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -761,7 +838,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Kwota (zł)</label>
-          <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold text-right" />
+          <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-extrabold text-right" />
         </div>
       </div>
 
@@ -774,16 +851,28 @@
         <div id="mReceiptItemsList" class="space-y-1.5"></div>
       </div>
 
-      <div id="mReceiptPreviewBox" class="hidden space-y-1.5 pt-1">
-        <div class="text-[11px] font-bold text-slate-500">Zapisane zdjęcie paragonu:</div>
-        <img id="mReceiptPreviewImg" src="" alt="Paragon" class="max-h-44 w-full object-contain rounded-xl border border-slate-200 bg-slate-50" />
+      <!-- ZDJĘCIE PARAGONU W EDYCJI (PODMIANA / DODANIE / USUNIĘCIE) -->
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Zdjęcie paragonu:</span>
+          <div class="flex items-center gap-2">
+            <label class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
+              <span>Zmień / dodaj zdjęcie</span>
+              <input type="file" accept="image/*" capture="environment" onchange="handleModalReceiptPhotoChange(event)" class="hidden" />
+            </label>
+            <button type="button" id="mRemovePhotoBtn" onclick="removeModalReceiptPhoto()" class="hidden px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">Usuń</button>
+          </div>
+        </div>
+        <div id="mReceiptPreviewBox" class="hidden">
+          <img id="mReceiptPreviewImg" src="" alt="Paragon" class="max-h-44 w-full object-contain rounded-xl border border-slate-200 bg-white" />
+        </div>
       </div>
 
       <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-        <button type="button" id="mDeleteBtn" onclick="deleteCellItem()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 cursor-pointer">Usuń</button>
+        <button type="button" id="mDeleteBtn" onclick="deleteCellItem()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 cursor-pointer">Usuń wpis</button>
         <div class="flex gap-2">
           <button type="button" onclick="closeCellModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 cursor-pointer">Anuluj</button>
-          <button type="button" onclick="saveCellModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 cursor-pointer">Zapisz</button>
+          <button type="button" onclick="saveCellModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 cursor-pointer">Zapisz zmiany</button>
         </div>
       </div>
     </div>
@@ -824,11 +913,11 @@
       { id: 'alkohol', name: 'Alkohol', isCustom: false, color: 'bg-purple-500', keywords: 'Piwo, wódka, wino, whisky, alkohol, monopolowy, Żubr, Tyskie, Lech' },
       { id: 'akcesoria', name: 'Akcesoria', isCustom: false, color: 'bg-cyan-500', keywords: 'Rossmann, Hebe, Pepco, Action, Dealz, Cropp, Sinsay, Empik, Mrówka' },
       { id: 'rozrywka', name: 'Rozrywka / Subskrypcje', isCustom: false, color: 'bg-indigo-500', keywords: 'Netflix, Spotify, YouTube, PlayStation, Apple, Google One, kino, bilety, aquapark, muzeum' },
-      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false, color: 'bg-blue-500', keywords: 'Allegro, InPost, Vinted, przelew BLIK na telefon, pozostałe przelewy i zakupy' }
+      { id: 'zakupy_przelewy', name: 'Zakupy online i przelewy', isCustom: false, color: 'bg-blue-500', keywords: 'Allegro, InPost, Vinted, PayU, Przelewy24, BLIK na telefon' }
     ];
 
     const VACATION_SUBCATEGORIES = ['Paliwo', 'Jedzenie', 'Atrakcje', 'Zabawa', 'Alkohol', 'Inne'];
-    const STORAGE_KEY = 'wydatki_ing_v4_9_legend';
+    const STORAGE_KEY = 'wydatki_ing_v5_0_full_edit';
     const MAX_REASONABLE_PLN = 80000;
 
     const NOW = new Date();
@@ -849,10 +938,21 @@
     let receiptImageData = null;
     let draftReceiptItems = [];
     let userEditedEntryDate = false;
+    let currentEntryIsUnknown = false;
+    let userPickedEntryCategory = false;
     let expandedReceiptRows = new Set();
     let parsedStatementBuffer = [];
     let rawDebugLinesBuffer = [];
-    let modalCtx = { colId: null, idx: null, isNew: false, method: 'cash', isCustom: false, items: [] };
+    let sideInflowEditIdx = -1;
+    let modalCtx = {
+      srcMonthKey: null,
+      colId: null,
+      idx: null,
+      isNew: false,
+      method: 'cash',
+      items: [],
+      receiptImg: null
+    };
 
     function getTodayISO() {
       const d = new Date();
@@ -903,8 +1003,8 @@
       }
       const obj = appState.months[key];
       obj.income = sanitizeNumber(obj.income);
-      obj.cycleInflows = sanitizeNumber(obj.cycleInflows);
       if (!Array.isArray(obj.sideInflowsList)) obj.sideInflowsList = [];
+      obj.cycleInflows = sanitizeNumber(obj.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
       if (!Array.isArray(obj.customColumns)) obj.customColumns = [];
       if (!Array.isArray(obj.importedHashes)) obj.importedHashes = [];
       if (!obj.entries || typeof obj.entries !== 'object') obj.entries = createEmptyMonth().entries;
@@ -987,7 +1087,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('wydatki_ing_v4_9_legend');
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed) {
@@ -1004,7 +1104,7 @@
       closeSidebar();
       const payload = {
         app: 'WydatkiSystem',
-        version: '4.9',
+        version: '5.0',
         exportedAt: new Date().toISOString(),
         data: {
           pinCode: appState.pinCode,
@@ -1179,6 +1279,7 @@
         getCurrentMonth().income = v;
         saveState();
         renderAll();
+        showToast(`Zaktualizowano wypłatę: ${formatPLN(v)}`);
       }
     }
 
@@ -1221,6 +1322,71 @@
       };
     }
 
+    /* =========================================================================
+       EDYCJA PRZYCHODÓW POBOCZNYCH NA PULPICIE
+       ========================================================================= */
+    function openSideInflowModal(idx) {
+      sideInflowEditIdx = idx;
+      const rec = getCurrentMonth();
+      const list = rec.sideInflowsList || [];
+      if (idx >= 0 && list[idx]) {
+        const item = list[idx];
+        document.getElementById('sideInflowModalTitle').textContent = 'Edytuj przychód poboczny';
+        document.getElementById('siNoteInput').value = item.note || '';
+        document.getElementById('siDateInput').value = item.date || getTodayISO();
+        document.getElementById('siAmountInput').value = sanitizeNumber(item.amount).toFixed(2).replace('.', ',');
+        document.getElementById('siDeleteBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('sideInflowModalTitle').textContent = 'Dodaj przychód poboczny';
+        document.getElementById('siNoteInput').value = '';
+        document.getElementById('siDateInput').value = getTodayISO();
+        document.getElementById('siAmountInput').value = '';
+        document.getElementById('siDeleteBtn').classList.add('hidden');
+      }
+      document.getElementById('sideInflowModal').classList.remove('hidden');
+    }
+
+    function closeSideInflowModal() {
+      document.getElementById('sideInflowModal').classList.add('hidden');
+    }
+
+    function saveSideInflowModal() {
+      const note = document.getElementById('siNoteInput').value.trim() || 'Przychód poboczny';
+      const date = document.getElementById('siDateInput').value || getTodayISO();
+      const amount = parseAmount(document.getElementById('siAmountInput').value);
+      if (!amount || amount <= 0) {
+        showToast('Podaj kwotę większą niż 0');
+        return;
+      }
+      const rec = getCurrentMonth();
+      if (!Array.isArray(rec.sideInflowsList)) rec.sideInflowsList = [];
+      if (sideInflowEditIdx >= 0 && rec.sideInflowsList[sideInflowEditIdx]) {
+        rec.sideInflowsList[sideInflowEditIdx] = { note, date, amount };
+      } else {
+        rec.sideInflowsList.push({ note, date, amount });
+      }
+      rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
+      closeSideInflowModal();
+      saveState();
+      renderAll();
+      showToast('Zapisano przychód poboczny');
+    }
+
+    function deleteSideInflowItem() {
+      const rec = getCurrentMonth();
+      if (sideInflowEditIdx >= 0 && rec.sideInflowsList) {
+        rec.sideInflowsList.splice(sideInflowEditIdx, 1);
+        rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
+        closeSideInflowModal();
+        saveState();
+        renderAll();
+        showToast('Usunięto przychód poboczny');
+      }
+    }
+
+    /* =========================================================================
+       WŁASNE KOLUMNY (DODAWANIE, ZMIANA NAZWY, USUWANIE)
+       ========================================================================= */
     function openAddColumnModal() {
       closeSidebar();
       document.getElementById('newColumnNameInput').value = '';
@@ -1245,10 +1411,25 @@
       showToast(`Dodano kolumnę: ${name}`);
     }
 
+    function renameActiveCustomColumn() {
+      const rec = getCurrentMonth();
+      const id = appState.activeStripId;
+      const col = (rec.customColumns || []).find(c => c.id === id);
+      if (!col) return;
+      const nextName = prompt('Nowa nazwa kolumny:', col.name);
+      if (nextName && nextName.trim()) {
+        col.name = nextName.trim();
+        saveState();
+        renderAll();
+        showToast('Zmieniono nazwę kolumny');
+      }
+    }
+
     function deleteActiveCustomColumn() {
       const rec = getCurrentMonth();
       const id = appState.activeStripId;
       if (!id || !id.startsWith('custom_')) return;
+      if (!confirm('Usunąć tę kolumnę wraz z jej wpisami?')) return;
       rec.customColumns = rec.customColumns.filter(c => c.id !== id);
       delete rec.entries[id];
       appState.activeStripId = 'jedzenie';
@@ -1258,12 +1439,12 @@
     }
 
     /* =========================================================================
-       KLASYFIKATOR Z UWZGLĘDNIENIEM WŁASNEJ LEGENDY UŻYTKOWNIKA (NAJWYŻSZY PRIORYTET)
+       KLASYFIKATOR Z FLAGĄ „isUnknown” (GDY SYSTEM NIE WIE — PYTA UŻYTKOWNIKA)
        ========================================================================= */
     function classifyPurchase(placeText, hasCustomCol) {
-      const t = (placeText || '').toLowerCase();
+      const t = (placeText || '').toLowerCase().trim();
 
-      // 1. NAJPIERW SPRAWDZAMY WŁASNE REGUŁY Z ZAKŁADKI „LEGENDA / REGUŁY”
+      // 1. NAJPIERW WŁASNE REGUŁY Z LEGENDY
       const userRules = appState.customRules || [];
       for (let i = userRules.length - 1; i >= 0; i--) {
         const rule = userRules[i];
@@ -1273,38 +1454,61 @@
             isTrip: rule.colId.startsWith('custom_'),
             col: rule.colId,
             sub: 'Inne',
-            matchedRule: rule.keyword
+            matchedRule: rule.keyword,
+            isUnknown: false
           };
         }
       }
 
-      // 2. DOMYŚLNA LOGIKA SYSTEMU
-      const isTrip = hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t);
-      let col = 'zakupy_przelewy';
-      let sub = 'Inne';
-
+      // 2. WBUDOWANE SŁOWA KLUCZOWE
+      if (hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t)) {
+        return { isTrip: true, col: 'custom_first', sub: 'Atrakcje', matchedRule: null, isUnknown: false };
+      }
       if (/kredyt|rata|pożyczk|pozyczk|santander consumer|alior|provident|paypo|klarna|spłata rat|splata rat/.test(t)) {
-        col = 'kredyty'; sub = 'Inne';
-      } else if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
-        col = 'paliwo'; sub = 'Paliwo';
-      } else if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
-        col = 'alkohol'; sub = 'Alkohol';
-      } else if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) {
-        col = 'jedzenie'; sub = 'Jedzenie';
-      } else if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
-        col = 'auto'; sub = 'Paliwo';
-      } else if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
-        col = 'zdrowie'; sub = 'Inne';
-      } else if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney|pirat automaty/.test(t)) {
-        col = 'rozrywka'; sub = /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa';
-      } else if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
-        col = 'akcesoria'; sub = 'Inne';
+        return { isTrip: false, col: 'kredyty', sub: 'Inne', matchedRule: null, isUnknown: false };
+      }
+      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
+        return { isTrip: false, col: 'paliwo', sub: 'Paliwo', matchedRule: null, isUnknown: false };
+      }
+      if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
+        return { isTrip: false, col: 'alkohol', sub: 'Alkohol', matchedRule: null, isUnknown: false };
+      }
+      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) {
+        return { isTrip: false, col: 'jedzenie', sub: 'Jedzenie', matchedRule: null, isUnknown: false };
+      }
+      if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
+        return { isTrip: false, col: 'auto', sub: 'Paliwo', matchedRule: null, isUnknown: false };
+      }
+      if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
+        return { isTrip: false, col: 'zdrowie', sub: 'Inne', matchedRule: null, isUnknown: false };
+      }
+      if (/netflix|spotify|youtube|playstation|apple|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|google\s*one|google g1|steam|hbo|disney|pirat automaty/.test(t)) {
+        return {
+          isTrip: false,
+          col: 'rozrywka',
+          sub: /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa',
+          matchedRule: null,
+          isUnknown: false
+        };
+      }
+      if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
+        return { isTrip: false, col: 'akcesoria', sub: 'Inne', matchedRule: null, isUnknown: false };
+      }
+      if (/allegro|inpost|vinted|payu|przelewy24|amazon|temu|shein|zalando/.test(t)) {
+        return { isTrip: false, col: 'zakupy_przelewy', sub: 'Inne', matchedRule: null, isUnknown: false };
       }
 
-      return { isTrip, col, sub, matchedRule: null };
+      // 3. SYSTEM NIE WIE — ZWRACA isUnknown: true, ABY ZAPYTAĆ UŻYTKOWNIKA
+      return {
+        isTrip: false,
+        col: 'zakupy_przelewy',
+        sub: 'Inne',
+        matchedRule: null,
+        isUnknown: t.length > 0
+      };
     }
 
-    function upsertCustomLegendRule(keyword, colId, moveExistingInCurrentCycle = true) {
+    function upsertCustomLegendRule(keyword, colId, moveExistingInCurrentCycle = true, silent = false) {
       const cleanKw = (keyword || '').trim();
       if (!cleanKw || !colId) return;
 
@@ -1341,16 +1545,24 @@
 
       saveState();
       if (parsedStatementBuffer.length > 0) {
+        parsedStatementBuffer.forEach(tx => {
+          if (tx.signedVal < 0 && (tx.place + ' ' + tx.rawFull).toLowerCase().includes(cleanKw.toLowerCase())) {
+            tx.chosenColId = colId;
+            tx.isUnknown = false;
+          }
+        });
         renderDetectedInflowsAndPreview();
       }
       renderAll();
 
-      const catName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
-      showToast(
-        movedCount > 0
-          ? `Zapisano regułę „${cleanKw}” → ${catName} (przeniesiono ${movedCount} wpisów)`
-          : `Zapisano regułę: „${cleanKw}” → ${catName}`
-      );
+      if (!silent) {
+        const catName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
+        showToast(
+          movedCount > 0
+            ? `Zapisano regułę „${cleanKw}” → ${catName} (przeniesiono ${movedCount} wpisów)`
+            : `Zapisano regułę: „${cleanKw}” → ${catName}`
+        );
+      }
     }
 
     function addCustomLegendRuleFromTab() {
@@ -1362,6 +1574,16 @@
       }
       document.getElementById('legendKeywordInput').value = '';
       upsertCustomLegendRule(kw, colId, true);
+    }
+
+    function updateCustomLegendRule(ruleId, newKeyword, newColId) {
+      const rule = (appState.customRules || []).find(r => r.id === ruleId);
+      if (!rule) return;
+      if (newKeyword !== null && newKeyword.trim()) rule.keyword = newKeyword.trim();
+      if (newColId) rule.colId = newColId;
+      saveState();
+      renderAll();
+      showToast('Zaktualizowano regułę w Legendzie');
     }
 
     function deleteCustomLegendRule(ruleId) {
@@ -1425,7 +1647,7 @@
     }
 
     /* =========================================================================
-       PARAGON / GOTÓWKA + ZACHOWANIE DATY PARAGONU + ROZPISKA POZYCJI
+       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ KATEGORIĘ + ZACHOWANIE DATY
        ========================================================================= */
     function initEntryForm() {
       const dInp = document.getElementById('entryDate');
@@ -1449,6 +1671,46 @@
       sel.innerHTML = cols.map(c => `<option value="${c.id}" data-custom="${c.isCustom ? '1' : '0'}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
       if (prev && cols.some(c => c.id === prev)) sel.value = prev;
       toggleSubcatSelect();
+      renderUnknownEntryQuickButtons();
+    }
+
+    function renderUnknownEntryQuickButtons() {
+      const wrap = document.getElementById('unknownEntryQuickButtons');
+      if (!wrap) return;
+      const cols = getAllColumns(getCurrentMonth());
+      const selectedCol = document.getElementById('entryColumnSelect').value;
+      wrap.innerHTML = cols.map(c => {
+        const active = userPickedEntryCategory && selectedCol === c.id;
+        return `
+          <button
+            type="button"
+            onclick="pickUnknownEntryCategory('${c.id}')"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+              active
+                ? 'bg-amber-600 text-white border-amber-700 shadow-2xs'
+                : 'bg-white hover:bg-amber-100 text-amber-950 border-amber-300'
+            }"
+          >
+            ${c.isCustom ? '★ ' + c.name : c.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function pickUnknownEntryCategory(colId) {
+      userPickedEntryCategory = true;
+      const sel = document.getElementById('entryColumnSelect');
+      sel.value = colId;
+      toggleSubcatSelect();
+      renderUnknownEntryQuickButtons();
+      const cName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
+      document.getElementById('entryAutoSummary').innerHTML = `Wybrałeś ręcznie kategorię: <strong>${cName}</strong>`;
+    }
+
+    function onManualEntryColumnChanged() {
+      userPickedEntryCategory = true;
+      toggleSubcatSelect();
+      renderUnknownEntryQuickButtons();
     }
 
     function toggleSubcatSelect() {
@@ -1474,6 +1736,21 @@
       const customCols = rec.customColumns || [];
       const res = classifyPurchase(txt, customCols.length > 0);
       const sel = document.getElementById('entryColumnSelect');
+      const askCard = document.getElementById('unknownEntryAskCard');
+
+      currentEntryIsUnknown = !!res.isUnknown;
+      if (!res.isUnknown) {
+        userPickedEntryCategory = false;
+      }
+
+      if (res.isUnknown && txt.trim().length > 1) {
+        askCard.classList.remove('hidden');
+        renderUnknownEntryQuickButtons();
+        document.getElementById('entryAutoSummary').innerHTML = `<span class="text-amber-800 font-bold">System nie zna tego sklepu/odbiorcy — wskaż kategorię powyżej.</span>`;
+        return;
+      } else {
+        askCard.classList.add('hidden');
+      }
 
       if (res.isTrip && customCols.length > 0) {
         const targetCustom = customCols.find(c => c.id === res.col) || customCols[0];
@@ -1491,12 +1768,10 @@
     }
 
     function extractDateFromReceiptText(text) {
-      // 1. Format RRRR-MM-DD lub RRRR.MM.DD lub RRRR/MM/DD
       const isoMatch = text.match(/\b(202[4-9])[-./](0[1-9]|1[0-2])[-./](0[1-9]|[12]\d|3[01])\b/);
       if (isoMatch) {
         return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
       }
-      // 2. Polski format DD.MM.RRRR lub DD-MM-RRRR lub DD/MM/RRRR
       const plMatch = text.match(/\b(0[1-9]|[12]\d|3[01])[-./](0[1-9]|1[0-2])[-./](202[4-9])\b/);
       if (plMatch) {
         return `${plMatch[3]}-${plMatch[2]}-${plMatch[1]}`;
@@ -1511,7 +1786,6 @@
 
       for (const line of lines) {
         if (ignoreRe.test(line)) continue;
-        // Szukamy nazwy produktu i ceny na końcu linii (np. "CHLEB WIEJSKI 1 x 5,49 5,49 A")
         const m = line.match(/^([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9 .,\-"/()]{3,36}?)\s+(?:\d+\s*[x*]\s*\d+[.,]\d{2}\s+)?(\d{1,4}[.,]\d{2})\s*[A-Z]?$/);
         if (m) {
           const itemName = m[1].replace(/\s+/g, ' ').trim();
@@ -1614,7 +1888,6 @@
             const foundPlace = lines.find(l => !/paragon|fiskalny|nip|pln|suma/i.test(l));
             if (foundPlace) place = foundPlace.slice(0, 45);
 
-            // Odczyt dokładnej daty paragonu (np. 29.11.2026 -> 2026-11-29)
             detectedDate = extractDateFromReceiptText(text);
 
             const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)]
@@ -1624,7 +1897,6 @@
               amountVal = Math.max(...nums);
             }
 
-            // Odczyt poszczególnych pozycji z paragonu
             const parsedItems = extractLineItemsFromReceiptText(text, amountVal);
             if (parsedItems.length > 0) {
               draftReceiptItems = parsedItems;
@@ -1636,7 +1908,6 @@
         if (place) document.getElementById('entryWhatPlace').value = place;
         if (amountVal && amountVal > 0) document.getElementById('entryAmount').value = amountVal.toFixed(2).replace('.', ',');
 
-        // Ustawiamy datę z paragonu w polu daty i blokujemy jej nadpisanie
         if (detectedDate) {
           document.getElementById('entryDate').value = detectedDate;
           userEditedEntryDate = true;
@@ -1650,7 +1921,7 @@
 
         const pts = [
           `Co / gdzie: ${place || 'Nie podano'}`,
-          `Kategoria / kolumna: ${colLabel}`,
+          `Kategoria / kolumna: ${currentEntryIsUnknown ? 'System pyta — wybierz kategorię po prawej' : colLabel}`,
           `Data paragonu: ${finalDateForPreview}${detectedDate ? ' (odczytana z paragonu)' : ''}`,
           `Kwota łączna: ${amountVal ? formatPLN(amountVal) : 'Wpisz po prawej stronie'}`,
           `Odczytane pozycje na paragonie: ${draftReceiptItems.length} szt.`
@@ -1672,7 +1943,6 @@
       const note = document.getElementById('entryWhatPlace').value.trim() || 'Wydatek';
       const amount = parseAmount(document.getElementById('entryAmount').value);
       const rawDateField = document.getElementById('entryDate').value;
-      // Zachowujemy dokładną datę wybraną/odczytaną w polu — NIGDY nie zamieniamy jej na dzisiejszą
       const dateStr = (rawDateField && /^\d{4}-\d{2}-\d{2}$/.test(rawDateField)) ? rawDateField : getTodayISO();
 
       if (!amount || amount <= 0) {
@@ -1680,12 +1950,24 @@
         return;
       }
 
+      if (currentEntryIsUnknown && !userPickedEntryCategory) {
+        document.getElementById('unknownEntryAskCard').classList.remove('hidden');
+        document.getElementById('unknownEntryAskCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Wybierz kategorię dla nieznanego miejsca w żółtej ramce');
+        return;
+      }
+
+      const colId = document.getElementById('entryColumnSelect').value;
+
+      if (currentEntryIsUnknown && userPickedEntryCategory && document.getElementById('unknownEntryRememberChk').checked) {
+        upsertCustomLegendRule(note, colId, false, true);
+      }
+
       const target = findTargetCycleForDate(dateStr);
       appState.selectedYear = target.year;
       appState.selectedMonth = target.month;
 
       const rec = ensureMonth(target.year, target.month);
-      const colId = document.getElementById('entryColumnSelect').value;
       const isCustom = colId.startsWith('custom_');
       const subCategory = isCustom ? document.getElementById('entrySubcatSelect').value : null;
 
@@ -1709,6 +1991,9 @@
 
       document.getElementById('entryWhatPlace').value = '';
       document.getElementById('entryAmount').value = '';
+      document.getElementById('unknownEntryAskCard').classList.add('hidden');
+      currentEntryIsUnknown = false;
+      userPickedEntryCategory = false;
       draftReceiptItems = [];
       userEditedEntryDate = false;
       renderDraftReceiptItems();
@@ -1720,7 +2005,7 @@
     }
 
     /* =========================================================================
-       SILNIK ING PDF v4.9
+       SILNIK ING PDF v5.0 — PYTANIE O NIEZNANYCH ODBIORCÓW PRZED ZAPISEM
        ========================================================================= */
     async function extractIngPdfTransactions(file) {
       if (!window.pdfjsLib) throw new Error('Brak biblioteki PDF.js');
@@ -1730,6 +2015,7 @@
 
       const parsedTransactions = [];
       rawDebugLinesBuffer = [];
+      const hasCustomCols = (getCurrentMonth().customColumns || []).length > 0;
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         pdfStatus.textContent = `Analizuję kolumny ze strony ${pageNum} z ${pdf.numPages}...`;
@@ -1876,6 +2162,14 @@
             ? (/paszkowski/i.test(combinedDesc) ? 'GRUPA PASZKOWSKI SP. Z O.O. (Wypłata)' : `${cleanPlace} (Wypłata)`)
             : (anchor.signedVal > 0 ? classifySideIncomeLabel(combinedDesc, cleanPlace) : cleanPlace);
 
+          let chosenColId = null;
+          let isUnknown = false;
+          if (anchor.signedVal < 0) {
+            const cls = classifyPurchase(displayPlace + ' ' + rawDesc, hasCustomCols);
+            chosenColId = cls.col;
+            isUnknown = cls.isUnknown;
+          }
+
           rawDebugLinesBuffer.push(
             `[Str.${pageNum}] ${dateStrFound} | ${anchor.signedVal > 0 ? '+' : ''}${anchor.signedVal.toFixed(2)} PLN | ${displayPlace}`
           );
@@ -1886,7 +2180,10 @@
             place: displayPlace,
             rawFull: rawDesc,
             signedVal: anchor.signedVal,
-            isGroupPayout: isPaszkowskiPayout
+            isGroupPayout: isPaszkowskiPayout,
+            chosenColId,
+            isUnknown,
+            rememberRule: true
           });
         }
       }
@@ -1902,15 +2199,32 @@
       btn.textContent = isHidden ? 'Ukryj surowy odczyt z kartki' : 'Pokaż surowy odczyt z kartki';
     }
 
+    function updatePdfTxCategory(txId, newColId) {
+      const tx = parsedStatementBuffer.find(t => t.id === txId);
+      if (!tx) return;
+      tx.chosenColId = newColId;
+      tx.isUnknown = false;
+      renderDetectedInflowsAndPreview();
+    }
+
+    function togglePdfTxRemember(txId, checked) {
+      const tx = parsedStatementBuffer.find(t => t.id === txId);
+      if (tx) tx.rememberRule = !!checked;
+    }
+
     function renderDetectedInflowsAndPreview() {
       const inflowsBox = document.getElementById('detectedInflowsBox');
       const inflowsList = document.getElementById('detectedInflowsList');
+      const unknownBox = document.getElementById('unknownPdfExpensesBox');
+      const unknownList = document.getElementById('unknownPdfExpensesList');
+      const unknownBadge = document.getElementById('unknownPdfCountBadge');
       const allRowsWrap = document.getElementById('detectedAllRowsWrap');
       const allRowsTbody = document.getElementById('detectedAllRowsTbody');
       const summaryChip = document.getElementById('pdfParsedSummaryChip');
 
       const inflows = parsedStatementBuffer.filter(t => t.signedVal > 0);
       const expenses = parsedStatementBuffer.filter(t => t.signedVal < 0);
+      const unknownExpenses = expenses.filter(t => t.isUnknown);
       const selectedSalaryCount = inflows.filter(t => t.isGroupPayout).length;
       const allCols = getAllColumns(getCurrentMonth());
 
@@ -1939,28 +2253,57 @@
         inflowsBox.classList.add('hidden');
       }
 
+      if (unknownExpenses.length > 0) {
+        unknownBox.classList.remove('hidden');
+        unknownBadge.textContent = `${unknownExpenses.length} do decyzji`;
+        unknownList.innerHTML = unknownExpenses.map(tx => `
+          <div class="flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-amber-300 text-xs">
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-slate-900 truncate">${escapeHtml(tx.place)}</div>
+              <div class="text-[11px] text-slate-500">${tx.date} • Kwota: <strong class="text-slate-800">${formatPLN(Math.abs(tx.signedVal))}</strong></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                onchange="updatePdfTxCategory('${tx.id}', this.value)"
+                class="px-2.5 py-1.5 rounded-lg border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer"
+              >
+                <option value="">-- Wybierz kategorię --</option>
+                ${allCols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
+              </select>
+              <label class="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${tx.rememberRule ? 'checked' : ''} onchange="togglePdfTxRemember('${tx.id}', this.checked)" class="w-3.5 h-3.5 accent-violet-600 rounded" />
+                <span>Zapamiętaj</span>
+              </label>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        unknownBox.classList.add('hidden');
+      }
+
       if (parsedStatementBuffer.length > 0) {
         allRowsWrap.classList.remove('hidden');
         allRowsTbody.innerHTML = parsedStatementBuffer.map(tx => {
           const isIn = tx.signedVal > 0;
-          const cls = classifyPurchase(tx.place + ' ' + tx.rawFull, false);
-          const catName = isIn
-            ? (tx.isGroupPayout ? 'WYPŁATA (Nowy cykl)' : 'Przychód z pobocznego źródła')
-            : (allCols.find(c => c.id === cls.col)?.name || 'Inne');
+          const activeColId = tx.chosenColId || 'zakupy_przelewy';
 
           return `
-            <tr class="${isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : ''}">
+            <tr class="${isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : (tx.isUnknown ? 'bg-amber-50/60' : '')}">
               <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${tx.date}</td>
               <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(tx.place)}</td>
-              <td class="py-2 px-3 text-[11px] font-bold ${isIn ? (tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700') : 'text-slate-600'}">
-                ${escapeHtml(catName)}
-                ${cls.matchedRule ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px]">Reguła</span>` : ''}
+              <td class="py-2 px-3 text-[11px]">
+                ${isIn
+                  ? `<span class="font-bold ${tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'}">${tx.isGroupPayout ? 'WYPŁATA (Nowy cykl)' : 'Przychód z pobocznego źródła'}</span>`
+                  : `<select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="px-2 py-1 rounded-lg border ${tx.isUnknown ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-700'} text-[11px] font-bold cursor-pointer">
+                      ${allCols.map(c => `<option value="${c.id}" ${c.id === activeColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
+                    </select>`
+                }
               </td>
               <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap ${isIn ? 'text-emerald-700' : 'text-slate-900'}">
                 ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
               </td>
               <td class="py-2 px-3 text-center">
-                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${cls.col}')" class="px-2 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
+                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : '-'}
               </td>
             </tr>
           `;
@@ -2001,9 +2344,12 @@
         const inflowsCount = parsedStatementBuffer.filter(t => t.signedVal > 0).length;
         const payoutsCount = parsedStatementBuffer.filter(t => t.isGroupPayout).length;
         const expensesCount = parsedStatementBuffer.filter(t => t.signedVal < 0).length;
+        const unknownCount = parsedStatementBuffer.filter(t => t.signedVal < 0 && t.isUnknown).length;
 
         if (parsedStatementBuffer.length === 0) {
           pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
+        } else if (unknownCount > 0) {
+          pdfStatus.textContent = `Odczytano ${parsedStatementBuffer.length} pozycji (w tym ${unknownCount} nieznanych odbiorców — wskaż im kategorię w żółtej ramce poniżej, a następnie zatwierdź).`;
         } else {
           pdfStatus.textContent = `Gotowe! Wykryte wypłaty: ${payoutsCount} • Przychody poboczne: ${inflowsCount - payoutsCount} • Wydatki: ${expensesCount}. Kliknij „Zatwierdź i wczytaj od nowa”.`;
         }
@@ -2028,6 +2374,17 @@
         showToast('Najpierw wybierz plik PDF wyciągu');
         return;
       }
+
+      // Zapisujemy wybrane reguły dla operacji oznaczonych jako „Zapamiętaj”
+      parsedStatementBuffer.forEach(tx => {
+        if (tx.signedVal < 0 && !tx.isUnknown && tx.rememberRule && tx.chosenColId) {
+          const alreadyHasRule = (appState.customRules || []).some(r => tx.place.toLowerCase().includes(r.keyword.toLowerCase()));
+          const builtInKnown = !classifyPurchase(tx.place, false).isUnknown;
+          if (!alreadyHasRule && !builtInKnown) {
+            upsertCustomLegendRule(tx.place, tx.chosenColId, false, true);
+          }
+        }
+      });
 
       if (resetBeforeImport) {
         appState.months = {};
@@ -2073,12 +2430,12 @@
         rec.importedHashes.push(txHash);
 
         if (tx.signedVal > 0) {
-          rec.cycleInflows = sanitizeNumber((rec.cycleInflows || 0) + tx.signedVal);
           rec.sideInflowsList.push({
             date: tx.date,
             note: tx.place,
             amount: sanitizeNumber(tx.signedVal)
           });
+          rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
           importedSideInflows++;
           return;
         }
@@ -2086,10 +2443,7 @@
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
 
-        const cls = classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0);
-        const colId = cls.isTrip && rec.customColumns.length
-          ? (rec.customColumns.find(c => c.id === cls.col)?.id || rec.customColumns[0].id)
-          : cls.col;
+        const colId = tx.chosenColId || classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0).col;
 
         if (!rec.entries[colId]) rec.entries[colId] = [];
         rec.entries[colId].push({
@@ -2097,7 +2451,7 @@
           note: tx.place.slice(0, 65),
           method: 'card',
           date: tx.date,
-          subCategory: colId.startsWith('custom_') ? cls.sub : null
+          subCategory: colId.startsWith('custom_') ? 'Inne' : null
         });
         importedExpenses++;
       });
@@ -2134,19 +2488,29 @@
       if (!rules.length) {
         tbody.innerHTML = `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400">Brak własnych reguł. Dodaj pierwszą powyżej lub kliknij „+ Reguła” przy wybranym zakupie.</td></tr>`;
       } else {
-        tbody.innerHTML = rules.map(r => {
-          const cObj = cols.find(c => c.id === r.colId);
-          const cName = cObj ? (cObj.isCustom ? '★ ' + cObj.name : cObj.name) : r.colId;
-          return `
-            <tr>
-              <td class="py-2.5 px-3 font-extrabold text-slate-800">${escapeHtml(r.keyword)}</td>
-              <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 font-bold">${escapeHtml(cName)}</span></td>
-              <td class="py-2.5 px-3 text-right">
-                <button type="button" onclick="deleteCustomLegendRule('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Usuń</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
+        tbody.innerHTML = rules.map(r => `
+          <tr>
+            <td class="py-2 px-3">
+              <input
+                type="text"
+                value="${escapeHtml(r.keyword)}"
+                onchange="updateCustomLegendRule('${r.id}', this.value, null)"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-violet-500 font-bold text-slate-800"
+              />
+            </td>
+            <td class="py-2 px-3">
+              <select
+                onchange="updateCustomLegendRule('${r.id}', null, this.value)"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 font-bold text-violet-900 cursor-pointer"
+              >
+                ${cols.map(c => `<option value="${c.id}" ${c.id === r.colId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-3 text-right">
+              <button type="button" onclick="deleteCustomLegendRule('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Usuń</button>
+            </td>
+          </tr>
+        `).join('');
       }
 
       document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES.map(bc => `
@@ -2190,8 +2554,8 @@
       document.getElementById('badge-entries-count').textContent = String(countAll);
       document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
       document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
-        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'}`
-        : `Miesiąc ${mTitle} • kliknij pasek kategorii, aby otworzyć jej tabelę Lp. z sumą Σ.`;
+        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Kliknij wiersz, aby edytować wszystko`
+        : `Miesiąc ${mTitle} • kliknij dowolny wiersz w tabeli, aby edytować wszystko.`;
 
       document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
       document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(totalCash)} • Karta: ${formatPLN(totalCard)}`;
@@ -2202,25 +2566,24 @@
       document.getElementById('dashBalanceVal').className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
 
-      const sideCard = document.getElementById('dashSideInflowsCard');
       const sideListEl = document.getElementById('dashSideInflowsList');
       const sideTotalBadge = document.getElementById('dashSideInflowsTotalBadge');
       const sideItems = rec.sideInflowsList || [];
 
+      sideTotalBadge.textContent = '+' + formatPLN(rec.cycleInflows || 0);
       if (sideItems.length > 0) {
-        sideCard.classList.remove('hidden');
-        sideTotalBadge.textContent = '+' + formatPLN(rec.cycleInflows || 0);
-        sideListEl.innerHTML = sideItems.map(si => `
-          <div class="py-2 flex items-center justify-between gap-2">
+        sideListEl.innerHTML = sideItems.map((si, sIdx) => `
+          <div onclick="openSideInflowModal(${sIdx})" class="py-2 px-2 rounded-lg hover:bg-teal-50/70 flex items-center justify-between gap-2 cursor-pointer">
             <div>
               <span class="font-bold text-slate-800">${escapeHtml(si.note)}</span>
               <span class="text-slate-400 ml-2">${si.date}</span>
+              <span class="ml-1.5 text-[10px] font-bold text-teal-700 underline">Edytuj</span>
             </div>
             <span class="font-extrabold text-teal-700">+${formatPLN(si.amount)}</span>
           </div>
         `).join('');
       } else {
-        sideCard.classList.add('hidden');
+        sideListEl.innerHTML = `<div class="py-2 text-slate-400">Brak zapisanych przychodów pobocznych w tym cyklu. Kliknij „+ Dodaj wpływ”, aby dopisać ręcznie.</div>`;
       }
 
       const breakdownWrap = document.getElementById('dashBreakdownBars');
@@ -2308,7 +2671,8 @@
       card.classList.remove('hidden');
 
       document.getElementById('activeTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
-      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)}`;
+      document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)} • Kliknij wiersz, aby edytować wszystko`;
+      document.getElementById('renameActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
       document.getElementById('deleteActiveCustomColBtn').classList.toggle('hidden', !col.isCustom);
 
       const items = rec.entries[col.id] || [];
@@ -2334,7 +2698,7 @@
           const isExpanded = expandedReceiptRows.has(rowKey);
 
           let rowHtml = `
-            <tr onclick="openEditCellItem('${col.id}', ${idx}, ${col.isCustom})" class="hover:bg-blue-50/50 cursor-pointer">
+            <tr onclick="openEditCellItem('${col.id}', ${idx})" class="hover:bg-blue-50/50 cursor-pointer">
               <td class="sheet-td text-center font-semibold text-slate-500 text-xs">${idx + 1}</td>
               <td class="sheet-td px-3 text-xs font-bold text-slate-800">
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -2426,6 +2790,9 @@
       `;
     }
 
+    /* =========================================================================
+       PEŁNA EDYCJA WIERSZA (ZMIANA KATEGORII, CYKLU, KWOTY, POZYCJI I ZDJĘCIA)
+       ========================================================================= */
     function setModalMethod(m) {
       modalCtx.method = m === 'card' ? 'card' : 'cash';
       document.getElementById('mCashBtn').className = modalCtx.method === 'cash'
@@ -2434,6 +2801,30 @@
       document.getElementById('mCardBtn').className = modalCtx.method === 'card'
         ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
         : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+    }
+
+    function populateModalTargets(selectedColId, selectedMonthKey) {
+      const rec = getCurrentMonth();
+      const cols = getAllColumns(rec);
+      const colSel = document.getElementById('mTargetColSelect');
+      colSel.innerHTML = cols.map(c => `<option value="${c.id}" ${c.id === selectedColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
+
+      const mSel = document.getElementById('mTargetMonthKeySelect');
+      const allKeys = new Set(Object.keys(appState.months));
+      allKeys.add(getMonthKey(appState.selectedYear, appState.selectedMonth));
+      if (selectedMonthKey) allKeys.add(selectedMonthKey);
+      const sortedKeys = Array.from(allKeys).sort();
+
+      mSel.innerHTML = sortedKeys.map(k => {
+        const [yy, mm] = k.split('-').map(Number);
+        return `<option value="${k}" ${k === selectedMonthKey ? 'selected' : ''}>${getMonthTitle(yy, mm)}</option>`;
+      }).join('');
+      onModalTargetColChange();
+    }
+
+    function onModalTargetColChange() {
+      const targetColId = document.getElementById('mTargetColSelect').value;
+      document.getElementById('mSubcatWrap').classList.toggle('hidden', !targetColId.startsWith('custom_'));
     }
 
     function renderModalReceiptItems() {
@@ -2470,53 +2861,88 @@
       renderModalReceiptItems();
     }
 
+    function refreshModalReceiptPhotoUI() {
+      const rBox = document.getElementById('mReceiptPreviewBox');
+      const rBtn = document.getElementById('mRemovePhotoBtn');
+      if (modalCtx.receiptImg) {
+        document.getElementById('mReceiptPreviewImg').src = modalCtx.receiptImg;
+        rBox.classList.remove('hidden');
+        rBtn.classList.remove('hidden');
+      } else {
+        rBox.classList.add('hidden');
+        rBtn.classList.add('hidden');
+      }
+    }
+
+    async function handleModalReceiptPhotoChange(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        modalCtx.receiptImg = await compressReceiptImage(e.target.result);
+        refreshModalReceiptPhotoUI();
+      };
+      reader.readAsDataURL(file);
+      ev.target.value = '';
+    }
+
+    function removeModalReceiptPhoto() {
+      modalCtx.receiptImg = null;
+      refreshModalReceiptPhotoUI();
+    }
+
     function openAddCellForActiveColumn() {
       const rec = getCurrentMonth();
       const col = getAllColumns(rec).find(c => c.id === appState.activeStripId);
       if (!col) return;
-      modalCtx = { colId: col.id, idx: null, isNew: true, method: 'cash', isCustom: !!col.isCustom, items: [] };
+      const curMKey = getMonthKey(appState.selectedYear, appState.selectedMonth);
+      modalCtx = {
+        srcMonthKey: curMKey,
+        colId: col.id,
+        idx: null,
+        isNew: true,
+        method: 'cash',
+        items: [],
+        receiptImg: null
+      };
       setModalMethod('cash');
+      populateModalTargets(col.id, curMKey);
       document.getElementById('cellModalTitle').textContent = `Nowy wpis — ${col.name}`;
       document.getElementById('mNoteInput').value = '';
       document.getElementById('mDateInput').value = getTodayISO();
       document.getElementById('mAmountInput').value = '';
-      document.getElementById('mSubcatWrap').classList.toggle('hidden', !col.isCustom);
-      document.getElementById('mReceiptPreviewBox').classList.add('hidden');
-      document.getElementById('mDeleteBtn').classList.add('hidden');
+      refreshModalReceiptPhotoUI();
       renderModalReceiptItems();
+      document.getElementById('mDeleteBtn').classList.add('hidden');
       document.getElementById('cellModal').classList.remove('hidden');
     }
 
-    function openEditCellItem(colId, idx, isCustom) {
+    function openEditCellItem(colId, idx) {
       const rec = getCurrentMonth();
       const it = rec.entries[colId]?.[idx];
       if (!it) return;
+      const curMKey = getMonthKey(appState.selectedYear, appState.selectedMonth);
       modalCtx = {
+        srcMonthKey: curMKey,
         colId,
         idx,
         isNew: false,
         method: it.method === 'card' ? 'card' : 'cash',
-        isCustom: !!isCustom,
-        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : []
+        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [],
+        receiptImg: it.receiptImg || null
       };
       setModalMethod(modalCtx.method);
+      populateModalTargets(colId, curMKey);
       document.getElementById('cellModalTitle').textContent = `Edytuj wpis #${idx + 1}`;
       document.getElementById('mNoteInput').value = it.note || '';
       document.getElementById('mDateInput').value = it.date || '';
       document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
-      document.getElementById('mSubcatWrap').classList.toggle('hidden', !isCustom);
-      if (isCustom && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
-
-      renderModalReceiptItems();
-
-      const rBox = document.getElementById('mReceiptPreviewBox');
-      if (it.receiptImg) {
-        document.getElementById('mReceiptPreviewImg').src = it.receiptImg;
-        rBox.classList.remove('hidden');
-      } else {
-        rBox.classList.add('hidden');
+      if (colId.startsWith('custom_') && it.subCategory) {
+        document.getElementById('mSubcatSelect').value = it.subCategory;
       }
 
+      renderModalReceiptItems();
+      refreshModalReceiptPhotoUI();
       document.getElementById('mDeleteBtn').classList.remove('hidden');
       document.getElementById('cellModal').classList.remove('hidden');
     }
@@ -2530,37 +2956,56 @@
       if (!amount || amount <= 0) { showToast('Podaj kwotę większą niż 0'); return; }
       const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek';
       const date = document.getElementById('mDateInput').value || getTodayISO();
-      const subCategory = modalCtx.isCustom ? document.getElementById('mSubcatSelect').value : null;
+      const targetColId = document.getElementById('mTargetColSelect').value;
+      const targetMonthKey = document.getElementById('mTargetMonthKeySelect').value;
+      const subCategory = targetColId.startsWith('custom_') ? document.getElementById('mSubcatSelect').value : null;
+
       const cleanItems = (modalCtx.items || [])
         .filter(x => (x.name || '').trim().length > 0 || Number(x.price) > 0)
         .map(x => ({ name: (x.name || 'Pozycja').trim(), price: sanitizeNumber(x.price) }));
 
-      const rec = getCurrentMonth();
-      if (!rec.entries[modalCtx.colId]) rec.entries[modalCtx.colId] = [];
+      const [tY, tM] = targetMonthKey.split('-').map(Number);
+      const targetRec = ensureMonth(tY, tM);
+      if (!targetRec.entries[targetColId]) targetRec.entries[targetColId] = [];
+
+      const updatedObj = {
+        amount,
+        note,
+        date,
+        method: modalCtx.method,
+        subCategory,
+        receiptItems: cleanItems,
+        receiptImg: modalCtx.receiptImg || null
+      };
 
       if (modalCtx.isNew) {
-        rec.entries[modalCtx.colId].push({ amount, note, date, method: modalCtx.method, subCategory, receiptItems: cleanItems });
+        targetRec.entries[targetColId].push(updatedObj);
       } else {
-        const target = rec.entries[modalCtx.colId][modalCtx.idx];
-        if (target) {
-          target.amount = amount;
-          target.note = note;
-          target.date = date;
-          target.method = modalCtx.method;
-          target.receiptItems = cleanItems;
-          if (modalCtx.isCustom) target.subCategory = subCategory;
+        const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number);
+        const srcRec = ensureMonth(sY, sM);
+        if (modalCtx.srcMonthKey === targetMonthKey && modalCtx.colId === targetColId) {
+          srcRec.entries[targetColId][modalCtx.idx] = updatedObj;
+        } else {
+          srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
+          targetRec.entries[targetColId].push(updatedObj);
         }
       }
+
+      appState.selectedYear = tY;
+      appState.selectedMonth = tM;
+      appState.activeStripId = targetColId;
+
       closeCellModal();
       saveState();
       renderAll();
-      showToast('Zapisano');
+      showToast('Zapisano wszystkie zmiany');
     }
 
     function deleteCellItem() {
-      const rec = getCurrentMonth();
-      if (!modalCtx.isNew && rec.entries[modalCtx.colId]) {
-        rec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
+      const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number);
+      const srcRec = ensureMonth(sY, sM);
+      if (!modalCtx.isNew && srcRec.entries[modalCtx.colId]) {
+        srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
         closeCellModal();
         saveState();
         renderAll();
