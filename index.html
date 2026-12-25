@@ -7,6 +7,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,6 +27,7 @@
       input[type="text"],
       input[type="number"],
       input[type="password"],
+      input[type="email"],
       input[type="date"],
       select,
       textarea {
@@ -91,7 +95,7 @@
     </div>
   </div>
 
-  <!-- EKRAN LOGOWANIA -->
+  <!-- EKRAN LOGOWANIA FIREBASE -->
   <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
     <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
       <div class="mx-auto w-14 h-14 rounded-2xl bg-[#1d63ed] shadow-lg shadow-blue-600/30 flex items-center justify-center text-white">
@@ -102,29 +106,44 @@
 
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.5</p>
+        <p class="text-xs font-medium text-slate-400 mt-1">System v5.5 • Logowanie do chmury</p>
       </div>
 
-      <div class="space-y-3">
-        <input
-          type="password"
-          id="pinLoginInput"
-          inputmode="numeric"
-          maxlength="8"
-          placeholder="••••"
-          autocomplete="off"
-          onkeydown="if(event.key==='Enter') unlockPanel()"
-          class="pin-dots-input w-full h-14 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-center text-2xl font-bold text-slate-800 bg-white"
-        />
+      <div id="authCheckingMsg" class="text-xs font-semibold text-blue-600">Sprawdzanie sesji...</div>
 
-        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600">Błędny PIN</p>
+      <div id="authFormBox" class="hidden space-y-3 text-left">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1 ml-1">Adres e-mail</label>
+          <input
+            type="email"
+            id="loginEmailInput"
+            placeholder="lukaszzlsk@o2.pl"
+            autocomplete="email"
+            onkeydown="if(event.key==='Enter') document.getElementById('loginPasswordInput').focus()"
+            class="w-full h-12 px-4 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-sm font-semibold text-slate-800 bg-white"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1 ml-1">Hasło</label>
+          <input
+            type="password"
+            id="loginPasswordInput"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            onkeydown="if(event.key==='Enter') loginWithFirebase()"
+            class="w-full h-12 px-4 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-sm font-semibold text-slate-800 bg-white"
+          />
+        </div>
+
+        <p id="authErrorMsg" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
 
         <button
           type="button"
-          onclick="unlockPanel()"
+          id="loginSubmitBtn"
+          onclick="loginWithFirebase()"
           class="w-full py-3.5 rounded-2xl bg-[#0b1324] hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
         >
-          Odblokuj panel
+          Zaloguj się
         </button>
       </div>
     </div>
@@ -249,7 +268,7 @@
       </div>
 
       <div class="flex items-center justify-between px-1 pt-1 text-xs font-semibold">
-        <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
+        <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Wyloguj</button>
         <button type="button" onclick="wipeAllSystemData()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyzeruj wszystko</button>
       </div>
     </div>
@@ -1257,44 +1276,122 @@
       }, 2200);
     }
 
+    // --- KONFIGURACJA FIREBASE ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
+      authDomain: "wydatki-712c9.firebaseapp.com",
+      projectId: "wydatki-712c9",
+      storageBucket: "wydatki-712c9.firebasestorage.app",
+      messagingSenderId: "520594225589",
+      appId: "1:520594225589:web:d72deff359c01b471841fc",
+      measurementId: "G-JNDT3T3CSS"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    let currentUser = null;
+    let isRemoteUpdate = false;
+    let unsubscribeSnapshot = null;
+
+    function getUserDocRef() {
+      return currentUser ? db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState') : null;
+    }
+
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          pinCode: appState.pinCode,
-          selectedYear: appState.selectedYear,
-          selectedMonth: appState.selectedMonth,
-          customRules: appState.customRules || [],
-          categoryNames: appState.categoryNames || {},
-          hiddenBaseCategories: appState.hiddenBaseCategories || [],
-          months: appState.months
-        }));
-      } catch (e) {
-        showToast('Uwaga: pamięć przeglądarki pełna! Zrób kopię JSON.');
-      }
+      if (!currentUser || isRemoteUpdate) return;
+      const docRef = getUserDocRef();
+      if (!docRef) return;
+      docRef.set({
+        pinCode: appState.pinCode,
+        selectedYear: appState.selectedYear,
+        selectedMonth: appState.selectedMonth,
+        customRules: appState.customRules || [],
+        categoryNames: appState.categoryNames || {},
+        hiddenBaseCategories: appState.hiddenBaseCategories || [],
+        months: appState.months || {},
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => showToast('Błąd zapisu w chmurze'));
     }
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY)
-          || localStorage.getItem('wydatki_ing_v5_4_full_table_edit')
-          || localStorage.getItem('wydatki_ing_v5_3_table_mgmt')
-          || localStorage.getItem('wydatki_ing_v5_2_safe_merge')
-          || localStorage.getItem('wydatki_ing_v5_1_readable_dedup')
-          || localStorage.getItem('wydatki_ing_v5_0_full_edit')
-          || localStorage.getItem('wydatki_ing_v4_9_legend');
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed) {
-          if (parsed.pinCode) appState.pinCode = String(parsed.pinCode);
-          if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
-          if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
-          if (Array.isArray(parsed.customRules)) appState.customRules = parsed.customRules;
-          if (parsed.categoryNames && typeof parsed.categoryNames === 'object') appState.categoryNames = parsed.categoryNames;
-          if (Array.isArray(parsed.hiddenBaseCategories)) appState.hiddenBaseCategories = parsed.hiddenBaseCategories;
-          if (parsed.months && typeof parsed.months === 'object') appState.months = parsed.months;
-        }
-      } catch (e) {}
+      // Dane ładują się automatycznie z Firebase po zalogowaniu (subscribeToCloudState)
     }
+
+    function subscribeToCloudState() {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      const docRef = getUserDocRef();
+      if (!docRef) return;
+
+      unsubscribeSnapshot = docRef.onSnapshot(doc => {
+        isRemoteUpdate = true;
+        try {
+          if (doc.exists && doc.data()) {
+            const p = doc.data();
+            if (p.pinCode) appState.pinCode = String(p.pinCode);
+            if (AVAILABLE_YEARS.includes(p.selectedYear)) appState.selectedYear = p.selectedYear;
+            if (p.selectedMonth >= 1 && p.selectedMonth <= 12) appState.selectedMonth = p.selectedMonth;
+            if (Array.isArray(p.customRules)) appState.customRules = p.customRules;
+            if (p.categoryNames && typeof p.categoryNames === 'object') appState.categoryNames = p.categoryNames;
+            if (Array.isArray(p.hiddenBaseCategories)) appState.hiddenBaseCategories = p.hiddenBaseCategories;
+            if (p.months && typeof p.months === 'object') appState.months = p.months;
+          }
+          ensureMonth(appState.selectedYear, appState.selectedMonth);
+          renderAll();
+        } finally {
+          isRemoteUpdate = false;
+        }
+      }, () => showToast('Błąd połączenia z chmurą'));
+    }
+
+    function loginWithFirebase() {
+      const email = document.getElementById('loginEmailInput').value.trim();
+      const pass = document.getElementById('loginPasswordInput').value;
+      const errEl = document.getElementById('authErrorMsg');
+      errEl.classList.add('hidden');
+      if (!email || !pass) {
+        errEl.textContent = 'Wpisz e-mail i hasło';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Logowanie...';
+      auth.signInWithEmailAndPassword(email, pass)
+        .then(() => { document.getElementById('loginPasswordInput').value = ''; })
+        .catch(() => {
+          errEl.textContent = 'Błędny e-mail lub hasło';
+          errEl.classList.remove('hidden');
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = 'Zaloguj się';
+        });
+    }
+
+    function lockPanel() {
+      closeSidebar();
+      if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+      auth.signOut().then(() => {
+        currentUser = null;
+        showToast('Wylogowano');
+      });
+    }
+
+    auth.onAuthStateChanged(user => {
+      const checking = document.getElementById('authCheckingMsg');
+      const form = document.getElementById('authFormBox');
+      if (checking) checking.classList.add('hidden');
+      if (form) form.classList.remove('hidden');
+      if (user) {
+        currentUser = user;
+        document.getElementById('lockScreen').classList.add('hidden');
+        subscribeToCloudState();
+      } else {
+        currentUser = null;
+        document.getElementById('lockScreen').classList.remove('hidden');
+      }
+    });
 
     function exportFullBackupJSON() {
       closeSidebar();
@@ -1360,29 +1457,9 @@
       appState.hiddenBaseCategories = [];
       localStorage.removeItem(STORAGE_KEY);
       ensureMonth(appState.selectedYear, appState.selectedMonth);
+      saveState();
       renderAll();
       showToast('Wyzerowano wszystkie dane — system jest pusty');
-    }
-
-    function unlockPanel() {
-      const inp = document.getElementById('pinLoginInput');
-      const err = document.getElementById('pinErrorMsg');
-      if (inp.value === appState.pinCode) {
-        err.classList.add('hidden');
-        inp.value = '';
-        document.getElementById('lockScreen').classList.add('hidden');
-        renderAll();
-      } else {
-        err.classList.remove('hidden');
-        inp.value = '';
-        inp.focus();
-      }
-    }
-
-    function lockPanel() {
-      closeSidebar();
-      document.getElementById('pinLoginInput').value = '';
-      document.getElementById('lockScreen').classList.remove('hidden');
     }
 
     function openPinSettingsModal() {
@@ -1525,9 +1602,6 @@
       };
     }
 
-    /* =========================================================================
-       EDYCJA PRZYCHODÓW POBOCZNYCH NA PULPICIE I W HISTORII
-       ========================================================================= */
     function openSideInflowModal(idx, monthKeyOverride = null) {
       sideInflowEditIdx = idx;
       sideInflowEditMonthKey = monthKeyOverride || getMonthKey(appState.selectedYear, appState.selectedMonth);
@@ -1593,9 +1667,6 @@
       }
     }
 
-    /* =========================================================================
-       ZARZĄDZANIE DOWOLNYMI TABELAMI (DODAWANIE, ZMIANA NAZWY, USUWANIE)
-       ========================================================================= */
     function openAddColumnModal() {
       closeSidebar();
       document.getElementById('newColumnNameInput').value = '';
@@ -1617,17 +1688,9 @@
       appState.activeStripId = id;
       saveState();
       closeAddColumnModal();
-
-      // Jeśli jesteś w zakładce PDF i masz wczytany plik, odśwież listy od razu i zostań na miejscu
-      if (parsedStatementBuffer.length > 0) {
-        renderDetectedInflowsAndPreview();
-      }
-      if (appState.activeTab === 'statement') {
-        renderAll();
-      } else {
-        switchTab('categories');
-      }
-
+      if (parsedStatementBuffer.length > 0) renderDetectedInflowsAndPreview();
+      if (appState.activeTab === 'statement') renderAll();
+      else switchTab('categories');
       showToast(`Dodano tabelę: ${name}`);
     }
 
@@ -1654,7 +1717,6 @@
         showToast('Wpisz nazwę tabeli');
         return;
       }
-
       if (tableActionTargetId.startsWith('custom_')) {
         const rec = getCurrentMonth();
         const col = (rec.customColumns || []).find(c => c.id === tableActionTargetId);
@@ -1665,7 +1727,6 @@
         }
         appState.categoryNames[tableActionTargetId] = nextName;
       }
-
       closeRenameTableModal();
       saveState();
       if (parsedStatementBuffer.length > 0) renderDetectedInflowsAndPreview();
@@ -1682,15 +1743,12 @@
       }
       const col = cols.find(c => c.id === colId);
       if (!col) return;
-
       tableActionTargetId = colId;
       const itemsCount = (rec.entries[colId] || []).length;
       const otherCols = cols.filter(c => c.id !== colId);
-
       document.getElementById('deleteTableModalTitle').textContent = `Usuń tabelę: ${col.name}`;
       const migBox = document.getElementById('deleteTableMigrationBox');
       const infoEl = document.getElementById('deleteTableInfoText');
-
       if (itemsCount > 0) {
         infoEl.textContent = `W tej tabeli znajduje się obecnie ${itemsCount} wpisów. Zdecyduj, czy przenieść je do innej tabeli, czy usunąć razem z tabelą:`;
         migBox.classList.remove('hidden');
@@ -1703,7 +1761,6 @@
           : `Tabela „${col.name}” jest pusta. Zostanie usunięta z listy (w każdej chwili możesz ją przywrócić przyciskiem na górze).`;
         migBox.classList.add('hidden');
       }
-
       document.getElementById('deleteTableModal').classList.remove('hidden');
     }
 
@@ -1719,31 +1776,22 @@
       const cols = getAllColumns(rec);
       const otherCols = cols.filter(c => c.id !== colId);
       if (!otherCols.length) return;
-
       const items = rec.entries[colId] || [];
       const fallbackTargetId = document.getElementById('deleteTableTargetSelect').value || otherCols[0].id;
       const selectedMode = document.querySelector('input[name="deleteTableMode"]:checked')?.value || 'move';
-
       if (items.length > 0 && selectedMode === 'move') {
         if (!rec.entries[fallbackTargetId]) rec.entries[fallbackTargetId] = [];
         rec.entries[fallbackTargetId].push(...items);
       }
-
       if (colId.startsWith('custom_')) {
         rec.customColumns = (rec.customColumns || []).filter(c => c.id !== colId);
         delete rec.entries[colId];
       } else {
         if (!Array.isArray(appState.hiddenBaseCategories)) appState.hiddenBaseCategories = [];
-        if (!appState.hiddenBaseCategories.includes(colId)) {
-          appState.hiddenBaseCategories.push(colId);
-        }
+        if (!appState.hiddenBaseCategories.includes(colId)) appState.hiddenBaseCategories.push(colId);
         rec.entries[colId] = [];
       }
-
-      appState.customRules = (appState.customRules || []).map(r =>
-        r.colId === colId ? { ...r, colId: fallbackTargetId } : r
-      );
-
+      appState.customRules = (appState.customRules || []).map(r => r.colId === colId ? { ...r, colId: fallbackTargetId } : r);
       appState.activeStripId = otherCols[0].id;
       closeDeleteTableModal();
       saveState();
@@ -1759,9 +1807,6 @@
       showToast('Przywrócono wszystkie domyślne tabele');
     }
 
-    /* =========================================================================
-       KLASYFIKATOR I LEGENDA
-       ========================================================================= */
     function resolveValidColId(preferredId, hasCustomCol) {
       const rec = getCurrentMonth();
       const validCols = getAllColumns(rec);
@@ -1771,84 +1816,34 @@
 
     function classifyPurchase(placeText, hasCustomCol) {
       const t = (placeText || '').toLowerCase().trim();
-
       const userRules = appState.customRules || [];
       for (let i = userRules.length - 1; i >= 0; i--) {
         const rule = userRules[i];
         const kw = (rule.keyword || '').trim().toLowerCase();
         if (kw && t.includes(kw)) {
           const validCol = resolveValidColId(rule.colId, hasCustomCol);
-          return {
-            isTrip: validCol.startsWith('custom_'),
-            col: validCol,
-            sub: 'Inne',
-            matchedRule: rule.keyword,
-            isUnknown: false
-          };
+          return { isTrip: validCol.startsWith('custom_'), col: validCol, sub: 'Inne', matchedRule: rule.keyword, isUnknown: false };
         }
       }
-
-      if (hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t)) {
-        return { isTrip: true, col: 'custom_first', sub: 'Atrakcje', matchedRule: null, isUnknown: false };
-      }
-      if (/kredyt|rata|pożyczk|pozyczk|santander consumer|alior|provident|paypo|klarna|spłata rat|splata rat/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('kredyty', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
-      }
-      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('paliwo', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
-      }
-      if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('alkohol', hasCustomCol), sub: 'Alkohol', matchedRule: null, isUnknown: false };
-      }
-      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('jedzenie', hasCustomCol), sub: 'Jedzenie', matchedRule: null, isUnknown: false };
-      }
-      if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('auto', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
-      }
-      if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('zdrowie', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
-      }
-      if (/netflix|spotify|youtube|playstation|apple|google\s*one|google g1|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|steam|hbo|disney|pirat automaty/.test(t)) {
-        return {
-          isTrip: false,
-          col: resolveValidColId('rozrywka', hasCustomCol),
-          sub: /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa',
-          matchedRule: null,
-          isUnknown: false
-        };
-      }
-      if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('akcesoria', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
-      }
-      if (/allegro|inpost|vinted|payu|przelewy24|amazon|temu|shein|zalando/.test(t)) {
-        return { isTrip: false, col: resolveValidColId('zakupy_przelewy', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
-      }
-
-      return {
-        isTrip: false,
-        col: resolveValidColId('zakupy_przelewy', hasCustomCol),
-        sub: 'Inne',
-        matchedRule: null,
-        isUnknown: t.length > 0
-      };
+      if (hasCustomCol && /wakacj|urlop|atrakcj|park|aquapark|basen|muzeum|wycieczk|hotel|nocleg|plaż|plaz|zabaw/.test(t)) return { isTrip: true, col: 'custom_first', sub: 'Atrakcje', matchedRule: null, isUnknown: false };
+      if (/kredyt|rata|pożyczk|pozyczk|santander consumer|alior|provident|paypo|klarna|spłata rat|splata rat/.test(t)) return { isTrip: false, col: resolveValidColId('kredyty', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
+      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow|diesel|benzyna|lpg|stacja paliw|mol sf/.test(t)) return { isTrip: false, col: resolveValidColId('paliwo', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
+      if (/piwo|wódka|wodka|wino|whisky|alkohol|monopol|żubr|zubr|tyskie|lech/.test(t)) return { isTrip: false, col: resolveValidColId('alkohol', hasCustomCol), sub: 'Alkohol', matchedRule: null, isUnknown: false };
+      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|carrefour|mcdonald|kfc|kebab|pizza|obiad|jedzeni|sklep|kogut|shahjalal|netto|piekarni|cukierni|delikates|taka-smaka|piramida kebab/.test(t)) return { isTrip: false, col: resolveValidColId('jedzenie', hasCustomCol), sub: 'Jedzenie', matchedRule: null, isUnknown: false };
+      if (/myjni|mechanik|olej|opony|ubezpiecz|auto|samoch|kolorowa piana|ergo hestia|polisa|inter cars|inter auto|link 4|parking|autostrad/.test(t)) return { isTrip: false, col: resolveValidColId('auto', hasCustomCol), sub: 'Paliwo', matchedRule: null, isUnknown: false };
+      if (/aptek|lekarz|stomatolog|dentyst|lek|zdrow|poradnia|medicover|luxmed/.test(t)) return { isTrip: false, col: resolveValidColId('zdrowie', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
+      if (/netflix|spotify|youtube|playstation|apple|google\s*one|google g1|kino|bilet|atrakcj|muzeum|park|basen|aquapark|zabaw|steam|hbo|disney|pirat automaty/.test(t)) return { isTrip: false, col: resolveValidColId('rozrywka', hasCustomCol), sub: /atrakcj|muzeum|park|basen|aquapark/.test(t) ? 'Atrakcje' : 'Zabawa', matchedRule: null, isUnknown: false };
+      if (/rossmann|cropp|sinsay|ubrani|akcesori|mrowka|mrówka|action|pepco|dealz|hebe|empik/.test(t)) return { isTrip: false, col: resolveValidColId('akcesoria', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
+      if (/allegro|inpost|vinted|payu|przelewy24|amazon|temu|shein|zalando/.test(t)) return { isTrip: false, col: resolveValidColId('zakupy_przelewy', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: false };
+      return { isTrip: false, col: resolveValidColId('zakupy_przelewy', hasCustomCol), sub: 'Inne', matchedRule: null, isUnknown: t.length > 0 };
     }
 
     function upsertCustomLegendRule(keyword, colId, moveExistingInCurrentCycle = true, silent = false) {
       const cleanKw = (keyword || '').trim();
       if (!cleanKw || !colId) return;
-
       const existingIdx = appState.customRules.findIndex(r => r.keyword.toLowerCase() === cleanKw.toLowerCase());
-      if (existingIdx >= 0) {
-        appState.customRules[existingIdx].colId = colId;
-      } else {
-        appState.customRules.push({
-          id: 'rule_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-          keyword: cleanKw,
-          colId
-        });
-      }
-
+      if (existingIdx >= 0) appState.customRules[existingIdx].colId = colId;
+      else appState.customRules.push({ id: 'rule_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), keyword: cleanKw, colId });
       let movedCount = 0;
       if (moveExistingInCurrentCycle) {
         const rec = getCurrentMonth();
@@ -1861,14 +1856,11 @@
               if (!rec.entries[colId]) rec.entries[colId] = [];
               rec.entries[colId].push(item);
               movedCount++;
-            } else {
-              keep.push(item);
-            }
+            } else keep.push(item);
           });
           rec.entries[srcColId] = keep;
         });
       }
-
       saveState();
       if (parsedStatementBuffer.length > 0) {
         parsedStatementBuffer.forEach(tx => {
@@ -1880,24 +1872,16 @@
         renderDetectedInflowsAndPreview();
       }
       renderAll();
-
       if (!silent) {
         const catName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
-        showToast(
-          movedCount > 0
-            ? `Zapisano regułę „${cleanKw}” → ${catName} (przeniesiono ${movedCount} wpisów)`
-            : `Zapisano regułę: „${cleanKw}” → ${catName}`
-        );
+        showToast(movedCount > 0 ? `Zapisano regułę „${cleanKw}” → ${catName} (przeniesiono ${movedCount} wpisów)` : `Zapisano regułę: „${cleanKw}” → ${catName}`);
       }
     }
 
     function addCustomLegendRuleFromTab() {
       const kw = document.getElementById('legendKeywordInput').value.trim();
       const colId = document.getElementById('legendCategorySelect').value;
-      if (!kw) {
-        showToast('Wpisz nazwę sklepu lub odbiorcy');
-        return;
-      }
+      if (!kw) { showToast('Wpisz nazwę sklepu lub odbiorcy'); return; }
       document.getElementById('legendKeywordInput').value = '';
       upsertCustomLegendRule(kw, colId, true);
     }
@@ -1926,24 +1910,18 @@
       const sel = document.getElementById('quickRuleCategorySelect');
       sel.innerHTML = cols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
       if (defaultColId && cols.some(c => c.id === defaultColId)) sel.value = defaultColId;
-
       document.getElementById('quickRuleKeywordInput').value = defaultKeyword || '';
       document.getElementById('quickRuleMoveExisting').checked = true;
       document.getElementById('quickRuleModal').classList.remove('hidden');
     }
 
-    function closeQuickRuleModal() {
-      document.getElementById('quickRuleModal').classList.add('hidden');
-    }
+    function closeQuickRuleModal() { document.getElementById('quickRuleModal').classList.add('hidden'); }
 
     function saveQuickRuleModal() {
       const kw = document.getElementById('quickRuleKeywordInput').value.trim();
       const colId = document.getElementById('quickRuleCategorySelect').value;
       const moveEx = document.getElementById('quickRuleMoveExisting').checked;
-      if (!kw) {
-        showToast('Podaj nazwę odbiorcy lub sklepu');
-        return;
-      }
+      if (!kw) { showToast('Podaj nazwę odbiorcy lub sklepu'); return; }
       closeQuickRuleModal();
       upsertCustomLegendRule(kw, colId, moveEx);
     }
@@ -1951,43 +1929,27 @@
     function saveRuleFromReceiptForm() {
       const place = document.getElementById('entryWhatPlace').value.trim();
       const colId = document.getElementById('entryColumnSelect').value;
-      if (!place) {
-        showToast('Najpierw wpisz nazwę sklepu lub odbiorcy powyżej');
-        return;
-      }
+      if (!place) { showToast('Najpierw wpisz nazwę sklepu lub odbiorcy powyżej'); return; }
       openQuickRuleModal(place, colId);
     }
 
     function classifySideIncomeLabel(rawText, cleanPlace) {
       const t = (rawText || '').toLowerCase();
-      if (/wpłata gotówki blik|wplata gotowki blik/i.test(t)) {
-        return `Wpłatomat BLIK (${cleanPlace})`;
-      }
-      if (/zwrot transakcji/i.test(t)) {
-        return `Zwrot BLIK (${cleanPlace})`;
-      }
-      if (/p\.blik|przelew na telefon/i.test(t)) {
-        return `BLIK od znajomego: ${cleanPlace}`;
-      }
+      if (/wpłata gotówki blik|wplata gotowki blik/i.test(t)) return `Wpłatomat BLIK (${cleanPlace})`;
+      if (/zwrot transakcji/i.test(t)) return `Zwrot BLIK (${cleanPlace})`;
+      if (/p\.blik|przelew na telefon/i.test(t)) return `BLIK od znajomego: ${cleanPlace}`;
       return `Przychód poboczny: ${cleanPlace}`;
     }
 
-    /* =========================================================================
-       PARAGON / GOTÓWKA + PYTANIE O NIEZNANĄ TABELĘ
-       ========================================================================= */
     function initEntryForm() {
       const dInp = document.getElementById('entryDate');
-      if (!dInp.value && !userEditedEntryDate) {
-        dInp.value = getTodayISO();
-      }
+      if (!dInp.value && !userEditedEntryDate) dInp.value = getTodayISO();
       setEntryMethod(entryMethod);
       populateEntryColumns();
       renderDraftReceiptItems();
     }
 
-    function onEntryDateChanged() {
-      userEditedEntryDate = true;
-    }
+    function onEntryDateChanged() { userEditedEntryDate = true; }
 
     function populateEntryColumns() {
       const rec = getCurrentMonth();
@@ -2007,26 +1969,13 @@
       const selectedCol = document.getElementById('entryColumnSelect').value;
       wrap.innerHTML = cols.map(c => {
         const active = userPickedEntryCategory && selectedCol === c.id;
-        return `
-          <button
-            type="button"
-            onclick="pickUnknownEntryCategory('${c.id}')"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-              active
-                ? 'bg-amber-600 text-white border-amber-700 shadow-2xs'
-                : 'bg-white hover:bg-amber-100 text-amber-950 border-amber-300'
-            }"
-          >
-            ${c.isCustom ? '★ ' + c.name : c.name}
-          </button>
-        `;
+        return `<button type="button" onclick="pickUnknownEntryCategory('${c.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${active ? 'bg-amber-600 text-white border-amber-700 shadow-2xs' : 'bg-white hover:bg-amber-100 text-amber-950 border-amber-300'}">${c.isCustom ? '★ ' + c.name : c.name}</button>`;
       }).join('');
     }
 
     function pickUnknownEntryCategory(colId) {
       userPickedEntryCategory = true;
-      const sel = document.getElementById('entryColumnSelect');
-      sel.value = colId;
+      document.getElementById('entryColumnSelect').value = colId;
       toggleSubcatSelect();
       renderUnknownEntryQuickButtons();
       const cName = getAllColumns(getCurrentMonth()).find(c => c.id === colId)?.name || colId;
@@ -2042,18 +1991,13 @@
     function toggleSubcatSelect() {
       const sel = document.getElementById('entryColumnSelect');
       const opt = sel.options[sel.selectedIndex];
-      const isCustom = opt && opt.getAttribute('data-custom') === '1';
-      document.getElementById('entrySubcatWrapper').classList.toggle('hidden', !isCustom);
+      document.getElementById('entrySubcatWrapper').classList.toggle('hidden', !(opt && opt.getAttribute('data-custom') === '1'));
     }
 
     function setEntryMethod(m) {
       entryMethod = m === 'card' ? 'card' : 'cash';
-      document.getElementById('btnMethodCash').className = entryMethod === 'cash'
-        ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
-        : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
-      document.getElementById('btnMethodCard').className = entryMethod === 'card'
-        ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
-        : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('btnMethodCash').className = entryMethod === 'cash' ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600' : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('btnMethodCard').className = entryMethod === 'card' ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600' : 'py-2.5 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
 
     function autoSortEntry() {
@@ -2063,21 +2007,14 @@
       const res = classifyPurchase(txt, customCols.length > 0);
       const sel = document.getElementById('entryColumnSelect');
       const askCard = document.getElementById('unknownEntryAskCard');
-
       currentEntryIsUnknown = !!res.isUnknown;
-      if (!res.isUnknown) {
-        userPickedEntryCategory = false;
-      }
-
+      if (!res.isUnknown) userPickedEntryCategory = false;
       if (res.isUnknown && txt.trim().length > 1) {
         askCard.classList.remove('hidden');
         renderUnknownEntryQuickButtons();
         document.getElementById('entryAutoSummary').innerHTML = `<span class="text-amber-800 font-bold">System nie zna tego sklepu/odbiorcy — wskaż tabelę powyżej.</span>`;
         return;
-      } else {
-        askCard.classList.add('hidden');
-      }
-
+      } else askCard.classList.add('hidden');
       if (res.isTrip && customCols.length > 0) {
         const targetCustom = customCols.find(c => c.id === res.col) || customCols[0];
         sel.value = targetCustom.id;
@@ -2095,13 +2032,9 @@
 
     function extractDateFromReceiptText(text) {
       const isoMatch = text.match(/\b(202[4-9])[-./](0[1-9]|1[0-2])[-./](0[1-9]|[12]\d|3[01])\b/);
-      if (isoMatch) {
-        return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-      }
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
       const plMatch = text.match(/\b(0[1-9]|[12]\d|3[01])[-./](0[1-9]|1[0-2])[-./](202[4-9])\b/);
-      if (plMatch) {
-        return `${plMatch[3]}-${plMatch[2]}-${plMatch[1]}`;
-      }
+      if (plMatch) return `${plMatch[3]}-${plMatch[2]}-${plMatch[1]}`;
       return null;
     }
 
@@ -2109,7 +2042,6 @@
       const items = [];
       const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
       const ignoreRe = /suma|razem|ptu|vat|sprzeda[żz]|got[óo]wka|karta|reszta|paragon|fiskaln|nip|data|godz|kasjer|rabat|podatek/i;
-
       for (const line of lines) {
         if (ignoreRe.test(line)) continue;
         const m = line.match(/^([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9 .,\-"/()]{3,36}?)\s+(?:\d+\s*[x*]\s*\d+[.,]\d{2}\s+)?(\d{1,4}[.,]\d{2})\s*[A-Z]?$/);
@@ -2133,55 +2065,26 @@
       }
       wrap.innerHTML = draftReceiptItems.map((it, idx) => `
         <div class="flex items-center gap-1.5">
-          <input
-            type="text"
-            value="${escapeHtml(it.name)}"
-            placeholder="Nazwa towaru..."
-            onchange="draftReceiptItems[${idx}].name = this.value"
-            class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium"
-          />
-          <input
-            type="text"
-            value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}"
-            placeholder="0,00"
-            onchange="updateDraftReceiptItemPrice(${idx}, this.value)"
-            class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right"
-          />
+          <input type="text" value="${escapeHtml(it.name)}" placeholder="Nazwa towaru..." onchange="draftReceiptItems[${idx}].name = this.value" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium" />
+          <input type="text" value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}" placeholder="0,00" onchange="updateDraftReceiptItemPrice(${idx}, this.value)" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right" />
           <button type="button" onclick="removeDraftReceiptItem(${idx})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
         </div>
       `).join('');
     }
 
-    function addDraftReceiptItem() {
-      draftReceiptItems.push({ name: '', price: 0 });
-      renderDraftReceiptItems();
-    }
-
-    function removeDraftReceiptItem(idx) {
-      draftReceiptItems.splice(idx, 1);
-      renderDraftReceiptItems();
-    }
-
-    function updateDraftReceiptItemPrice(idx, raw) {
-      const val = parseAmount(raw);
-      draftReceiptItems[idx].price = val || 0;
-    }
+    function addDraftReceiptItem() { draftReceiptItems.push({ name: '', price: 0 }); renderDraftReceiptItems(); }
+    function removeDraftReceiptItem(idx) { draftReceiptItems.splice(idx, 1); renderDraftReceiptItems(); }
+    function updateDraftReceiptItemPrice(idx, raw) { draftReceiptItems[idx].price = parseAmount(raw) || 0; }
 
     function compressReceiptImage(dataUrl, maxWidth = 850, quality = 0.62) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxWidth) {
-            h = Math.round((h * maxWidth) / w);
-            w = maxWidth;
-          }
+          let w = img.width, h = img.height;
+          if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           resolve(canvas.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => resolve(dataUrl);
@@ -2198,53 +2101,34 @@
         const prog = document.getElementById('receiptOcrProgress');
         prog.classList.remove('hidden');
         prog.textContent = 'Kompresuję zdjęcie i odczytuję datę, sklep oraz pozycje paragonu...';
-
         receiptImageData = await compressReceiptImage(rawDataUrl);
         document.getElementById('receiptPreviewImg').src = receiptImageData;
         document.getElementById('receiptPreviewWrapper').classList.remove('hidden');
-
         let place = document.getElementById('entryWhatPlace').value.trim() || 'Zakupy z paragonu';
         let amountVal = parseAmount(document.getElementById('entryAmount').value);
         let detectedDate = null;
-
         try {
           if (window.Tesseract) {
             const { data: { text } } = await Tesseract.recognize(rawDataUrl, 'pol+eng');
             const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
             const foundPlace = lines.find(l => !/paragon|fiskalny|nip|pln|suma/i.test(l));
             if (foundPlace) place = foundPlace.slice(0, 45);
-
             detectedDate = extractDateFromReceiptText(text);
-
-            const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)]
-              .map(m => parseFloat(m[1].replace(',', '.')))
-              .filter(n => isFinite(n) && n > 0 && n <= MAX_REASONABLE_PLN);
-            if (nums.length && (!amountVal || amountVal <= 0)) {
-              amountVal = Math.max(...nums);
-            }
-
+            const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(n => isFinite(n) && n > 0 && n <= MAX_REASONABLE_PLN);
+            if (nums.length && (!amountVal || amountVal <= 0)) amountVal = Math.max(...nums);
             const parsedItems = extractLineItemsFromReceiptText(text, amountVal);
-            if (parsedItems.length > 0) {
-              draftReceiptItems = parsedItems;
-            }
+            if (parsedItems.length > 0) draftReceiptItems = parsedItems;
           }
         } catch (err) {}
-
         prog.classList.add('hidden');
         if (place) document.getElementById('entryWhatPlace').value = place;
         if (amountVal && amountVal > 0) document.getElementById('entryAmount').value = amountVal.toFixed(2).replace('.', ',');
-
-        if (detectedDate) {
-          document.getElementById('entryDate').value = detectedDate;
-          userEditedEntryDate = true;
-        }
+        if (detectedDate) { document.getElementById('entryDate').value = detectedDate; userEditedEntryDate = true; }
         const finalDateForPreview = document.getElementById('entryDate').value || getTodayISO();
-
         renderDraftReceiptItems();
         autoSortEntry();
         const colSel = document.getElementById('entryColumnSelect');
         const colLabel = colSel.options[colSel.selectedIndex]?.text || 'Tabela';
-
         const pts = [
           `Co / gdzie: ${place || 'Nie podano'}`,
           `Tabela docelowa: ${currentEntryIsUnknown ? 'System pyta — wybierz tabelę po prawej' : colLabel}`,
@@ -2270,70 +2154,36 @@
       const amount = parseAmount(document.getElementById('entryAmount').value);
       const rawDateField = document.getElementById('entryDate').value;
       const dateStr = (rawDateField && /^\d{4}-\d{2}-\d{2}$/.test(rawDateField)) ? rawDateField : getTodayISO();
-
-      if (!amount || amount <= 0) {
-        showToast('Wpisz kwotę większą niż 0 zł');
-        return;
-      }
-
+      if (!amount || amount <= 0) { showToast('Wpisz kwotę większą niż 0 zł'); return; }
       if (currentEntryIsUnknown && !userPickedEntryCategory) {
         document.getElementById('unknownEntryAskCard').classList.remove('hidden');
         document.getElementById('unknownEntryAskCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
         showToast('Wybierz tabelę dla nieznanego miejsca w żółtej ramce');
         return;
       }
-
       const colId = document.getElementById('entryColumnSelect').value;
-
       if (currentEntryIsUnknown && userPickedEntryCategory && document.getElementById('unknownEntryRememberChk').checked) {
         upsertCustomLegendRule(note, colId, false, true);
       }
-
       const target = findTargetCycleForDate(dateStr);
       appState.selectedYear = target.year;
       appState.selectedMonth = target.month;
-
       const rec = ensureMonth(target.year, target.month);
-      const isCustom = colId.startsWith('custom_');
-      const subCategory = isCustom ? document.getElementById('entrySubcatSelect').value : null;
-
-      const cleanReceiptItems = (draftReceiptItems || [])
-        .filter(it => (it.name || '').trim().length > 0 || Number(it.price) > 0)
-        .map(it => ({
-          name: (it.name || 'Pozycja').trim(),
-          price: sanitizeNumber(it.price)
-        }));
-
+      const subCategory = colId.startsWith('custom_') ? document.getElementById('entrySubcatSelect').value : null;
+      const cleanReceiptItems = (draftReceiptItems || []).filter(it => (it.name || '').trim().length > 0 || Number(it.price) > 0).map(it => ({ name: (it.name || 'Pozycja').trim(), price: sanitizeNumber(it.price) }));
       if (!rec.entries[colId]) rec.entries[colId] = [];
-      rec.entries[colId].push({
-        amount,
-        note,
-        method: entryMethod,
-        date: dateStr,
-        subCategory,
-        receiptImg: receiptImageData || null,
-        receiptItems: cleanReceiptItems
-      });
-
+      rec.entries[colId].push({ amount, note, method: entryMethod, date: dateStr, subCategory, receiptImg: receiptImageData || null, receiptItems: cleanReceiptItems });
       document.getElementById('entryWhatPlace').value = '';
       document.getElementById('entryAmount').value = '';
       document.getElementById('unknownEntryAskCard').classList.add('hidden');
-      currentEntryIsUnknown = false;
-      userPickedEntryCategory = false;
-      draftReceiptItems = [];
-      userEditedEntryDate = false;
-      renderDraftReceiptItems();
-      clearReceiptImage();
+      currentEntryIsUnknown = false; userPickedEntryCategory = false; draftReceiptItems = []; userEditedEntryDate = false;
+      renderDraftReceiptItems(); clearReceiptImage();
       appState.activeStripId = colId;
       saveState();
       switchTab('categories');
       showToast(`Zapisano ${formatPLN(amount)} z datą ${dateStr} w cyklu ${getMonthTitle(target.year, target.month)}`);
     }
 
-    /* =========================================================================
-       SILNIK ING PDF v5.5 — LICZNIK WYSTĄPIEŃ (OBSŁUGA 2x TEN SAM PRZELEW)
-       + USUWANIE POJEDYNCZEJ TRANSAKCJI I WYMIANA CAŁEGO PLIKU PDF
-       ========================================================================= */
     function makeTxFingerprint(isoDate, signedVal, place) {
       const normPlace = (place || '').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g, '').slice(0, 28);
       return `${isoDate}|${signedVal.toFixed(2)}|${normPlace}`;
@@ -2344,15 +2194,11 @@
       if (!isFinite(targetTs)) return 0;
       const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
       let count = 0;
-
       for (const colKey of Object.keys(rec.entries || {})) {
-        const list = rec.entries[colKey] || [];
-        for (const item of list) {
+        for (const item of (rec.entries[colKey] || [])) {
           if (Math.abs(sanitizeNumber(item.amount) - amount) < 0.01 && item.date) {
             const itemTs = new Date(item.date + 'T12:00:00').getTime();
-            if (isFinite(itemTs) && Math.abs(itemTs - targetTs) <= twoDaysMs) {
-              count++;
-            }
+            if (isFinite(itemTs) && Math.abs(itemTs - targetTs) <= twoDaysMs) count++;
           }
         }
       }
@@ -2369,121 +2215,61 @@
         if (mRec.paydayStartDate === tx.date && Math.abs(sanitizeNumber(mRec.income) - tx.signedVal) < 0.01) return true;
         return false;
       }
-
       const target = findTargetCycleForDate(tx.date);
       const rec = appState.months[getMonthKey(target.year, target.month)];
       if (!rec) return false;
-
       const fp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
       const fpIndexed = `${fp}#${occurrenceInPdf}`;
       const existingHashes = rec.importedHashes || [];
-      if (existingHashes.includes(fpIndexed) || (occurrenceInPdf === 0 && existingHashes.includes(fp))) {
-        return true;
-      }
-
+      if (existingHashes.includes(fpIndexed) || (occurrenceInPdf === 0 && existingHashes.includes(fp))) return true;
       if (tx.signedVal > 0) {
         const amt = sanitizeNumber(tx.signedVal);
-        const matchingInflows = (rec.sideInflowsList || []).filter(
-          si => si.date === tx.date && Math.abs(sanitizeNumber(si.amount) - amt) < 0.01
-        ).length;
-        return matchingInflows > occurrenceInPdf;
+        return (rec.sideInflowsList || []).filter(si => si.date === tx.date && Math.abs(sanitizeNumber(si.amount) - amt) < 0.01).length > occurrenceInPdf;
       }
-
-      const absAmt = sanitizeNumber(Math.abs(tx.signedVal));
-      const matchingExpenses = countExistingMatchingEntries(rec, tx.date, absAmt);
-      return matchingExpenses > occurrenceInPdf;
+      return countExistingMatchingEntries(rec, tx.date, sanitizeNumber(Math.abs(tx.signedVal))) > occurrenceInPdf;
     }
 
     function analyzePeriodDiff(transactions) {
       const seenCounts = new Map();
-      let missingCount = 0;
-      let existingCount = 0;
-      let missingExpenses = 0;
-      let missingExpensesSum = 0;
-      let missingPayouts = 0;
-      let missingSideInflows = 0;
-      let minDate = null;
-      let maxDate = null;
-
+      let missingCount = 0, existingCount = 0, missingExpenses = 0, missingExpensesSum = 0, missingPayouts = 0, missingSideInflows = 0, minDate = null, maxDate = null;
       transactions.forEach(tx => {
         if (!minDate || tx.date < minDate) minDate = tx.date;
         if (!maxDate || tx.date > maxDate) maxDate = tx.date;
-
         const baseFp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
         const occ = seenCounts.get(baseFp) || 0;
         seenCounts.set(baseFp, occ + 1);
-
         const exists = checkIfTransactionAlreadyInSystem(tx, occ);
-        tx.alreadyInSystem = exists;
-        tx.occurrenceIndex = occ;
-
-        if (exists) {
-          existingCount++;
-        } else {
+        tx.alreadyInSystem = exists; tx.occurrenceIndex = occ;
+        if (exists) existingCount++;
+        else {
           missingCount++;
-          if (tx.signedVal < 0) {
-            missingExpenses++;
-            missingExpensesSum = sanitizeNumber(missingExpensesSum + Math.abs(tx.signedVal));
-          } else if (tx.isGroupPayout) {
-            missingPayouts++;
-          } else {
-            missingSideInflows++;
-          }
+          if (tx.signedVal < 0) { missingExpenses++; missingExpensesSum = sanitizeNumber(missingExpensesSum + Math.abs(tx.signedVal)); }
+          else if (tx.isGroupPayout) missingPayouts++;
+          else missingSideInflows++;
         }
       });
-
-      return {
-        minDate,
-        maxDate,
-        missingCount,
-        existingCount,
-        missingExpenses,
-        missingExpensesSum,
-        missingPayouts,
-        missingSideInflows
-      };
+      return { minDate, maxDate, missingCount, existingCount, missingExpenses, missingExpensesSum, missingPayouts, missingSideInflows };
     }
 
     function removePdfTransactionBeforeImport(txId) {
       const beforeLen = parsedStatementBuffer.length;
       parsedStatementBuffer = parsedStatementBuffer.filter(t => t.id !== txId);
       if (parsedStatementBuffer.length === beforeLen) return;
-
-      if (parsedStatementBuffer.length === 0) {
-        clearLoadedStatementFile(true);
-        showToast('Usunięto ostatnią operację z podglądu pliku');
-        return;
-      }
-
+      if (parsedStatementBuffer.length === 0) { clearLoadedStatementFile(true); showToast('Usunięto ostatnią operację z podglądu pliku'); return; }
       renderDetectedInflowsAndPreview();
       const diff = analyzePeriodDiff(parsedStatementBuffer);
-      const pdfStatus = document.getElementById('statementPdfStatus');
-      pdfStatus.textContent = `Po odrzuceniu pozycji: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już w systemie.`;
+      document.getElementById('statementPdfStatus').textContent = `Po odrzuceniu pozycji: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już w systemie.`;
       showToast('Odrzucono transakcję — nie zostanie dodana do systemu');
     }
 
     function clearLoadedStatementFile(silent = false) {
-      parsedStatementBuffer = [];
-      rawDebugLinesBuffer = [];
-
+      parsedStatementBuffer = []; rawDebugLinesBuffer = [];
       const fileInput = document.getElementById('statementFileInput');
       if (fileInput) fileInput.value = '';
-
       document.getElementById('choosePdfBtnLabel').textContent = 'Wybierz plik wyciągu (.pdf)';
-      document.getElementById('pendingFileBadge').classList.add('hidden');
-      document.getElementById('clearLoadedPdfBtn').classList.add('hidden');
-      document.getElementById('toggleRawDebugBtn').classList.add('hidden');
-      document.getElementById('statementPdfStatus').classList.add('hidden');
-      document.getElementById('periodDiffAnalysisBox').classList.add('hidden');
-      document.getElementById('rawPdfTextWrap').classList.add('hidden');
-      document.getElementById('detectedInflowsBox').classList.add('hidden');
-      document.getElementById('unknownPdfExpensesBox').classList.add('hidden');
-      document.getElementById('detectedAllRowsWrap').classList.add('hidden');
+      ['pendingFileBadge','clearLoadedPdfBtn','toggleRawDebugBtn','statementPdfStatus','periodDiffAnalysisBox','rawPdfTextWrap','detectedInflowsBox','unknownPdfExpensesBox','detectedAllRowsWrap'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('statementResultInfo').textContent = '';
-
-      if (!silent) {
-        showToast('Usunięto wczytany plik PDF — możesz teraz wybrać nowy');
-      }
+      if (!silent) showToast('Usunięto wczytany plik PDF — możesz teraz wybrać nowy');
     }
 
     async function extractIngPdfTransactions(file) {
@@ -2491,190 +2277,81 @@
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const pdfStatus = document.getElementById('statementPdfStatus');
-
       const parsedTransactions = [];
       rawDebugLinesBuffer = [];
       const hasCustomCols = (getCurrentMonth().customColumns || []).length > 0;
-
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         pdfStatus.textContent = `Analizuję kolumny ze strony ${pageNum} z ${pdf.numPages}...`;
         const page = await pdf.getPage(pageNum);
         const content = await page.getTextContent();
-
-        const rawItems = content.items
-          .filter(it => it.str && it.str.trim().length > 0)
-          .map(it => ({
-            x: it.transform[4],
-            y: it.transform[5],
-            str: it.str.trim()
-          }));
-
+        const rawItems = content.items.filter(it => it.str && it.str.trim().length > 0).map(it => ({ x: it.transform[4], y: it.transform[5], str: it.str.trim() }));
         const headerDateItem = rawItems.find(it => /Data transakcji/i.test(it.str));
         const headerContraItem = rawItems.find(it => /Dane kontrahenta/i.test(it.str));
         const headerDetailsItem = rawItems.find(it => /Szczegóły/i.test(it.str));
         const headerAmountItem = rawItems.find(it => /^Kwota$/i.test(it.str));
         const headerBalanceItem = rawItems.find(it => /Konto i saldo/i.test(it.str));
-
-        const tableTopY = headerDateItem
-          ? headerDateItem.y + 4
-          : (headerContraItem ? headerContraItem.y + 4 : 800);
-
-        const summaryFooterItem = rawItems.find(it =>
-          it.y < tableTopY - 20 &&
-          /Dokument ma charakter informacyjny|Strona:\s*\d+\s*z\s*\d+/i.test(it.str)
-        );
+        const tableTopY = headerDateItem ? headerDateItem.y + 4 : (headerContraItem ? headerContraItem.y + 4 : 800);
+        const summaryFooterItem = rawItems.find(it => it.y < tableTopY - 20 && /Dokument ma charakter informacyjny|Strona:\s*\d+\s*z\s*\d+/i.test(it.str));
         const tableBottomY = summaryFooterItem ? summaryFooterItem.y + 4 : 20;
-
         const xDateMax = headerContraItem ? headerContraItem.x - 5 : 95;
         const xDetailsMin = headerDetailsItem ? headerDetailsItem.x - 8 : 300;
         const xAmountMin = headerAmountItem ? headerAmountItem.x - 45 : 380;
         const xBalanceMin = headerBalanceItem ? headerBalanceItem.x - 8 : 478;
-
         const isHeaderLabel = (s) => /^(Data transakcji|Data księgowania|Dane kontrahenta|Tytuł|Szczegóły|Kwota|Konto i saldo|po transakcji|\/ nr transakcji)$/i.test(s);
-
-        const tableItems = rawItems
-          .filter(it => it.y < tableTopY && it.y > tableBottomY)
-          .filter(it => !isHeaderLabel(it.str));
-
-        const amountColTokens = tableItems
-          .filter(it => it.x >= xAmountMin && it.x < xBalanceMin)
-          .sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
-
+        const tableItems = rawItems.filter(it => it.y < tableTopY && it.y > tableBottomY).filter(it => !isHeaderLabel(it.str));
+        const amountColTokens = tableItems.filter(it => it.x >= xAmountMin && it.x < xBalanceMin).sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
         const amountLines = [];
         for (const tok of amountColTokens) {
           const last = amountLines[amountLines.length - 1];
-          if (last && Math.abs(last.y - tok.y) <= 4.5) {
-            last.tokens.push(tok);
-          } else {
-            amountLines.push({ y: tok.y, tokens: [tok] });
-          }
+          if (last && Math.abs(last.y - tok.y) <= 4.5) last.tokens.push(tok);
+          else amountLines.push({ y: tok.y, tokens: [tok] });
         }
-
         const amountAnchors = [];
         for (let k = 0; k < amountLines.length; k++) {
-          const line = amountLines[k];
-          line.tokens.sort((a, b) => a.x - b.x);
+          const line = amountLines[k]; line.tokens.sort((a, b) => a.x - b.x);
           let txt = line.tokens.map(t => t.str).join(' ');
-
           if (k + 1 < amountLines.length && (line.y - amountLines[k + 1].y) <= 13) {
             const nextTxt = amountLines[k + 1].tokens.map(t => t.str).join(' ');
-            if (/^(?:PLN|zł|[+-]?\d{1,5}[.,]\d{2}(?:\s*PLN)?)$/i.test(nextTxt.trim()) && !/PLN/i.test(txt)) {
-              txt = txt + ' ' + nextTxt;
-              k++;
-            }
+            if (/^(?:PLN|zł|[+-]?\d{1,5}[.,]\d{2}(?:\s*PLN)?)$/i.test(nextTxt.trim()) && !/PLN/i.test(txt)) { txt = txt + ' ' + nextTxt; k++; }
           }
-
-          const norm = txt
-            .replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2})/g, '$1')
-            .replace(/([+-])\s+(\d)/g, '$1$2')
-            .replace(/\s+/g, ' ')
-            .trim();
-
+          const norm = txt.replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2})/g, '$1').replace(/([+-])\s+(\d)/g, '$1$2').replace(/\s+/g, ' ').trim();
           const m = norm.match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/i);
           if (!m) continue;
-
           const val = parseFloat(m[1].replace(',', '.'));
           if (!isFinite(val) || val === 0 || Math.abs(val) > MAX_REASONABLE_PLN) continue;
-
           amountAnchors.push({ y: line.y, signedVal: Math.round(val * 100) / 100 });
         }
-
         for (let i = 0; i < amountAnchors.length; i++) {
           const anchor = amountAnchors[i];
           const prevY = i > 0 ? amountAnchors[i - 1].y : tableTopY;
           const nextY = i + 1 < amountAnchors.length ? amountAnchors[i + 1].y : tableBottomY;
-
           const yUpper = i === 0 ? tableTopY : Math.min(prevY - 2, anchor.y + 24);
           const yLower = i + 1 === amountAnchors.length ? tableBottomY : Math.max(nextY + 8, (anchor.y + nextY) / 2);
-
-          const dateCandidates = tableItems
-            .filter(it => it.x < xDateMax && it.y <= anchor.y + 26 && it.y >= anchor.y - 26)
-            .sort((a, b) => Math.abs(a.y - anchor.y) - Math.abs(b.y - anchor.y));
-
+          const dateCandidates = tableItems.filter(it => it.x < xDateMax && it.y <= anchor.y + 26 && it.y >= anchor.y - 26).sort((a, b) => Math.abs(a.y - anchor.y) - Math.abs(b.y - anchor.y));
           let dateStrFound = null;
           for (const dc of dateCandidates) {
             const dm = dc.str.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/);
-            if (dm) {
-              dateStrFound = `${dm[3]}-${dm[2]}-${dm[1]}`;
-              break;
-            }
+            if (dm) { dateStrFound = `${dm[3]}-${dm[2]}-${dm[1]}`; break; }
           }
           if (!dateStrFound) continue;
-
-          const descTokens = tableItems
-            .filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= yUpper && it.y >= yLower)
-            .sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
-
+          const descTokens = tableItems.filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= yUpper && it.y >= yLower).sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
           const rawDesc = descTokens.map(t => t.str).join(' ').replace(/\s+/g, ' ').trim();
-
-          const wideDesc = tableItems
-            .filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= anchor.y + 32 && it.y >= anchor.y - 32)
-            .map(t => t.str)
-            .join(' ');
-
-          let cleanPlace = rawDesc
-            .replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '')
-            .replace(/\b\d{20,28}\b/g, '')
-            .replace(/\b\d{6,10}\/\d{4,8}\b/g, '')
-            .replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '')
-            .replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '')
-            .replace(/Wpłata\s+gotówki\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, 'Wpłatomat BLIK')
-            .replace(/Zwrot\s+transakcji\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, 'Zwrot BLIK')
-            .replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '')
-            .replace(/PRZELEW\s+ŚRODKÓW/gi, '')
-            .replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '')
-            .replace(/Nr\s*transakcji:?\s*\d+/gi, '')
-            .replace(/Nr\s*zwrotu:?\s*\d+/gi, '')
-            .replace(/Od\s+ŁUKASZ\s+JAKUB\s+ZIELIŃSKI/gi, '')
-            .replace(/\+48[xX*\d]+/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 120) || rawDesc.slice(0, 120) || 'Operacja z wyciągu';
-
+          const wideDesc = tableItems.filter(it => it.x >= xDateMax && it.x < xDetailsMin && it.y <= anchor.y + 32 && it.y >= anchor.y - 32).map(t => t.str).join(' ');
+          let cleanPlace = rawDesc.replace(/\b\d{2}\s*(?:\d{4}\s*){5}\d{4}\b/g, '').replace(/\b\d{20,28}\b/g, '').replace(/\b\d{6,10}\/\d{4,8}\b/g, '').replace(/Płatność\s+kartą\s+\d{2}\.\d{2}\.\d{4}/gi, '').replace(/Płatność\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, '').replace(/Wpłata\s+gotówki\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, 'Wpłatomat BLIK').replace(/Zwrot\s+transakcji\s+BLIK\s+\d{2}\.\d{2}\.\d{4}/gi, 'Zwrot BLIK').replace(/Przelew\s+(?:przychodzący|wychodzący|na telefon)/gi, '').replace(/PRZELEW\s+ŚRODKÓW/gi, '').replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '').replace(/Nr\s*transakcji:?\s*\d+/gi, '').replace(/Nr\s*zwrotu:?\s*\d+/gi, '').replace(/Od\s+ŁUKASZ\s+JAKUB\s+ZIELIŃSKI/gi, '').replace(/\+48[xX*\d]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) || rawDesc.slice(0, 120) || 'Operacja z wyciągu';
           const combinedDesc = rawDesc + ' ' + wideDesc;
-          const isPaszkowskiPayout = anchor.signedVal > 0 && (
-            /paszkowski|wynagrodzeni|wypłata|wyplata/i.test(combinedDesc) ||
-            anchor.signedVal >= 2500
-          );
-
-          const displayPlace = isPaszkowskiPayout
-            ? (/paszkowski/i.test(combinedDesc) ? 'GRUPA PASZKOWSKI SP. Z O.O. (Wypłata)' : `${cleanPlace} (Wypłata)`)
-            : (anchor.signedVal > 0 ? classifySideIncomeLabel(combinedDesc, cleanPlace) : cleanPlace);
-
-          let chosenColId = null;
-          let isUnknown = false;
-          if (anchor.signedVal < 0) {
-            const cls = classifyPurchase(displayPlace + ' ' + rawDesc, hasCustomCols);
-            chosenColId = cls.col;
-            isUnknown = cls.isUnknown;
-          }
-
-          rawDebugLinesBuffer.push(
-            `[Str.${pageNum}] ${dateStrFound} | ${anchor.signedVal > 0 ? '+' : ''}${anchor.signedVal.toFixed(2)} PLN | ${displayPlace}`
-          );
-
-          parsedTransactions.push({
-            id: `tx_${pageNum}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-            date: dateStrFound,
-            place: displayPlace,
-            rawFull: rawDesc,
-            signedVal: anchor.signedVal,
-            isGroupPayout: isPaszkowskiPayout,
-            chosenColId,
-            isUnknown,
-            rememberRule: true,
-            alreadyInSystem: false,
-            occurrenceIndex: 0
-          });
+          const isPaszkowskiPayout = anchor.signedVal > 0 && (/paszkowski|wynagrodzeni|wypłata|wyplata/i.test(combinedDesc) || anchor.signedVal >= 2500);
+          const displayPlace = isPaszkowskiPayout ? (/paszkowski/i.test(combinedDesc) ? 'GRUPA PASZKOWSKI SP. Z O.O. (Wypłata)' : `${cleanPlace} (Wypłata)`) : (anchor.signedVal > 0 ? classifySideIncomeLabel(combinedDesc, cleanPlace) : cleanPlace);
+          let chosenColId = null, isUnknown = false;
+          if (anchor.signedVal < 0) { const cls = classifyPurchase(displayPlace + ' ' + rawDesc, hasCustomCols); chosenColId = cls.col; isUnknown = cls.isUnknown; }
+          rawDebugLinesBuffer.push(`[Str.${pageNum}] ${dateStrFound} | ${anchor.signedVal > 0 ? '+' : ''}${anchor.signedVal.toFixed(2)} PLN | ${displayPlace}`);
+          parsedTransactions.push({ id: `tx_${pageNum}_${i}_${Math.random().toString(36).slice(2, 6)}`, date: dateStrFound, place: displayPlace, rawFull: rawDesc, signedVal: anchor.signedVal, isGroupPayout: isPaszkowskiPayout, chosenColId, isUnknown, rememberRule: true, alreadyInSystem: false, occurrenceIndex: 0 });
         }
       }
-
       return parsedTransactions;
     }
 
     function toggleRawPdfTextBox() {
-      const wrap = document.getElementById('rawPdfTextWrap');
-      const btn = document.getElementById('toggleRawDebugBtn');
+      const wrap = document.getElementById('rawPdfTextWrap'), btn = document.getElementById('toggleRawDebugBtn');
       const isHidden = wrap.classList.contains('hidden');
       wrap.classList.toggle('hidden', !isHidden);
       btn.textContent = isHidden ? 'Ukryj surowy odczyt z kartki' : 'Pokaż surowy odczyt z kartki';
@@ -2683,8 +2360,7 @@
     function updatePdfTxCategory(txId, newColId) {
       const tx = parsedStatementBuffer.find(t => t.id === txId);
       if (!tx) return;
-      tx.chosenColId = newColId;
-      tx.isUnknown = false;
+      tx.chosenColId = newColId; tx.isUnknown = false;
       renderDetectedInflowsAndPreview();
     }
 
@@ -2703,72 +2379,40 @@
       const allRowsWrap = document.getElementById('detectedAllRowsWrap');
       const allRowsTbody = document.getElementById('detectedAllRowsTbody');
       const summaryChip = document.getElementById('pdfParsedSummaryChip');
-
-      if (!parsedStatementBuffer.length) {
-        diffBox.classList.add('hidden');
-        inflowsBox.classList.add('hidden');
-        unknownBox.classList.add('hidden');
-        allRowsWrap.classList.add('hidden');
-        return;
-      }
-
+      if (!parsedStatementBuffer.length) { [diffBox, inflowsBox, unknownBox, allRowsWrap].forEach(el => el.classList.add('hidden')); return; }
       const diff = analyzePeriodDiff(parsedStatementBuffer);
-
       diffBox.classList.remove('hidden');
       document.getElementById('periodDiffRangeText').textContent = `Analizowany okres z PDF: od ${diff.minDate} do ${diff.maxDate}`;
       document.getElementById('diffMissingCountVal').textContent = `${diff.missingCount} pozycji (${formatPLN(diff.missingExpensesSum)} wydatków)`;
       document.getElementById('diffMissingDetail').textContent = `Wydatki: ${diff.missingExpenses} • Wypłaty: ${diff.missingPayouts} • Przychody poboczne: ${diff.missingSideInflows}`;
       document.getElementById('diffExistingCountVal').textContent = `${diff.existingCount} pozycji`;
-      document.getElementById('diffExistingDetail').textContent = diff.existingCount > 0
-        ? 'Już dodane w tym okresie — zostaną automatycznie pominięte (brak duplikatów)'
-        : 'Brak wcześniejszych wpisów z tego wyciągu — wszystko jest nowe';
-
+      document.getElementById('diffExistingDetail').textContent = diff.existingCount > 0 ? 'Już dodane w tym okresie — zostaną automatycznie pominięte (brak duplikatów)' : 'Brak wcześniejszych wpisów z tego wyciągu — wszystko jest nowe';
       const inflows = parsedStatementBuffer.filter(t => t.signedVal > 0);
       const expenses = parsedStatementBuffer.filter(t => t.signedVal < 0);
       const unknownExpenses = expenses.filter(t => t.isUnknown && !t.alreadyInSystem);
       const allCols = getAllColumns(getCurrentMonth());
-
       summaryChip.textContent = `Nowe do dopisania: ${diff.missingCount} • Już w systemie: ${diff.existingCount}`;
-
       if (inflows.length > 0) {
         inflowsBox.classList.remove('hidden');
         inflowsList.innerHTML = inflows.map(inf => `
           <div class="flex items-start justify-between gap-2 p-3 rounded-xl border ${inf.alreadyInSystem ? 'bg-slate-50 border-slate-200 opacity-75' : (inf.isGroupPayout ? 'bg-white border-emerald-500 shadow-2xs' : 'bg-white/90 border-teal-200')}">
             <label class="flex items-start gap-2.5 flex-1 cursor-pointer">
-              <input
-                type="checkbox"
-                ${inf.isGroupPayout ? 'checked' : ''}
-                onchange="toggleInflowAsSalary('${inf.id}', this.checked)"
-                class="w-4 h-4 mt-0.5 accent-emerald-600 rounded cursor-pointer shrink-0"
-              />
+              <input type="checkbox" ${inf.isGroupPayout ? 'checked' : ''} onchange="toggleInflowAsSalary('${inf.id}', this.checked)" class="w-4 h-4 mt-0.5 accent-emerald-600 rounded cursor-pointer shrink-0" />
               <div class="break-words">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(inf.place)}</span>
-                  ${inf.alreadyInSystem
-                    ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>'
-                    : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'
-                  }
+                  ${inf.alreadyInSystem ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>' : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'}
                 </div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Data: <strong>${inf.date}</strong> • ${inf.isGroupPayout ? '<span class="text-emerald-700 font-bold">WYPŁATA (Otwiera nowy cykl)</span>' : '<span class="text-teal-700 font-bold">Przychód z pobocznego źródła</span>'}</div>
               </div>
             </label>
             <div class="flex items-center gap-2 shrink-0">
               <div class="text-sm font-extrabold ${inf.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'} whitespace-nowrap">+${formatPLN(inf.signedVal)}</div>
-              <button
-                type="button"
-                title="Usuń tę transakcję z wczytanego pliku"
-                onclick="removePdfTransactionBeforeImport('${inf.id}')"
-                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
-              >
-                &times;
-              </button>
+              <button type="button" onclick="removePdfTransactionBeforeImport('${inf.id}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer">&times;</button>
             </div>
           </div>
         `).join('');
-      } else {
-        inflowsBox.classList.add('hidden');
-      }
-
+      } else inflowsBox.classList.add('hidden');
       if (unknownExpenses.length > 0) {
         unknownBox.classList.remove('hidden');
         unknownBadge.textContent = `${unknownExpenses.length} do decyzji`;
@@ -2778,28 +2422,15 @@
               <span class="font-bold text-slate-500">${tx.date}</span>
               <div class="flex items-center gap-2">
                 <span class="text-sm font-extrabold text-slate-900">${formatPLN(Math.abs(tx.signedVal))}</span>
-                <button
-                  type="button"
-                  title="Usuń tę transakcję z wczytanego pliku"
-                  onclick="removePdfTransactionBeforeImport('${tx.id}')"
-                  class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
-                >
-                  &times; Usuń
-                </button>
+                <button type="button" onclick="removePdfTransactionBeforeImport('${tx.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer">&times; Usuń</button>
               </div>
             </div>
             <div class="space-y-1">
               <div class="font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(tx.place)}</div>
-              ${tx.rawFull && tx.rawFull !== tx.place
-                ? `<div class="text-[11px] text-slate-500 leading-relaxed break-words bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">${escapeHtml(tx.rawFull)}</div>`
-                : ''
-              }
+              ${tx.rawFull && tx.rawFull !== tx.place ? `<div class="text-[11px] text-slate-500 leading-relaxed break-words bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">${escapeHtml(tx.rawFull)}</div>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-2 pt-0.5">
-              <select
-                onchange="updatePdfTxCategory('${tx.id}', this.value)"
-                class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer"
-              >
+              <select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs font-extrabold text-amber-950 cursor-pointer">
                 <option value="">-- Wybierz tabelę --</option>
                 ${allCols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
               </select>
@@ -2810,52 +2441,18 @@
             </div>
           </div>
         `).join('');
-      } else {
-        unknownBox.classList.add('hidden');
-      }
-
+      } else unknownBox.classList.add('hidden');
       allRowsWrap.classList.remove('hidden');
       allRowsTbody.innerHTML = parsedStatementBuffer.map(tx => {
-        const isIn = tx.signedVal > 0;
-        const activeColId = resolveValidColId(tx.chosenColId, false);
-
+        const isIn = tx.signedVal > 0, activeColId = resolveValidColId(tx.chosenColId, false);
         return `
           <tr class="${tx.alreadyInSystem ? 'bg-slate-50/80 text-slate-400' : (isIn ? (tx.isGroupPayout ? 'bg-emerald-50/70' : 'bg-teal-50/40') : (tx.isUnknown ? 'bg-amber-50/60' : ''))}">
-            <td class="py-2.5 px-3 whitespace-nowrap align-top">
-              ${tx.alreadyInSystem
-                ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>'
-                : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'
-              }
-            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap align-top">${tx.alreadyInSystem ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">JUŻ JEST</span>' : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">NOWE</span>'}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap align-top">${tx.date}</td>
-            <td class="py-2.5 px-3 align-top break-words">
-              <div class="font-bold ${tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-800'} leading-snug">${escapeHtml(tx.place)}</div>
-              ${tx.rawFull && tx.rawFull !== tx.place ? `<div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${escapeHtml(tx.rawFull.slice(0, 140))}</div>` : ''}
-            </td>
-            <td class="py-2.5 px-3 text-[11px] align-top whitespace-nowrap">
-              ${isIn
-                ? `<span class="font-bold ${tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'}">${tx.isGroupPayout ? 'WYPŁATA' : 'Przychód poboczny'}</span>`
-                : `<select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="px-2 py-1 rounded-lg border ${tx.isUnknown && !tx.alreadyInSystem ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-700'} text-[11px] font-bold cursor-pointer">
-                    ${allCols.map(c => `<option value="${c.id}" ${c.id === activeColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
-                  </select>`
-              }
-            </td>
-            <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap align-top ${isIn ? 'text-emerald-700' : (tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-900')}">
-              ${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}
-            </td>
-            <td class="py-2.5 px-3 text-center align-top whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                ${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : ''}
-                <button
-                  type="button"
-                  title="Usuń tę transakcję z podglądu PDF"
-                  onclick="removePdfTransactionBeforeImport('${tx.id}')"
-                  class="w-6 h-6 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
-                >
-                  &times;
-                </button>
-              </div>
-            </td>
+            <td class="py-2.5 px-3 align-top break-words"><div class="font-bold ${tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-800'} leading-snug">${escapeHtml(tx.place)}</div>${tx.rawFull && tx.rawFull !== tx.place ? `<div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${escapeHtml(tx.rawFull.slice(0, 140))}</div>` : ''}</td>
+            <td class="py-2.5 px-3 text-[11px] align-top whitespace-nowrap">${isIn ? `<span class="font-bold ${tx.isGroupPayout ? 'text-emerald-700' : 'text-teal-700'}">${tx.isGroupPayout ? 'WYPŁATA' : 'Przychód poboczny'}</span>` : `<select onchange="updatePdfTxCategory('${tx.id}', this.value)" class="px-2 py-1 rounded-lg border ${tx.isUnknown && !tx.alreadyInSystem ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-700'} text-[11px] font-bold cursor-pointer">${allCols.map(c => `<option value="${c.id}" ${c.id === activeColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}</select>`}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap align-top ${isIn ? 'text-emerald-700' : (tx.alreadyInSystem ? 'text-slate-500' : 'text-slate-900')}">${isIn ? '+' : '-'}${formatPLN(Math.abs(tx.signedVal))}</td>
+            <td class="py-2.5 px-3 text-center align-top whitespace-nowrap"><div class="inline-flex items-center gap-1">${!isIn ? `<button type="button" onclick="openQuickRuleModal('${escapeHtml(tx.place).replace(/'/g, "\\'")}', '${activeColId}')" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer">+ Reguła</button>` : ''}<button type="button" onclick="removePdfTransactionBeforeImport('${tx.id}')" class="w-6 h-6 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer">&times;</button></div></td>
           </tr>
         `;
       }).join('');
@@ -2863,48 +2460,28 @@
 
     function toggleInflowAsSalary(txId, isChecked) {
       const item = parsedStatementBuffer.find(t => t.id === txId);
-      if (item) {
-        item.isGroupPayout = !!isChecked;
-        renderDetectedInflowsAndPreview();
-      }
+      if (item) { item.isGroupPayout = !!isChecked; renderDetectedInflowsAndPreview(); }
     }
 
     async function handleStatementFile(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
-
-      const pdfStatus = document.getElementById('statementPdfStatus');
-      const badge = document.getElementById('pendingFileBadge');
-      const rawBtn = document.getElementById('toggleRawDebugBtn');
-      const clearBtn = document.getElementById('clearLoadedPdfBtn');
-
-      pdfStatus.classList.remove('hidden');
-      pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
-
+      const pdfStatus = document.getElementById('statementPdfStatus'), badge = document.getElementById('pendingFileBadge');
+      pdfStatus.classList.remove('hidden'); pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
       try {
         parsedStatementBuffer = await extractIngPdfTransactions(file);
-
-        rawBtn.classList.remove('hidden');
-        clearBtn.classList.remove('hidden');
+        document.getElementById('toggleRawDebugBtn').classList.remove('hidden');
+        document.getElementById('clearLoadedPdfBtn').classList.remove('hidden');
         document.getElementById('choosePdfBtnLabel').textContent = 'Zmień plik wyciągu (.pdf)';
         document.getElementById('rawPdfLinesCount').textContent = `${rawDebugLinesBuffer.length} operacji`;
         document.getElementById('rawPdfTextContent').textContent = rawDebugLinesBuffer.join('\n') || '(Brak warstwy tekstowej w PDF)';
-
         renderDetectedInflowsAndPreview();
-
         const diff = analyzePeriodDiff(parsedStatementBuffer);
         const unknownMissingCount = parsedStatementBuffer.filter(t => t.signedVal < 0 && t.isUnknown && !t.alreadyInSystem).length;
-
-        if (parsedStatementBuffer.length === 0) {
-          pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
-        } else if (diff.missingCount === 0) {
-          pdfStatus.textContent = `Analiza zakończona: wszystkie ${diff.existingCount} operacji z okresu ${diff.minDate} – ${diff.maxDate} masz już wpisane w systemie (0 brakujących).`;
-        } else if (unknownMissingCount > 0) {
-          pdfStatus.textContent = `Analiza zakończona: znaleziono ${diff.missingCount} brakujących operacji (${diff.existingCount} już jest). Wskaż tabelę dla ${unknownMissingCount} nowych odbiorców poniżej.`;
-        } else {
-          pdfStatus.textContent = `Analiza zakończona: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już jest w systemie (zostaną pominięte).`;
-        }
-
+        if (parsedStatementBuffer.length === 0) pdfStatus.textContent = `Plik wczytany (${file.name}), ale nie znaleziono operacji. Kliknij „Pokaż surowy odczyt z kartki”, aby sprawdzić.`;
+        else if (diff.missingCount === 0) pdfStatus.textContent = `Analiza zakończona: wszystkie ${diff.existingCount} operacji z okresu ${diff.minDate} – ${diff.maxDate} masz już wpisane w systemie (0 brakujących).`;
+        else if (unknownMissingCount > 0) pdfStatus.textContent = `Analiza zakończona: znaleziono ${diff.missingCount} brakujących operacji (${diff.existingCount} już jest). Wskaż tabelę dla ${unknownMissingCount} nowych odbiorców poniżej.`;
+        else pdfStatus.textContent = `Analiza zakończona: ${diff.missingCount} nowych operacji do dopisania • ${diff.existingCount} już jest w systemie (zostaną pominięte).`;
         badge.textContent = `Plik: ${file.name} (${parsedStatementBuffer.length} pozycji)`;
         badge.classList.remove('hidden');
         showToast(`Przeanalizowano okres: ${diff.missingCount} nowych, ${diff.existingCount} już w systemie`);
@@ -2916,364 +2493,135 @@
     }
 
     function parseAndImportStatement() {
-      if (!parsedStatementBuffer || !parsedStatementBuffer.length) {
-        showToast('Najpierw wybierz plik PDF wyciągu');
-        return;
-      }
-
+      if (!parsedStatementBuffer || !parsedStatementBuffer.length) { showToast('Najpierw wybierz plik PDF wyciągu'); return; }
       parsedStatementBuffer.forEach(tx => {
         if (tx.signedVal < 0 && !tx.isUnknown && tx.rememberRule && tx.chosenColId) {
           const alreadyHasRule = (appState.customRules || []).some(r => tx.place.toLowerCase().includes(r.keyword.toLowerCase()));
           const builtInKnown = !classifyPurchase(tx.place, false).isUnknown;
-          if (!alreadyHasRule && !builtInKnown) {
-            upsertCustomLegendRule(tx.place, tx.chosenColId, false, true);
-          }
+          if (!alreadyHasRule && !builtInKnown) upsertCustomLegendRule(tx.place, tx.chosenColId, false, true);
         }
       });
-
       const transactions = parsedStatementBuffer;
       analyzePeriodDiff(transactions);
-
-      const groupPayouts = transactions
-        .filter(t => t.isGroupPayout && t.signedVal > 0)
-        .map(t => {
-          const [yy, mm] = t.date.split('-').map(Number);
-          return { ...t, year: yy, month: mm };
-        })
-        .sort((a, b) => a.date.localeCompare(b.date));
-
+      const groupPayouts = transactions.filter(t => t.isGroupPayout && t.signedVal > 0).map(t => { const [yy, mm] = t.date.split('-').map(Number); return { ...t, year: yy, month: mm }; }).sort((a, b) => a.date.localeCompare(b.date));
       let importedPayouts = 0;
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
         const gpFp = makeTxFingerprint(gp.date, gp.signedVal, 'paszkowski_cykl');
-        const alreadyPaid = mRec.importedHashes.includes(gpFp)
-          || (mRec.paydayStartDate === gp.date && Math.abs(sanitizeNumber(mRec.income) - gp.signedVal) < 0.01);
-
-        if (!alreadyPaid) {
-          mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal);
-          mRec.importedHashes.push(gpFp);
-          importedPayouts++;
-        }
-        if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) {
-          mRec.paydayStartDate = gp.date;
-        }
+        const alreadyPaid = mRec.importedHashes.includes(gpFp) || (mRec.paydayStartDate === gp.date && Math.abs(sanitizeNumber(mRec.income) - gp.signedVal) < 0.01);
+        if (!alreadyPaid) { mRec.income = sanitizeNumber((mRec.income || 0) + gp.signedVal); mRec.importedHashes.push(gpFp); importedPayouts++; }
+        if (!mRec.paydayStartDate || gp.date < mRec.paydayStartDate) mRec.paydayStartDate = gp.date;
         const nextGp = groupPayouts[pIdx + 1];
         if (nextGp) mRec.nextPaydayDate = nextGp.date;
       });
-
-      let importedExpenses = 0;
-      let importedSideInflows = 0;
-      let skippedDuplicates = 0;
-
+      let importedExpenses = 0, importedSideInflows = 0, skippedDuplicates = 0;
       transactions.forEach(tx => {
         if (tx.isGroupPayout) return;
-
         const target = findTargetCycleForDate(tx.date);
         const rec = ensureMonth(target.year, target.month);
-
-        const baseFp = makeTxFingerprint(tx.date, tx.signedVal, tx.place);
-        const indexedFp = `${baseFp}#${tx.occurrenceIndex}`;
-
-        if (tx.alreadyInSystem || rec.importedHashes.includes(indexedFp)) {
-          if (!rec.importedHashes.includes(indexedFp)) rec.importedHashes.push(indexedFp);
-          skippedDuplicates++;
-          return;
-        }
-
+        const indexedFp = `${makeTxFingerprint(tx.date, tx.signedVal, tx.place)}#${tx.occurrenceIndex}`;
+        if (tx.alreadyInSystem || rec.importedHashes.includes(indexedFp)) { if (!rec.importedHashes.includes(indexedFp)) rec.importedHashes.push(indexedFp); skippedDuplicates++; return; }
         if (tx.signedVal > 0) {
           rec.importedHashes.push(indexedFp);
-          rec.sideInflowsList.push({
-            date: tx.date,
-            note: tx.place,
-            amount: sanitizeNumber(tx.signedVal)
-          });
+          rec.sideInflowsList.push({ date: tx.date, note: tx.place, amount: sanitizeNumber(tx.signedVal) });
           rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
-          importedSideInflows++;
-          return;
+          importedSideInflows++; return;
         }
-
         const amount = sanitizeNumber(Math.abs(tx.signedVal));
         if (amount <= 0) return;
-
-        const existingSameCount = countExistingMatchingEntries(rec, tx.date, amount);
-        if (existingSameCount > tx.occurrenceIndex) {
-          rec.importedHashes.push(indexedFp);
-          skippedDuplicates++;
-          return;
-        }
-
+        if (countExistingMatchingEntries(rec, tx.date, amount) > tx.occurrenceIndex) { rec.importedHashes.push(indexedFp); skippedDuplicates++; return; }
         rec.importedHashes.push(indexedFp);
         const rawCol = tx.chosenColId || classifyPurchase(tx.place + ' ' + (tx.rawFull || ''), (rec.customColumns || []).length > 0).col;
         const colId = resolveValidColId(rawCol, (rec.customColumns || []).length > 0);
-
         if (!rec.entries[colId]) rec.entries[colId] = [];
-        rec.entries[colId].push({
-          amount,
-          note: tx.place.slice(0, 85),
-          method: 'card',
-          date: tx.date,
-          subCategory: colId.startsWith('custom_') ? 'Inne' : null
-        });
+        rec.entries[colId].push({ amount, note: tx.place.slice(0, 85), method: 'card', date: tx.date, subCategory: colId.startsWith('custom_') ? 'Inne' : null });
         importedExpenses++;
       });
-
-      if (groupPayouts.length >= 2) {
-        const closedCycle = groupPayouts[groupPayouts.length - 2];
-        appState.selectedYear = closedCycle.year;
-        appState.selectedMonth = closedCycle.month;
-      } else if (groupPayouts.length === 1) {
-        appState.selectedYear = groupPayouts[0].year;
-        appState.selectedMonth = groupPayouts[0].month;
-      }
-
-      saveState();
-      renderDetectedInflowsAndPreview();
+      if (groupPayouts.length >= 2) { appState.selectedYear = groupPayouts[groupPayouts.length - 2].year; appState.selectedMonth = groupPayouts[groupPayouts.length - 2].month; }
+      else if (groupPayouts.length === 1) { appState.selectedYear = groupPayouts[0].year; appState.selectedMonth = groupPayouts[0].month; }
+      saveState(); renderDetectedInflowsAndPreview();
       const totalAdded = importedExpenses + importedSideInflows + importedPayouts;
-      document.getElementById('statementResultInfo').textContent =
-        `Gotowe! Dopisano nowych pozycji: ${totalAdded} (wydatki: ${importedExpenses}, przychody poboczne: ${importedSideInflows}, wypłaty: ${importedPayouts}) • pominięto duplikatów: ${skippedDuplicates}.`;
+      document.getElementById('statementResultInfo').textContent = `Gotowe! Dopisano nowych pozycji: ${totalAdded} (wydatki: ${importedExpenses}, przychody poboczne: ${importedSideInflows}, wypłaty: ${importedPayouts}) • pominięto duplikatów: ${skippedDuplicates}.`;
       showFileLoadedAndRefresh(`Dopisano nowych: ${totalAdded} • pominięto istniejących: ${skippedDuplicates}`);
     }
 
-    function getColSum(rec, colId) {
-      return sanitizeNumber((rec.entries[colId] || []).reduce((acc, it) => acc + sanitizeNumber(it.amount), 0));
-    }
-
-    /* =========================================================================
-       ZAKŁADKA HISTORIA WSZYSTKICH TRANSAKCJI I PARAGONÓW (Z EDYCJĄ)
-       ========================================================================= */
-    function setHistoryScope(scope) {
-      historyScope = scope === 'all' ? 'all' : 'cycle';
-      renderHistoryTab();
-    }
+    function getColSum(rec, colId) { return sanitizeNumber((rec.entries[colId] || []).reduce((acc, it) => acc + sanitizeNumber(it.amount), 0)); }
+    function setHistoryScope(scope) { historyScope = scope === 'all' ? 'all' : 'cycle'; renderHistoryTab(); }
 
     function collectAllHistoryRecords(scope) {
-      const monthKeys = scope === 'all'
-        ? Object.keys(appState.months).sort().reverse()
-        : [getMonthKey(appState.selectedYear, appState.selectedMonth)];
-
+      const monthKeys = scope === 'all' ? Object.keys(appState.months).sort().reverse() : [getMonthKey(appState.selectedYear, appState.selectedMonth)];
       const records = [];
-
       monthKeys.forEach(mKey => {
-        const [yy, mm] = mKey.split('-').map(Number);
-        if (!yy || !mm) return;
-        const rec = ensureMonth(yy, mm);
-        const mTitle = getMonthTitle(yy, mm);
-
-        if (sanitizeNumber(rec.income) > 0) {
-          records.push({
-            uid: `payout_${mKey}`,
-            kind: 'payout',
-            monthKey: mKey,
-            monthTitle: mTitle,
-            date: rec.paydayStartDate || `${mKey}-01`,
-            note: 'Wypłata (Grupa Paszkowski)',
-            amount: sanitizeNumber(rec.income),
-            signedAmount: sanitizeNumber(rec.income),
-            method: 'transfer',
-            colId: null,
-            colLabel: 'Wypłata główna',
-            idx: 0,
-            hasReceipt: false,
-            receiptImg: null,
-            receiptItems: []
-          });
-        }
-
-        (rec.sideInflowsList || []).forEach((si, sIdx) => {
-          records.push({
-            uid: `side_${mKey}_${sIdx}`,
-            kind: 'side_inflow',
-            monthKey: mKey,
-            monthTitle: mTitle,
-            date: si.date || `${mKey}-01`,
-            note: si.note || 'Przychód poboczny',
-            amount: sanitizeNumber(si.amount),
-            signedAmount: sanitizeNumber(si.amount),
-            method: 'transfer',
-            colId: null,
-            colLabel: 'Przychód poboczny',
-            idx: sIdx,
-            hasReceipt: false,
-            receiptImg: null,
-            receiptItems: []
-          });
-        });
-
+        const [yy, mm] = mKey.split('-').map(Number); if (!yy || !mm) return;
+        const rec = ensureMonth(yy, mm), mTitle = getMonthTitle(yy, mm);
+        if (sanitizeNumber(rec.income) > 0) records.push({ uid: `payout_${mKey}`, kind: 'payout', monthKey: mKey, monthTitle: mTitle, date: rec.paydayStartDate || `${mKey}-01`, note: 'Wypłata (Grupa Paszkowski)', amount: sanitizeNumber(rec.income), signedAmount: sanitizeNumber(rec.income), method: 'transfer', colId: null, colLabel: 'Wypłata główna', idx: 0, hasReceipt: false, receiptImg: null, receiptItems: [] });
+        (rec.sideInflowsList || []).forEach((si, sIdx) => records.push({ uid: `side_${mKey}_${sIdx}`, kind: 'side_inflow', monthKey: mKey, monthTitle: mTitle, date: si.date || `${mKey}-01`, note: si.note || 'Przychód poboczny', amount: sanitizeNumber(si.amount), signedAmount: sanitizeNumber(si.amount), method: 'transfer', colId: null, colLabel: 'Przychód poboczny', idx: sIdx, hasReceipt: false, receiptImg: null, receiptItems: [] }));
         Object.keys(rec.entries || {}).forEach(colId => {
-          const list = rec.entries[colId] || [];
           const colLabel = resolveColumnLabelForMonth(rec, colId);
-          list.forEach((it, idx) => {
+          (rec.entries[colId] || []).forEach((it, idx) => {
             const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [];
-            const hasReceipt = !!it.receiptImg || rItems.length > 0;
-            records.push({
-              uid: `exp_${mKey}_${colId}_${idx}`,
-              kind: 'expense',
-              monthKey: mKey,
-              monthTitle: mTitle,
-              date: it.date || `${mKey}-01`,
-              note: it.note || 'Wydatek',
-              amount: sanitizeNumber(it.amount),
-              signedAmount: -sanitizeNumber(it.amount),
-              method: it.method === 'cash' ? 'cash' : 'card',
-              subCategory: it.subCategory || null,
-              colId,
-              colLabel,
-              idx,
-              hasReceipt,
-              receiptImg: it.receiptImg || null,
-              receiptItems: rItems
-            });
+            records.push({ uid: `exp_${mKey}_${colId}_${idx}`, kind: 'expense', monthKey: mKey, monthTitle: mTitle, date: it.date || `${mKey}-01`, note: it.note || 'Wydatek', amount: sanitizeNumber(it.amount), signedAmount: -sanitizeNumber(it.amount), method: it.method === 'cash' ? 'cash' : 'card', subCategory: it.subCategory || null, colId, colLabel, idx, hasReceipt: !!it.receiptImg || rItems.length > 0, receiptImg: it.receiptImg || null, receiptItems: rItems });
           });
         });
       });
-
-      records.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      return records;
+      return records.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     }
 
-    function toggleHistoryDetails(uid) {
-      if (expandedHistoryRows.has(uid)) {
-        expandedHistoryRows.delete(uid);
-      } else {
-        expandedHistoryRows.add(uid);
-      }
-      renderHistoryTab();
-    }
+    function toggleHistoryDetails(uid) { if (expandedHistoryRows.has(uid)) expandedHistoryRows.delete(uid); else expandedHistoryRows.add(uid); renderHistoryTab(); }
 
     function openHistoryRecordEditor(monthKey, kind, colId, idx) {
-      if (kind === 'side_inflow') {
-        openSideInflowModal(idx, monthKey);
-        return;
-      }
+      if (kind === 'side_inflow') { openSideInflowModal(idx, monthKey); return; }
       if (kind === 'payout') {
-        const [yy, mm] = monthKey.split('-').map(Number);
-        appState.selectedYear = yy;
-        appState.selectedMonth = mm;
-        switchTab('dashboard');
-        setTimeout(() => {
-          const inp = document.getElementById('dashIncomeInput');
-          if (inp) inp.focus();
-        }, 80);
-        showToast('Edytuj kwotę wypłaty w polu na pulpicie');
-        return;
+        const [yy, mm] = monthKey.split('-').map(Number); appState.selectedYear = yy; appState.selectedMonth = mm;
+        switchTab('dashboard'); setTimeout(() => document.getElementById('dashIncomeInput')?.focus(), 80);
+        showToast('Edytuj kwotę wypłaty w polu na pulpicie'); return;
       }
-
-      const [yy, mm] = monthKey.split('-').map(Number);
-      const rec = ensureMonth(yy, mm);
-      const it = rec.entries[colId]?.[idx];
+      const [yy, mm] = monthKey.split('-').map(Number), it = ensureMonth(yy, mm).entries[colId]?.[idx];
       if (!it) return;
-
-      modalCtx = {
-        srcMonthKey: monthKey,
-        colId,
-        idx,
-        isNew: false,
-        method: it.method === 'card' ? 'card' : 'cash',
-        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [],
-        receiptImg: it.receiptImg || null
-      };
-      setModalMethod(modalCtx.method);
-      populateModalTargets(colId, monthKey);
+      modalCtx = { srcMonthKey: monthKey, colId, idx, isNew: false, method: it.method === 'card' ? 'card' : 'cash', items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [], receiptImg: it.receiptImg || null };
+      setModalMethod(modalCtx.method); populateModalTargets(colId, monthKey);
       document.getElementById('cellModalTitle').textContent = `Edytuj wpis z historii`;
-      document.getElementById('mNoteInput').value = it.note || '';
-      document.getElementById('mDateInput').value = it.date || '';
-      document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
-      if (colId.startsWith('custom_') && it.subCategory) {
-        document.getElementById('mSubcatSelect').value = it.subCategory;
-      }
-
-      renderModalReceiptItems();
-      refreshModalReceiptPhotoUI();
+      document.getElementById('mNoteInput').value = it.note || ''; document.getElementById('mDateInput').value = it.date || ''; document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
+      if (colId.startsWith('custom_') && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
+      renderModalReceiptItems(); refreshModalReceiptPhotoUI();
       document.getElementById('mDeleteBtn').classList.remove('hidden');
       document.getElementById('cellModal').classList.remove('hidden');
     }
 
     function deleteHistoryRecordDirect(monthKey, kind, colId, idx) {
       if (!confirm('Usunąć tę pozycję z historii i z całego systemu?')) return;
-      const [yy, mm] = monthKey.split('-').map(Number);
-      const rec = ensureMonth(yy, mm);
-
-      if (kind === 'side_inflow') {
-        if (rec.sideInflowsList?.[idx]) {
-          rec.sideInflowsList.splice(idx, 1);
-          rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0));
-        }
-      } else if (kind === 'expense') {
-        if (rec.entries[colId]?.[idx]) {
-          rec.entries[colId].splice(idx, 1);
-        }
-      }
-
-      saveState();
-      renderAll();
-      showToast('Usunięto pozycję — zaktualizowano cały system');
+      const [yy, mm] = monthKey.split('-').map(Number), rec = ensureMonth(yy, mm);
+      if (kind === 'side_inflow' && rec.sideInflowsList?.[idx]) { rec.sideInflowsList.splice(idx, 1); rec.cycleInflows = sanitizeNumber(rec.sideInflowsList.reduce((acc, s) => acc + sanitizeNumber(s.amount), 0)); }
+      else if (kind === 'expense' && rec.entries[colId]?.[idx]) rec.entries[colId].splice(idx, 1);
+      saveState(); renderAll(); showToast('Usunięto pozycję — zaktualizowano cały system');
     }
 
     function renderHistoryTab() {
-      const cycleBtn = document.getElementById('histScopeCycleBtn');
-      const allBtn = document.getElementById('histScopeAllBtn');
+      const cycleBtn = document.getElementById('histScopeCycleBtn'), allBtn = document.getElementById('histScopeAllBtn');
       if (cycleBtn && allBtn) {
-        cycleBtn.className = historyScope === 'cycle'
-          ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white'
-          : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
-        allBtn.className = historyScope === 'all'
-          ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white'
-          : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
+        cycleBtn.className = historyScope === 'cycle' ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
+        allBtn.className = historyScope === 'all' ? 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-slate-600 hover:bg-white/70';
       }
-
       const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
       const typeFilter = document.getElementById('historyTypeFilter')?.value || 'all';
-
       let list = collectAllHistoryRecords(historyScope);
-
-      if (typeFilter === 'receipts') {
-        list = list.filter(r => r.kind === 'expense' && r.hasReceipt);
-      } else if (typeFilter === 'expenses') {
-        list = list.filter(r => r.kind === 'expense');
-      } else if (typeFilter === 'cash') {
-        list = list.filter(r => r.kind === 'expense' && r.method === 'cash');
-      } else if (typeFilter === 'card') {
-        list = list.filter(r => r.kind === 'expense' && r.method === 'card');
-      } else if (typeFilter === 'inflows') {
-        list = list.filter(r => r.kind === 'payout' || r.kind === 'side_inflow');
-      }
-
-      if (query) {
-        list = list.filter(r => {
-          const itemsTxt = (r.receiptItems || []).map(x => x.name).join(' ');
-          const hay = `${r.note} ${r.colLabel} ${r.date} ${r.monthTitle} ${itemsTxt}`.toLowerCase();
-          return hay.includes(query);
-        });
-      }
-
-      let expSum = 0;
-      let infSum = 0;
-      list.forEach(r => {
-        if (r.signedAmount < 0) expSum = sanitizeNumber(expSum + r.amount);
-        else infSum = sanitizeNumber(infSum + r.amount);
-      });
-
+      if (typeFilter === 'receipts') list = list.filter(r => r.kind === 'expense' && r.hasReceipt);
+      else if (typeFilter === 'expenses') list = list.filter(r => r.kind === 'expense');
+      else if (typeFilter === 'cash') list = list.filter(r => r.kind === 'expense' && r.method === 'cash');
+      else if (typeFilter === 'card') list = list.filter(r => r.kind === 'expense' && r.method === 'card');
+      else if (typeFilter === 'inflows') list = list.filter(r => r.kind === 'payout' || r.kind === 'side_inflow');
+      if (query) list = list.filter(r => `${r.note} ${r.colLabel} ${r.date} ${r.monthTitle} ${(r.receiptItems || []).map(x => x.name).join(' ')}`.toLowerCase().includes(query));
+      let expSum = 0, infSum = 0;
+      list.forEach(r => { if (r.signedAmount < 0) expSum = sanitizeNumber(expSum + r.amount); else infSum = sanitizeNumber(infSum + r.amount); });
       document.getElementById('histStatCount').textContent = String(list.length);
       document.getElementById('histStatExpenses').textContent = formatPLN(expSum);
       document.getElementById('histStatInflows').textContent = '+' + formatPLN(infSum);
-
       const container = document.getElementById('historyTimelineContainer');
-      if (!list.length) {
-        container.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-500">Brak pozycji pasujących do wybranych filtrów w historii.</div>`;
-        return;
-      }
-
+      if (!list.length) { container.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-500">Brak pozycji pasujących do wybranych filtrów w historii.</div>`; return; }
       container.innerHTML = list.map(r => {
-        const isIn = r.signedAmount > 0;
-        const isExp = expandedHistoryRows.has(r.uid);
-
-        const methodBadge = isIn
-          ? `<span class="px-2 py-0.5 rounded-md ${r.kind === 'payout' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-teal-50 text-teal-700 border-teal-200'} border text-[10px] font-extrabold">${escapeHtml(r.colLabel)}</span>`
-          : (r.method === 'cash'
-            ? '<span class="cash-badge">Gotówka</span>'
-            : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">Karta / BLIK</span>');
-
+        const isIn = r.signedAmount > 0, isExp = expandedHistoryRows.has(r.uid);
+        const methodBadge = isIn ? `<span class="px-2 py-0.5 rounded-md ${r.kind === 'payout' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-teal-50 text-teal-700 border-teal-200'} border text-[10px] font-extrabold">${escapeHtml(r.colLabel)}</span>` : (r.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">Karta / BLIK</span>');
         return `
           <div class="rounded-2xl border ${isIn ? 'border-emerald-200 bg-emerald-50/30' : (r.hasReceipt ? 'border-amber-200 bg-amber-50/20' : 'border-slate-200 bg-white')} p-3.5 transition">
             <div class="flex flex-wrap items-start justify-between gap-2.5">
@@ -3285,171 +2633,51 @@
                   ${!isIn ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(r.colLabel)}</span>` : ''}
                 </div>
                 <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
-                  <span>Data: <strong class="text-slate-700">${r.date}</strong></span>
-                  <span>•</span>
-                  <span>Cykl: <strong>${escapeHtml(r.monthTitle)}</strong></span>
-                  ${r.subCategory ? `<span>• Podkategoria: <strong>${escapeHtml(r.subCategory)}</strong></span>` : ''}
+                  <span>Data: <strong class="text-slate-700">${r.date}</strong></span><span>•</span><span>Cykl: <strong>${escapeHtml(r.monthTitle)}</strong></span>${r.subCategory ? `<span>• Podkategoria: <strong>${escapeHtml(r.subCategory)}</strong></span>` : ''}
                 </div>
               </div>
-
               <div class="flex items-center gap-2 shrink-0">
-                <div class="text-sm font-extrabold ${isIn ? 'text-emerald-700' : 'text-slate-900'} whitespace-nowrap">
-                  ${isIn ? '+' : '-'}${formatPLN(r.amount)}
-                </div>
-
-                ${r.hasReceipt ? `
-                  <button
-                    type="button"
-                    onclick="toggleHistoryDetails('${r.uid}')"
-                    class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold cursor-pointer"
-                  >
-                    ${isExp ? '▲ Zwiń' : `▼ Paragon${r.receiptItems.length ? ` (${r.receiptItems.length})` : ''}`}
-                  </button>
-                ` : ''}
-
-                <button
-                  type="button"
-                  onclick="openHistoryRecordEditor('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})"
-                  class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer"
-                >
-                  Edytuj
-                </button>
-
-                ${r.kind !== 'payout' ? `
-                  <button
-                    type="button"
-                    title="Usuń z systemu"
-                    onclick="deleteHistoryRecordDirect('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})"
-                    class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
-                  >
-                    &times;
-                  </button>
-                ` : ''}
+                <div class="text-sm font-extrabold ${isIn ? 'text-emerald-700' : 'text-slate-900'} whitespace-nowrap">${isIn ? '+' : '-'}${formatPLN(r.amount)}</div>
+                ${r.hasReceipt ? `<button type="button" onclick="toggleHistoryDetails('${r.uid}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold cursor-pointer">${isExp ? '▲ Zwiń' : `▼ Paragon${r.receiptItems.length ? ` (${r.receiptItems.length})` : ''}`}</button>` : ''}
+                <button type="button" onclick="openHistoryRecordEditor('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer">Edytuj</button>
+                ${r.kind !== 'payout' ? `<button type="button" onclick="deleteHistoryRecordDirect('${r.monthKey}', '${r.kind}', '${r.colId || ''}', ${r.idx})" class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer">&times;</button>` : ''}
               </div>
             </div>
-
-            ${isExp && r.hasReceipt ? `
-              <div class="mt-3 pt-3 border-t border-amber-200/80 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <div class="font-extrabold text-slate-800 mb-1.5">Pozycje na paragonie:</div>
-                  ${r.receiptItems.length > 0
-                    ? `<ul class="divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 px-3 py-1.5">
-                        ${r.receiptItems.map(ri => `
-                          <li class="py-1 flex items-center justify-between gap-2">
-                            <span class="font-semibold text-slate-700">${escapeHtml(ri.name)}</span>
-                            <span class="font-extrabold text-slate-900">${formatPLN(ri.price)}</span>
-                          </li>
-                        `).join('')}
-                      </ul>`
-                    : `<div class="text-slate-500 italic">Brak rozpisanych pozycji — kliknij „Edytuj”, aby je dopisać.</div>`
-                  }
-                </div>
-                ${r.receiptImg ? `
-                  <div>
-                    <div class="font-extrabold text-slate-800 mb-1.5">Zdjęcie paragonu:</div>
-                    <img src="${r.receiptImg}" alt="Paragon" class="max-h-56 rounded-xl border border-slate-200 bg-white object-contain" />
-                  </div>
-                ` : ''}
-              </div>
-            ` : ''}
+            ${isExp && r.hasReceipt ? `<div class="mt-3 pt-3 border-t border-amber-200/80 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"><div><div class="font-extrabold text-slate-800 mb-1.5">Pozycje na paragonie:</div>${r.receiptItems.length > 0 ? `<ul class="divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 px-3 py-1.5">${r.receiptItems.map(ri => `<li class="py-1 flex items-center justify-between gap-2"><span class="font-semibold text-slate-700">${escapeHtml(ri.name)}</span><span class="font-extrabold text-slate-900">${formatPLN(ri.price)}</span></li>`).join('')}</ul>` : `<div class="text-slate-500 italic">Brak rozpisanych pozycji — kliknij „Edytuj”, aby je dopisać.</div>`}</div>${r.receiptImg ? `<div><div class="font-extrabold text-slate-800 mb-1.5">Zdjęcie paragonu:</div><img src="${r.receiptImg}" alt="Paragon" class="max-h-56 rounded-xl border border-slate-200 bg-white object-contain" /></div>` : ''}</div>` : ''}
           </div>
         `;
       }).join('');
     }
 
     function renderLegendTab(rec, cols) {
-      const catSel = document.getElementById('legendCategorySelect');
-      const prev = catSel.value;
+      const catSel = document.getElementById('legendCategorySelect'), prev = catSel.value;
       catSel.innerHTML = cols.map(c => `<option value="${c.id}">${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
       if (prev && cols.some(c => c.id === prev)) catSel.value = prev;
-
       const rules = appState.customRules || [];
       document.getElementById('customRulesCountLabel').textContent = `${rules.length} reguł`;
       const tbody = document.getElementById('customLegendRulesTbody');
-
-      if (!rules.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400">Brak własnych reguł. Dodaj pierwszą powyżej lub kliknij „+ Reguła” przy wybranym zakupie.</td></tr>`;
-      } else {
-        tbody.innerHTML = rules.map(r => `
-          <tr>
-            <td class="py-2 px-3">
-              <input
-                type="text"
-                value="${escapeHtml(r.keyword)}"
-                onchange="updateCustomLegendRule('${r.id}', this.value, null)"
-                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-violet-500 font-bold text-slate-800"
-              />
-            </td>
-            <td class="py-2 px-3">
-              <select
-                onchange="updateCustomLegendRule('${r.id}', null, this.value)"
-                class="w-full px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 font-bold text-violet-900 cursor-pointer"
-              >
-                ${cols.map(c => `<option value="${c.id}" ${c.id === r.colId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}
-              </select>
-            </td>
-            <td class="py-2 px-3 text-right">
-              <button type="button" onclick="deleteCustomLegendRule('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Usuń</button>
-            </td>
-          </tr>
-        `).join('');
-      }
-
+      tbody.innerHTML = !rules.length
+        ? `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400">Brak własnych reguł. Dodaj pierwszą powyżej lub kliknij „+ Reguła” przy wybranym zakupie.</td></tr>`
+        : rules.map(r => `<tr><td class="py-2 px-3"><input type="text" value="${escapeHtml(r.keyword)}" onchange="updateCustomLegendRule('${r.id}', this.value, null)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-violet-500 font-bold text-slate-800" /></td><td class="py-2 px-3"><select onchange="updateCustomLegendRule('${r.id}', null, this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 font-bold text-violet-900 cursor-pointer">${cols.map(c => `<option value="${c.id}" ${c.id === r.colId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('')}</select></td><td class="py-2 px-3 text-right"><button type="button" onclick="deleteCustomLegendRule('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Usuń</button></td></tr>`).join('');
       const hiddenSet = new Set(appState.hiddenBaseCategories || []);
-      document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES
-        .filter(bc => !hiddenSet.has(bc.id))
-        .map(bc => `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-            <div class="font-extrabold text-slate-800">${escapeHtml(getCategoryDisplayName(bc))}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${bc.keywords}</div>
-          </div>
-        `).join('');
+      document.getElementById('builtInLegendList').innerHTML = BASE_CATEGORIES.filter(bc => !hiddenSet.has(bc.id)).map(bc => `<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3"><div class="font-extrabold text-slate-800">${escapeHtml(getCategoryDisplayName(bc))}</div><div class="text-[11px] text-slate-500 mt-0.5">${bc.keywords}</div></div>`).join('');
     }
 
     function renderAll() {
-      const rec = getCurrentMonth();
-      const cols = getAllColumns(rec);
-      const mTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
-
-      const hiddenCount = (appState.hiddenBaseCategories || []).length;
-      const restoreBtn = document.getElementById('restoreDefaultTablesBtn');
-      if (restoreBtn) restoreBtn.classList.toggle('hidden', hiddenCount === 0);
-
+      const rec = getCurrentMonth(), cols = getAllColumns(rec), mTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+      document.getElementById('restoreDefaultTablesBtn')?.classList.toggle('hidden', (appState.hiddenBaseCategories || []).length === 0);
       document.getElementById('monthSelect').value = String(appState.selectedMonth);
       document.getElementById('yearSelect').value = String(appState.selectedYear);
       document.getElementById('cycleStartDateInput').value = rec.paydayStartDate || '';
       document.getElementById('cycleEndDateInput').value = rec.nextPaydayDate || '';
       document.getElementById('badge-rules-count').textContent = String((appState.customRules || []).length);
-
-      if (rec.paydayStartDate) {
-        document.getElementById('cycleRangeText').textContent = rec.nextPaydayDate
-          ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamknięty kolejną wypłatą)`
-          : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnej wypłaty)`;
-      } else {
-        document.getElementById('cycleRangeText').textContent = `${mTitle}: brak zapisanej wypłaty (możesz wpisać ręcznie)`;
-      }
-
+      document.getElementById('cycleRangeText').textContent = rec.paydayStartDate ? (rec.nextPaydayDate ? `${mTitle}: od ${rec.paydayStartDate} do przed ${rec.nextPaydayDate} (zamknięty kolejną wypłatą)` : `${mTitle}: od ${rec.paydayStartDate} (otwarty do kolejnej wypłaty)`) : `${mTitle}: brak zapisanej wypłaty (możesz wpisać ręcznie)`;
       let totalAll = 0, totalCash = 0, totalCard = 0, countAll = 0;
-      cols.forEach(c => {
-        (rec.entries[c.id] || []).forEach(it => {
-          const v = sanitizeNumber(it.amount);
-          totalAll = sanitizeNumber(totalAll + v);
-          if (it.method === 'cash') totalCash = sanitizeNumber(totalCash + v);
-          else totalCard = sanitizeNumber(totalCard + v);
-          countAll++;
-        });
-      });
-
-      const allTimeHistoryCount = collectAllHistoryRecords('all').length;
+      cols.forEach(c => (rec.entries[c.id] || []).forEach(it => { const v = sanitizeNumber(it.amount); totalAll = sanitizeNumber(totalAll + v); if (it.method === 'cash') totalCash = sanitizeNumber(totalCash + v); else totalCard = sanitizeNumber(totalCard + v); countAll++; }));
       document.getElementById('badge-entries-count').textContent = String(countAll);
-      const histBadge = document.getElementById('badge-history-count');
-      if (histBadge) histBadge.textContent = String(allTimeHistoryCount);
-
+      document.getElementById('badge-history-count').textContent = String(collectAllHistoryRecords('all').length);
       document.getElementById('topBarSubtitle').textContent = `${mTitle} • Wydatki: ${formatPLN(totalAll)}`;
-      document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate
-        ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Edytuj nazwę tabeli, usuń tabelę lub zmień dowolną pozycję w środku`
-        : `Miesiąc ${mTitle} • Edytuj nazwę tabeli, usuń tabelę lub kliknij dowolne pole w tabeli, aby edytować.`;
-
+      document.getElementById('categoriesCycleInfo').textContent = rec.paydayStartDate ? `Cykl ${mTitle}: od ${rec.paydayStartDate}${rec.nextPaydayDate ? ' do przed ' + rec.nextPaydayDate : ' (do kolejnej wypłaty)'} • Edytuj nazwę tabeli, usuń tabelę lub zmień dowolną pozycję w środku` : `Miesiąc ${mTitle} • Edytuj nazwę tabeli, usuń tabelę lub kliknij dowolne pole w tabeli, aby edytować.`;
       document.getElementById('dashTotalSpent').textContent = formatPLN(totalAll);
       document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(totalCash)} • Karta: ${formatPLN(totalCard)}`;
       document.getElementById('dashCycleInflows').textContent = formatPLN(rec.cycleInflows || 0);
@@ -3458,645 +2686,138 @@
       document.getElementById('dashBalanceVal').textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
       document.getElementById('dashBalanceVal').className = `mt-1.5 text-2xl font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
       document.getElementById('dashBalanceSub').textContent = countAll === 0 ? 'Brak wpisów w tym cyklu' : `Liczba wydatków: ${countAll}`;
-
-      const sideListEl = document.getElementById('dashSideInflowsList');
-      const sideTotalBadge = document.getElementById('dashSideInflowsTotalBadge');
       const sideItems = rec.sideInflowsList || [];
-
-      sideTotalBadge.textContent = '+' + formatPLN(rec.cycleInflows || 0);
-      if (sideItems.length > 0) {
-        sideListEl.innerHTML = sideItems.map((si, sIdx) => `
-          <div onclick="openSideInflowModal(${sIdx})" class="py-2 px-2 rounded-lg hover:bg-teal-50/70 flex items-center justify-between gap-2 cursor-pointer">
-            <div>
-              <span class="font-bold text-slate-800">${escapeHtml(si.note)}</span>
-              <span class="text-slate-400 ml-2">${si.date}</span>
-              <span class="ml-1.5 text-[10px] font-bold text-teal-700 underline">Edytuj</span>
-            </div>
-            <span class="font-extrabold text-teal-700">+${formatPLN(si.amount)}</span>
-          </div>
-        `).join('');
-      } else {
-        sideListEl.innerHTML = `<div class="py-2 text-slate-400">Brak zapisanych przychodów pobocznych w tym cyklu. Kliknij „+ Dodaj wpływ”, aby dopisać ręcznie.</div>`;
-      }
-
-      const breakdownWrap = document.getElementById('dashBreakdownBars');
-      const activeCols = cols
-        .map(c => ({ ...c, sum: getColSum(rec, c.id) }))
-        .filter(c => c.sum > 0)
-        .sort((a, b) => b.sum - a.sum);
-
-      if (!activeCols.length || totalAll <= 0) {
-        breakdownWrap.innerHTML = `<div class="text-xs text-slate-400">Brak wydatków w wybranym cyklu.</div>`;
-      } else {
-        breakdownWrap.innerHTML = activeCols.map(c => {
-          const pct = Math.min(100, Math.round((c.sum / totalAll) * 100));
-          return `
-            <div onclick="appState.activeStripId='${c.id}'; switchTab('categories');" class="cursor-pointer group">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-700 group-hover:text-blue-600 transition">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</span>
-                <span class="font-extrabold text-slate-900">${formatPLN(c.sum)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full rounded-full ${c.color || 'bg-blue-500'}" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      if (!cols.some(c => c.id === appState.activeStripId)) {
-        appState.activeStripId = cols[0]?.id || '';
-      }
-
-      document.getElementById('categoryStripsContainer').innerHTML = cols.map(c => {
-        const sum = getColSum(rec, c.id);
-        const cnt = (rec.entries[c.id] || []).length;
-        const isSelected = appState.activeStripId === c.id;
-        return `
-          <div
-            onclick="selectCategoryStrip('${c.id}')"
-            class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-2 ${
-              isSelected
-                ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20'
-                : c.isCustom
-                  ? 'bg-amber-50/50 border-amber-300 hover:bg-amber-50'
-                  : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50'
-            }"
-          >
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-extrabold text-slate-900 truncate">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${cnt} pozycji</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="text-right mr-1">
-                <div class="text-sm font-extrabold text-slate-900">${formatPLN(sum)}</div>
-                <span class="text-[11px] font-bold text-blue-600">Otwórz &rarr;</span>
-              </div>
-              <button
-                type="button"
-                title="Zmień nazwę tabeli"
-                onclick="event.stopPropagation(); openRenameTableModal('${c.id}')"
-                class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center justify-center cursor-pointer"
-              >
-                &#9998;
-              </button>
-              <button
-                type="button"
-                title="Usuń tabelę"
-                onclick="event.stopPropagation(); openDeleteTableModal('${c.id}')"
-                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center cursor-pointer"
-              >
-                &times;
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      renderActiveCategoryTable(rec, cols);
-      renderHistoryTab();
-      renderLegendTab(rec, cols);
-      renderSumsTab(rec, cols);
+      document.getElementById('dashSideInflowsTotalBadge').textContent = '+' + formatPLN(rec.cycleInflows || 0);
+      document.getElementById('dashSideInflowsList').innerHTML = sideItems.length > 0 ? sideItems.map((si, sIdx) => `<div onclick="openSideInflowModal(${sIdx})" class="py-2 px-2 rounded-lg hover:bg-teal-50/70 flex items-center justify-between gap-2 cursor-pointer"><div><span class="font-bold text-slate-800">${escapeHtml(si.note)}</span><span class="text-slate-400 ml-2">${si.date}</span><span class="ml-1.5 text-[10px] font-bold text-teal-700 underline">Edytuj</span></div><span class="font-extrabold text-teal-700">+${formatPLN(si.amount)}</span></div>`).join('') : `<div class="py-2 text-slate-400">Brak zapisanych przychodów pobocznych w tym cyklu. Kliknij „+ Dodaj wpływ”, aby dopisać ręcznie.</div>`;
+      const activeCols = cols.map(c => ({ ...c, sum: getColSum(rec, c.id) })).filter(c => c.sum > 0).sort((a, b) => b.sum - a.sum);
+      document.getElementById('dashBreakdownBars').innerHTML = (!activeCols.length || totalAll <= 0) ? `<div class="text-xs text-slate-400">Brak wydatków w wybranym cyklu.</div>` : activeCols.map(c => { const pct = Math.min(100, Math.round((c.sum / totalAll) * 100)); return `<div onclick="appState.activeStripId='${c.id}'; switchTab('categories');" class="cursor-pointer group"><div class="flex items-center justify-between text-xs mb-1"><span class="font-bold text-slate-700 group-hover:text-blue-600 transition">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</span><span class="font-extrabold text-slate-900">${formatPLN(c.sum)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span></div><div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${c.color || 'bg-blue-500'}" style="width: ${pct}%"></div></div></div>`; }).join('');
+      if (!cols.some(c => c.id === appState.activeStripId)) appState.activeStripId = cols[0]?.id || '';
+      document.getElementById('categoryStripsContainer').innerHTML = cols.map(c => `<div onclick="selectCategoryStrip('${c.id}')" class="w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-2 ${appState.activeStripId === c.id ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20' : (c.isCustom ? 'bg-amber-50/50 border-amber-300 hover:bg-amber-50' : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50')}"><div class="min-w-0 flex-1"><div class="text-sm font-extrabold text-slate-900 truncate">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</div><div class="text-[11px] text-slate-500 mt-0.5">${(rec.entries[c.id] || []).length} pozycji</div></div><div class="flex items-center gap-1.5 shrink-0"><div class="text-right mr-1"><div class="text-sm font-extrabold text-slate-900">${formatPLN(getColSum(rec, c.id))}</div><span class="text-[11px] font-bold text-blue-600">Otwórz &rarr;</span></div><button type="button" onclick="event.stopPropagation(); openRenameTableModal('${c.id}')" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center justify-center cursor-pointer">&#9998;</button><button type="button" onclick="event.stopPropagation(); openDeleteTableModal('${c.id}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center cursor-pointer">&times;</button></div></div>`).join('');
+      renderActiveCategoryTable(rec, cols); renderHistoryTab(); renderLegendTab(rec, cols); renderSumsTab(rec, cols);
     }
 
-    function selectCategoryStrip(colId) {
-      appState.activeStripId = colId;
-      renderAll();
-      document.getElementById('activeCategoryTableCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function toggleReceiptRowDetails(ev, rowKey) {
-      ev.stopPropagation();
-      if (expandedReceiptRows.has(rowKey)) {
-        expandedReceiptRows.delete(rowKey);
-      } else {
-        expandedReceiptRows.add(rowKey);
-      }
-      renderAll();
-    }
-
-    /* =========================================================================
-       SZYBKA EDYCJA RZECZY W TABELI (BEZPOŚREDNIO W WIERSZU + PEŁNY MODAL)
-       ========================================================================= */
+    function selectCategoryStrip(colId) { appState.activeStripId = colId; renderAll(); document.getElementById('activeCategoryTableCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    function toggleReceiptRowDetails(ev, rowKey) { ev.stopPropagation(); if (expandedReceiptRows.has(rowKey)) expandedReceiptRows.delete(rowKey); else expandedReceiptRows.add(rowKey); renderAll(); }
     function updateInlineRowField(colId, idx, field, rawVal) {
-      const rec = getCurrentMonth();
-      const item = rec.entries[colId]?.[idx];
-      if (!item) return;
-
-      if (field === 'note') {
-        const clean = String(rawVal || '').trim();
-        if (clean) item.note = clean;
-      } else if (field === 'date') {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(rawVal)) item.date = rawVal;
-      } else if (field === 'amount') {
-        const parsed = parseAmount(rawVal);
-        if (parsed !== null && parsed > 0) {
-          item.amount = parsed;
-        } else {
-          showToast('Nieprawidłowa kwota');
-        }
-      } else if (field === 'toggleMethod') {
-        item.method = item.method === 'cash' ? 'card' : 'cash';
-      }
-
-      saveState();
-      renderAll();
-      showToast('Zaktualizowano wiersz w tabeli');
+      const item = getCurrentMonth().entries[colId]?.[idx]; if (!item) return;
+      if (field === 'note') { const clean = String(rawVal || '').trim(); if (clean) item.note = clean; }
+      else if (field === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(rawVal)) item.date = rawVal; }
+      else if (field === 'amount') { const parsed = parseAmount(rawVal); if (parsed !== null && parsed > 0) item.amount = parsed; else showToast('Nieprawidłowa kwota'); }
+      else if (field === 'toggleMethod') item.method = item.method === 'cash' ? 'card' : 'cash';
+      saveState(); renderAll(); showToast('Zaktualizowano wiersz w tabeli');
     }
-
-    function quickDeleteRowFromTable(ev, colId, idx) {
-      ev.stopPropagation();
-      const rec = getCurrentMonth();
-      if (!rec.entries[colId]?.[idx]) return;
-      if (!confirm('Usunąć ten wiersz z tabeli?')) return;
-      rec.entries[colId].splice(idx, 1);
-      saveState();
-      renderAll();
-      showToast('Usunięto wiersz');
-    }
-
+    function quickDeleteRowFromTable(ev, colId, idx) { ev.stopPropagation(); const rec = getCurrentMonth(); if (!rec.entries[colId]?.[idx] || !confirm('Usunąć ten wiersz z tabeli?')) return; rec.entries[colId].splice(idx, 1); saveState(); renderAll(); showToast('Usunięto wiersz'); }
     function updateInlineSubItem(colId, entryIdx, subIdx, field, rawVal) {
-      const rec = getCurrentMonth();
-      const entry = rec.entries[colId]?.[entryIdx];
-      if (!entry || !Array.isArray(entry.receiptItems) || !entry.receiptItems[subIdx]) return;
-
-      if (field === 'name') {
-        const clean = String(rawVal || '').trim();
-        if (clean) entry.receiptItems[subIdx].name = clean;
-      } else if (field === 'price') {
-        const parsed = parseAmount(rawVal);
-        if (parsed !== null) entry.receiptItems[subIdx].price = parsed;
-      }
-
-      saveState();
-      renderAll();
-      showToast('Zaktualizowano pozycję paragonu');
+      const entry = getCurrentMonth().entries[colId]?.[entryIdx]; if (!entry?.receiptItems?.[subIdx]) return;
+      if (field === 'name') { const clean = String(rawVal || '').trim(); if (clean) entry.receiptItems[subIdx].name = clean; }
+      else if (field === 'price') { const parsed = parseAmount(rawVal); if (parsed !== null) entry.receiptItems[subIdx].price = parsed; }
+      saveState(); renderAll(); showToast('Zaktualizowano pozycję paragonu');
     }
-
-    function addInlineSubItem(colId, entryIdx) {
-      const rec = getCurrentMonth();
-      const entry = rec.entries[colId]?.[entryIdx];
-      if (!entry) return;
-      if (!Array.isArray(entry.receiptItems)) entry.receiptItems = [];
-      entry.receiptItems.push({ name: 'Nowa pozycja', price: 0 });
-      saveState();
-      renderAll();
-    }
-
-    function removeInlineSubItem(colId, entryIdx, subIdx) {
-      const rec = getCurrentMonth();
-      const entry = rec.entries[colId]?.[entryIdx];
-      if (!entry || !Array.isArray(entry.receiptItems)) return;
-      entry.receiptItems.splice(subIdx, 1);
-      saveState();
-      renderAll();
-    }
+    function addInlineSubItem(colId, entryIdx) { const entry = getCurrentMonth().entries[colId]?.[entryIdx]; if (!entry) return; if (!Array.isArray(entry.receiptItems)) entry.receiptItems = []; entry.receiptItems.push({ name: 'Nowa pozycja', price: 0 }); saveState(); renderAll(); }
+    function removeInlineSubItem(colId, entryIdx, subIdx) { const entry = getCurrentMonth().entries[colId]?.[entryIdx]; if (!entry?.receiptItems) return; entry.receiptItems.splice(subIdx, 1); saveState(); renderAll(); }
 
     function renderActiveCategoryTable(rec, cols) {
-      const col = cols.find(c => c.id === appState.activeStripId);
-      const card = document.getElementById('activeCategoryTableCard');
-      if (!col) { card.classList.add('hidden'); return; }
-      card.classList.remove('hidden');
-
+      const col = cols.find(c => c.id === appState.activeStripId), card = document.getElementById('activeCategoryTableCard');
+      if (!col) { card.classList.add('hidden'); return; } card.classList.remove('hidden');
       document.getElementById('activeTableTitle').textContent = (col.isCustom ? '★ ' : '') + col.name;
       document.getElementById('activeTableSubtitle').textContent = `Cykl: ${getMonthTitle(appState.selectedYear, appState.selectedMonth)} • Kliknij nazwę, datę, metodę lub kwotę, aby poprawić od razu`;
-
-      const items = rec.entries[col.id] || [];
-      const subBar = document.getElementById('activeColumnSubcatsBar');
+      const items = rec.entries[col.id] || [], subBar = document.getElementById('activeColumnSubcatsBar');
       if (col.isCustom) {
         subBar.classList.remove('hidden');
-        subBar.innerHTML = VACATION_SUBCATEGORIES.map(sc => {
-          const sVal = sanitizeNumber(items.filter(x => (x.subCategory || 'Inne') === sc).reduce((a, b) => a + sanitizeNumber(b.amount), 0));
-          return `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-bold text-amber-900">${sc}: ${formatPLN(sVal)}</span>`;
-        }).join('');
-      } else {
-        subBar.classList.add('hidden');
-      }
-
+        subBar.innerHTML = VACATION_SUBCATEGORIES.map(sc => `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-bold text-amber-900">${sc}: ${formatPLN(sanitizeNumber(items.filter(x => (x.subCategory || 'Inne') === sc).reduce((a, b) => a + sanitizeNumber(b.amount), 0)))}</span>`).join('');
+      } else subBar.classList.add('hidden');
       const tbody = document.getElementById('activeCategoryTbody');
-      if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów w tej tabeli. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>`;
-      } else {
-        tbody.innerHTML = items.map((it, idx) => {
-          const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [];
-          const hasExpandable = rItems.length > 0 || !!it.receiptImg;
-          const rowKey = `${getMonthKey(appState.selectedYear, appState.selectedMonth)}_${col.id}_${idx}`;
-          const isExpanded = expandedReceiptRows.has(rowKey);
-
-          let rowHtml = `
-            <tr class="hover:bg-blue-50/40">
-              <td onclick="openEditCellItem('${col.id}', ${idx})" class="sheet-td text-center font-semibold text-slate-500 text-xs cursor-pointer">${idx + 1}</td>
-              <td class="sheet-td px-2.5 py-1.5 text-xs font-bold text-slate-800">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <input
-                    type="text"
-                    value="${escapeHtml(it.note || '')}"
-                    onchange="updateInlineRowField('${col.id}', ${idx}, 'note', this.value)"
-                    class="min-w-[160px] flex-1 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-slate-800"
-                  />
-                  ${hasExpandable ? `
-                    <button
-                      type="button"
-                      onclick="toggleReceiptRowDetails(event, '${rowKey}')"
-                      class="px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-extrabold cursor-pointer whitespace-nowrap"
-                    >
-                      ${isExpanded ? '▲ Zwiń' : `▼ Pozycje${rItems.length ? ` (${rItems.length})` : ''}`}
-                    </button>
-                  ` : ''}
-                  <button
-                    type="button"
-                    onclick="openQuickRuleModal('${escapeHtml(it.note || '').replace(/'/g, "\\'")}', '${col.id}')"
-                    title="Zapamiętaj w Legendzie"
-                    class="px-1.5 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer whitespace-nowrap"
-                  >
-                    + Reguła
-                  </button>
-                  ${it.subCategory ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${escapeHtml(it.subCategory)}</span>` : ''}
-                </div>
-              </td>
-              <td class="sheet-td px-2 py-1.5 text-xs text-slate-600 whitespace-nowrap">
-                <input
-                  type="date"
-                  value="${it.date || ''}"
-                  onchange="updateInlineRowField('${col.id}', ${idx}, 'date', this.value)"
-                  class="px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-xs font-semibold text-slate-600 cursor-pointer"
-                />
-              </td>
-              <td class="sheet-td px-2.5 py-1.5 text-xs whitespace-nowrap">
-                <button
-                  type="button"
-                  title="Kliknij, aby przełączyć Gotówka / Karta"
-                  onclick="updateInlineRowField('${col.id}', ${idx}, 'toggleMethod', null)"
-                  class="cursor-pointer"
-                >
-                  ${it.method === 'cash'
-                    ? '<span class="cash-badge">Gotówka</span>'
-                    : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Karta / BLIK</span>'
-                  }
-                </button>
-              </td>
-              <td class="sheet-td px-2 py-1.5 text-right whitespace-nowrap">
-                <div class="inline-flex items-center justify-end gap-1">
-                  <input
-                    type="text"
-                    value="${sanitizeNumber(it.amount).toFixed(2).replace('.', ',')}"
-                    onchange="updateInlineRowField('${col.id}', ${idx}, 'amount', this.value)"
-                    class="w-24 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-right text-sm font-extrabold text-slate-900"
-                  />
-                  <span class="text-xs font-bold text-slate-500">zł</span>
-                </div>
-              </td>
-              <td class="sheet-td px-2.5 py-1.5 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    onclick="openEditCellItem('${col.id}', ${idx})"
-                    class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold cursor-pointer"
-                  >
-                    Edytuj
-                  </button>
-                  <button
-                    type="button"
-                    title="Usuń wiersz"
-                    onclick="quickDeleteRowFromTable(event, '${col.id}', ${idx})"
-                    class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer"
-                  >
-                    &times;
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-
-          if (isExpanded && hasExpandable) {
-            rowHtml += `
-              <tr class="bg-blue-50/40">
-                <td class="sheet-td"></td>
-                <td colspan="5" class="sheet-td p-3 text-xs">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="space-y-2">
-                      <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-blue-950">Pozycje na paragonie (kliknij, aby edytować):</span>
-                        <button type="button" onclick="addInlineSubItem('${col.id}', ${idx})" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer">+ Dodaj pozycję</button>
-                      </div>
-                      ${rItems.length > 0
-                        ? `<ul class="divide-y divide-blue-100 bg-white rounded-xl border border-blue-200 px-2.5 py-1">
-                            ${rItems.map((ri, rIdx) => `
-                              <li class="py-1.5 flex items-center justify-between gap-2">
-                                <input
-                                  type="text"
-                                  value="${escapeHtml(ri.name)}"
-                                  onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'name', this.value)"
-                                  class="flex-1 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 font-semibold text-slate-800"
-                                />
-                                <input
-                                  type="text"
-                                  value="${sanitizeNumber(ri.price).toFixed(2).replace('.', ',')}"
-                                  onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'price', this.value)"
-                                  class="w-20 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 text-right font-extrabold text-slate-900"
-                                />
-                                <button type="button" onclick="removeInlineSubItem('${col.id}', ${idx}, ${rIdx})" class="text-rose-600 font-bold px-1 cursor-pointer">&times;</button>
-                              </li>
-                            `).join('')}
-                          </ul>`
-                        : `<div class="text-slate-500 italic">Brak osobnych pozycji — kliknij „+ Dodaj pozycję” powyżej.</div>`
-                      }
-                    </div>
-                    ${it.receiptImg ? `
-                      <div>
-                        <div class="font-extrabold text-slate-700 mb-1">Zdjęcie paragonu:</div>
-                        <img src="${it.receiptImg}" alt="Paragon" class="max-h-48 rounded-xl border border-slate-200 bg-white object-contain" />
-                      </div>
-                    ` : ''}
-                  </div>
-                </td>
-              </tr>
-            `;
-          }
-
-          return rowHtml;
-        }).join('');
-      }
-
-      const total = sanitizeNumber(items.reduce((a, b) => a + sanitizeNumber(b.amount), 0));
-      document.getElementById('activeCategorySumCell').textContent = formatPLN(total);
+      tbody.innerHTML = !items.length ? `<tr><td colspan="6" class="sheet-td px-4 text-center text-xs text-slate-400">Brak wpisów w tej tabeli. Kliknij „+ Dodaj wiersz”, aby dodać pozycję.</td></tr>` : items.map((it, idx) => {
+        const rItems = Array.isArray(it.receiptItems) ? it.receiptItems : [], hasExpandable = rItems.length > 0 || !!it.receiptImg;
+        const rowKey = `${getMonthKey(appState.selectedYear, appState.selectedMonth)}_${col.id}_${idx}`, isExpanded = expandedReceiptRows.has(rowKey);
+        let rowHtml = `<tr class="hover:bg-blue-50/40"><td onclick="openEditCellItem('${col.id}', ${idx})" class="sheet-td text-center font-semibold text-slate-500 text-xs cursor-pointer">${idx + 1}</td><td class="sheet-td px-2.5 py-1.5 text-xs font-bold text-slate-800"><div class="flex flex-wrap items-center gap-1.5"><input type="text" value="${escapeHtml(it.note || '')}" onchange="updateInlineRowField('${col.id}', ${idx}, 'note', this.value)" class="min-w-[160px] flex-1 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent font-bold text-slate-800" />${hasExpandable ? `<button type="button" onclick="toggleReceiptRowDetails(event, '${rowKey}')" class="px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-extrabold cursor-pointer whitespace-nowrap">${isExpanded ? '▲ Zwiń' : `▼ Pozycje${rItems.length ? ` (${rItems.length})` : ''}`}</button>` : ''}<button type="button" onclick="openQuickRuleModal('${escapeHtml(it.note || '').replace(/'/g, "\\'")}', '${col.id}')" class="px-1.5 py-0.5 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold cursor-pointer whitespace-nowrap">+ Reguła</button>${it.subCategory ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${escapeHtml(it.subCategory)}</span>` : ''}</div></td><td class="sheet-td px-2 py-1.5 text-xs text-slate-600 whitespace-nowrap"><input type="date" value="${it.date || ''}" onchange="updateInlineRowField('${col.id}', ${idx}, 'date', this.value)" class="px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-xs font-semibold text-slate-600 cursor-pointer" /></td><td class="sheet-td px-2.5 py-1.5 text-xs whitespace-nowrap"><button type="button" onclick="updateInlineRowField('${col.id}', ${idx}, 'toggleMethod', null)" class="cursor-pointer">${it.method === 'cash' ? '<span class="cash-badge">Gotówka</span>' : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Karta / BLIK</span>'}</button></td><td class="sheet-td px-2 py-1.5 text-right whitespace-nowrap"><div class="inline-flex items-center justify-end gap-1"><input type="text" value="${sanitizeNumber(it.amount).toFixed(2).replace('.', ',')}" onchange="updateInlineRowField('${col.id}', ${idx}, 'amount', this.value)" class="w-24 px-2 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-right text-sm font-extrabold text-slate-900" /><span class="text-xs font-bold text-slate-500">zł</span></div></td><td class="sheet-td px-2.5 py-1.5 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1"><button type="button" onclick="openEditCellItem('${col.id}', ${idx})" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold cursor-pointer">Edytuj</button><button type="button" onclick="quickDeleteRowFromTable(event, '${col.id}', ${idx})" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer">&times;</button></div></td></tr>`;
+        if (isExpanded && hasExpandable) rowHtml += `<tr class="bg-blue-50/40"><td class="sheet-td"></td><td colspan="5" class="sheet-td p-3 text-xs"><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="space-y-2"><div class="flex items-center justify-between"><span class="font-extrabold text-blue-950">Pozycje na paragonie:</span><button type="button" onclick="addInlineSubItem('${col.id}', ${idx})" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer">+ Dodaj pozycję</button></div>${rItems.length > 0 ? `<ul class="divide-y divide-blue-100 bg-white rounded-xl border border-blue-200 px-2.5 py-1">${rItems.map((ri, rIdx) => `<li class="py-1.5 flex items-center justify-between gap-2"><input type="text" value="${escapeHtml(ri.name)}" onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'name', this.value)" class="flex-1 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 font-semibold text-slate-800" /><input type="text" value="${sanitizeNumber(ri.price).toFixed(2).replace('.', ',')}" onchange="updateInlineSubItem('${col.id}', ${idx}, ${rIdx}, 'price', this.value)" class="w-20 px-2 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 text-right font-extrabold text-slate-900" /><button type="button" onclick="removeInlineSubItem('${col.id}', ${idx}, ${rIdx})" class="text-rose-600 font-bold px-1 cursor-pointer">&times;</button></li>`).join('')}</ul>` : `<div class="text-slate-500 italic">Brak osobnych pozycji.</div>`}</div>${it.receiptImg ? `<div><div class="font-extrabold text-slate-700 mb-1">Zdjęcie paragonu:</div><img src="${it.receiptImg}" alt="Paragon" class="max-h-48 rounded-xl border border-slate-200 bg-white object-contain" /></div>` : ''}</div></td></tr>`;
+        return rowHtml;
+      }).join('');
+      document.getElementById('activeCategorySumCell').textContent = formatPLN(sanitizeNumber(items.reduce((a, b) => a + sanitizeNumber(b.amount), 0)));
     }
 
     function renderSumsTab(rec, cols) {
-      document.getElementById('sumsTableWrap').innerHTML = `
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase">
-              <th class="py-2.5 px-3">Tabela</th>
-              <th class="py-2.5 px-3 text-right">Suma</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${cols.map(c => `
-              <tr>
-                <td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</td>
-                <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPLN(getColSum(rec, c.id))}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
+      document.getElementById('sumsTableWrap').innerHTML = `<table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-slate-200 text-slate-500 uppercase"><th class="py-2.5 px-3">Tabela</th><th class="py-2.5 px-3 text-right">Suma</th></tr></thead><tbody class="divide-y divide-slate-100">${cols.map(c => `<tr><td class="py-2.5 px-3 font-bold text-slate-800">${c.isCustom ? '★ ' + escapeHtml(c.name) : escapeHtml(c.name)}</td><td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPLN(getColSum(rec, c.id))}</td></tr>`).join('')}</tbody></table>`;
     }
 
-    /* =========================================================================
-       PEŁNA EDYCJA WIERSZA (MODAL)
-       ========================================================================= */
     function setModalMethod(m) {
       modalCtx.method = m === 'card' ? 'card' : 'cash';
-      document.getElementById('mCashBtn').className = modalCtx.method === 'cash'
-        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600'
-        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
-      document.getElementById('mCardBtn').className = modalCtx.method === 'card'
-        ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600'
-        : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('mCashBtn').className = modalCtx.method === 'cash' ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-600' : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
+      document.getElementById('mCardBtn').className = modalCtx.method === 'card' ? 'py-2 px-3 rounded-xl text-xs font-bold border-2 cursor-pointer bg-blue-50 text-blue-800 border-blue-600' : 'py-2 px-3 rounded-xl text-xs font-semibold border-2 cursor-pointer bg-white text-slate-600 border-slate-200';
     }
-
     function populateModalTargets(selectedColId, selectedMonthKey) {
       const [sY, sM] = (selectedMonthKey || getMonthKey(appState.selectedYear, appState.selectedMonth)).split('-').map(Number);
-      const rec = ensureMonth(sY, sM);
-      const cols = getAllColumns(rec);
-      const colSel = document.getElementById('mTargetColSelect');
-      colSel.innerHTML = cols.map(c => `<option value="${c.id}" ${c.id === selectedColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
-
-      const mSel = document.getElementById('mTargetMonthKeySelect');
-      const allKeys = new Set(Object.keys(appState.months));
-      allKeys.add(getMonthKey(appState.selectedYear, appState.selectedMonth));
-      if (selectedMonthKey) allKeys.add(selectedMonthKey);
-      const sortedKeys = Array.from(allKeys).sort();
-
-      mSel.innerHTML = sortedKeys.map(k => {
-        const [yy, mm] = k.split('-').map(Number);
-        return `<option value="${k}" ${k === selectedMonthKey ? 'selected' : ''}>${getMonthTitle(yy, mm)}</option>`;
-      }).join('');
+      document.getElementById('mTargetColSelect').innerHTML = getAllColumns(ensureMonth(sY, sM)).map(c => `<option value="${c.id}" ${c.id === selectedColId ? 'selected' : ''}>${c.isCustom ? '★ ' + c.name : c.name}</option>`).join('');
+      const allKeys = new Set(Object.keys(appState.months)); allKeys.add(getMonthKey(appState.selectedYear, appState.selectedMonth)); if (selectedMonthKey) allKeys.add(selectedMonthKey);
+      document.getElementById('mTargetMonthKeySelect').innerHTML = Array.from(allKeys).sort().map(k => { const [yy, mm] = k.split('-').map(Number); return `<option value="${k}" ${k === selectedMonthKey ? 'selected' : ''}>${getMonthTitle(yy, mm)}</option>`; }).join('');
       onModalTargetColChange();
     }
-
-    function onModalTargetColChange() {
-      const targetColId = document.getElementById('mTargetColSelect').value;
-      document.getElementById('mSubcatWrap').classList.toggle('hidden', !targetColId.startsWith('custom_'));
-    }
-
+    function onModalTargetColChange() { document.getElementById('mSubcatWrap').classList.toggle('hidden', !document.getElementById('mTargetColSelect').value.startsWith('custom_')); }
     function renderModalReceiptItems() {
-      const wrap = document.getElementById('mReceiptItemsList');
-      const items = modalCtx.items || [];
-      if (!items.length) {
-        wrap.innerHTML = `<div class="text-[11px] text-slate-500">Brak pozycji — kliknij „+ Pozycja”, aby dodać szczegóły paragonu.</div>`;
-        return;
-      }
-      wrap.innerHTML = items.map((it, idx) => `
-        <div class="flex items-center gap-1.5">
-          <input
-            type="text"
-            value="${escapeHtml(it.name)}"
-            placeholder="Produkt..."
-            onchange="modalCtx.items[${idx}].name = this.value"
-            class="flex-1 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
-          />
-          <input
-            type="text"
-            value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}"
-            placeholder="0,00"
-            onchange="modalCtx.items[${idx}].price = parseAmount(this.value) || 0"
-            class="w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right"
-          />
-          <button type="button" onclick="modalCtx.items.splice(${idx}, 1); renderModalReceiptItems();" class="w-6 h-6 rounded bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
-        </div>
-      `).join('');
+      const wrap = document.getElementById('mReceiptItemsList'), items = modalCtx.items || [];
+      wrap.innerHTML = !items.length ? `<div class="text-[11px] text-slate-500">Brak pozycji — kliknij „+ Pozycja”, aby dodać szczegóły paragonu.</div>` : items.map((it, idx) => `<div class="flex items-center gap-1.5"><input type="text" value="${escapeHtml(it.name)}" placeholder="Produkt..." onchange="modalCtx.items[${idx}].name = this.value" class="flex-1 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" /><input type="text" value="${it.price > 0 ? it.price.toFixed(2).replace('.', ',') : ''}" placeholder="0,00" onchange="modalCtx.items[${idx}].price = parseAmount(this.value) || 0" class="w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right" /><button type="button" onclick="modalCtx.items.splice(${idx}, 1); renderModalReceiptItems();" class="w-6 h-6 rounded bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button></div>`).join('');
     }
-
-    function addModalReceiptItem() {
-      if (!Array.isArray(modalCtx.items)) modalCtx.items = [];
-      modalCtx.items.push({ name: '', price: 0 });
-      renderModalReceiptItems();
-    }
-
+    function addModalReceiptItem() { if (!Array.isArray(modalCtx.items)) modalCtx.items = []; modalCtx.items.push({ name: '', price: 0 }); renderModalReceiptItems(); }
     function refreshModalReceiptPhotoUI() {
-      const rBox = document.getElementById('mReceiptPreviewBox');
-      const rBtn = document.getElementById('mRemovePhotoBtn');
-      if (modalCtx.receiptImg) {
-        document.getElementById('mReceiptPreviewImg').src = modalCtx.receiptImg;
-        rBox.classList.remove('hidden');
-        rBtn.classList.remove('hidden');
-      } else {
-        rBox.classList.add('hidden');
-        rBtn.classList.add('hidden');
-      }
+      const rBox = document.getElementById('mReceiptPreviewBox'), rBtn = document.getElementById('mRemovePhotoBtn');
+      if (modalCtx.receiptImg) { document.getElementById('mReceiptPreviewImg').src = modalCtx.receiptImg; rBox.classList.remove('hidden'); rBtn.classList.remove('hidden'); }
+      else { rBox.classList.add('hidden'); rBtn.classList.add('hidden'); }
     }
-
     async function handleModalReceiptPhotoChange(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        modalCtx.receiptImg = await compressReceiptImage(e.target.result);
-        refreshModalReceiptPhotoUI();
-      };
-      reader.readAsDataURL(file);
-      ev.target.value = '';
+      const file = ev.target.files?.[0]; if (!file) return;
+      const reader = new FileReader(); reader.onload = async (e) => { modalCtx.receiptImg = await compressReceiptImage(e.target.result); refreshModalReceiptPhotoUI(); };
+      reader.readAsDataURL(file); ev.target.value = '';
     }
-
-    function removeModalReceiptPhoto() {
-      modalCtx.receiptImg = null;
-      refreshModalReceiptPhotoUI();
-    }
-
+    function removeModalReceiptPhoto() { modalCtx.receiptImg = null; refreshModalReceiptPhotoUI(); }
     function openAddCellForActiveColumn() {
-      const rec = getCurrentMonth();
-      const col = getAllColumns(rec).find(c => c.id === appState.activeStripId);
-      if (!col) return;
+      const col = getAllColumns(getCurrentMonth()).find(c => c.id === appState.activeStripId); if (!col) return;
       const curMKey = getMonthKey(appState.selectedYear, appState.selectedMonth);
-      modalCtx = {
-        srcMonthKey: curMKey,
-        colId: col.id,
-        idx: null,
-        isNew: true,
-        method: 'cash',
-        items: [],
-        receiptImg: null
-      };
-      setModalMethod('cash');
-      populateModalTargets(col.id, curMKey);
+      modalCtx = { srcMonthKey: curMKey, colId: col.id, idx: null, isNew: true, method: 'cash', items: [], receiptImg: null };
+      setModalMethod('cash'); populateModalTargets(col.id, curMKey);
       document.getElementById('cellModalTitle').textContent = `Nowy wpis — ${col.name}`;
-      document.getElementById('mNoteInput').value = '';
-      document.getElementById('mDateInput').value = getTodayISO();
-      document.getElementById('mAmountInput').value = '';
-      refreshModalReceiptPhotoUI();
-      renderModalReceiptItems();
-      document.getElementById('mDeleteBtn').classList.add('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
+      document.getElementById('mNoteInput').value = ''; document.getElementById('mDateInput').value = getTodayISO(); document.getElementById('mAmountInput').value = '';
+      refreshModalReceiptPhotoUI(); renderModalReceiptItems();
+      document.getElementById('mDeleteBtn').classList.add('hidden'); document.getElementById('cellModal').classList.remove('hidden');
     }
-
     function openEditCellItem(colId, idx) {
-      const rec = getCurrentMonth();
-      const it = rec.entries[colId]?.[idx];
-      if (!it) return;
+      const it = getCurrentMonth().entries[colId]?.[idx]; if (!it) return;
       const curMKey = getMonthKey(appState.selectedYear, appState.selectedMonth);
-      modalCtx = {
-        srcMonthKey: curMKey,
-        colId,
-        idx,
-        isNew: false,
-        method: it.method === 'card' ? 'card' : 'cash',
-        items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [],
-        receiptImg: it.receiptImg || null
-      };
-      setModalMethod(modalCtx.method);
-      populateModalTargets(colId, curMKey);
+      modalCtx = { srcMonthKey: curMKey, colId, idx, isNew: false, method: it.method === 'card' ? 'card' : 'cash', items: Array.isArray(it.receiptItems) ? it.receiptItems.map(x => ({ ...x })) : [], receiptImg: it.receiptImg || null };
+      setModalMethod(modalCtx.method); populateModalTargets(colId, curMKey);
       document.getElementById('cellModalTitle').textContent = `Edytuj wpis #${idx + 1}`;
-      document.getElementById('mNoteInput').value = it.note || '';
-      document.getElementById('mDateInput').value = it.date || '';
-      document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
-      if (colId.startsWith('custom_') && it.subCategory) {
-        document.getElementById('mSubcatSelect').value = it.subCategory;
-      }
-
-      renderModalReceiptItems();
-      refreshModalReceiptPhotoUI();
-      document.getElementById('mDeleteBtn').classList.remove('hidden');
-      document.getElementById('cellModal').classList.remove('hidden');
+      document.getElementById('mNoteInput').value = it.note || ''; document.getElementById('mDateInput').value = it.date || ''; document.getElementById('mAmountInput').value = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
+      if (colId.startsWith('custom_') && it.subCategory) document.getElementById('mSubcatSelect').value = it.subCategory;
+      renderModalReceiptItems(); refreshModalReceiptPhotoUI();
+      document.getElementById('mDeleteBtn').classList.remove('hidden'); document.getElementById('cellModal').classList.remove('hidden');
     }
-
-    function closeCellModal() {
-      document.getElementById('cellModal').classList.add('hidden');
-    }
-
+    function closeCellModal() { document.getElementById('cellModal').classList.add('hidden'); }
     function saveCellModal() {
-      const amount = parseAmount(document.getElementById('mAmountInput').value);
-      if (!amount || amount <= 0) { showToast('Podaj kwotę większą niż 0'); return; }
-      const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek';
-      const date = document.getElementById('mDateInput').value || getTodayISO();
-      const targetColId = document.getElementById('mTargetColSelect').value;
-      const targetMonthKey = document.getElementById('mTargetMonthKeySelect').value;
-      const subCategory = targetColId.startsWith('custom_') ? document.getElementById('mSubcatSelect').value : null;
-
-      const cleanItems = (modalCtx.items || [])
-        .filter(x => (x.name || '').trim().length > 0 || Number(x.price) > 0)
-        .map(x => ({ name: (x.name || 'Pozycja').trim(), price: sanitizeNumber(x.price) }));
-
-      const [tY, tM] = targetMonthKey.split('-').map(Number);
-      const targetRec = ensureMonth(tY, tM);
+      const amount = parseAmount(document.getElementById('mAmountInput').value); if (!amount || amount <= 0) { showToast('Podaj kwotę większą niż 0'); return; }
+      const note = document.getElementById('mNoteInput').value.trim() || 'Wydatek', date = document.getElementById('mDateInput').value || getTodayISO();
+      const targetColId = document.getElementById('mTargetColSelect').value, targetMonthKey = document.getElementById('mTargetMonthKeySelect').value;
+      const cleanItems = (modalCtx.items || []).filter(x => (x.name || '').trim().length > 0 || Number(x.price) > 0).map(x => ({ name: (x.name || 'Pozycja').trim(), price: sanitizeNumber(x.price) }));
+      const [tY, tM] = targetMonthKey.split('-').map(Number), targetRec = ensureMonth(tY, tM);
       if (!targetRec.entries[targetColId]) targetRec.entries[targetColId] = [];
-
-      const updatedObj = {
-        amount,
-        note,
-        date,
-        method: modalCtx.method,
-        subCategory,
-        receiptItems: cleanItems,
-        receiptImg: modalCtx.receiptImg || null
-      };
-
-      if (modalCtx.isNew) {
-        targetRec.entries[targetColId].push(updatedObj);
-      } else {
-        const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number);
-        const srcRec = ensureMonth(sY, sM);
-        if (modalCtx.srcMonthKey === targetMonthKey && modalCtx.colId === targetColId) {
-          srcRec.entries[targetColId][modalCtx.idx] = updatedObj;
-        } else {
-          srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
-          targetRec.entries[targetColId].push(updatedObj);
-        }
+      const updatedObj = { amount, note, date, method: modalCtx.method, subCategory: targetColId.startsWith('custom_') ? document.getElementById('mSubcatSelect').value : null, receiptItems: cleanItems, receiptImg: modalCtx.receiptImg || null };
+      if (modalCtx.isNew) targetRec.entries[targetColId].push(updatedObj);
+      else {
+        const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number), srcRec = ensureMonth(sY, sM);
+        if (modalCtx.srcMonthKey === targetMonthKey && modalCtx.colId === targetColId) srcRec.entries[targetColId][modalCtx.idx] = updatedObj;
+        else { srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1); targetRec.entries[targetColId].push(updatedObj); }
       }
-
-      if (appState.activeTab !== 'history') {
-        appState.selectedYear = tY;
-        appState.selectedMonth = tM;
-      }
-      appState.activeStripId = targetColId;
-
-      closeCellModal();
-      saveState();
-      renderAll();
-      showToast('Zapisano wszystkie zmiany w systemie');
+      if (appState.activeTab !== 'history') { appState.selectedYear = tY; appState.selectedMonth = tM; }
+      appState.activeStripId = targetColId; closeCellModal(); saveState(); renderAll(); showToast('Zapisano wszystkie zmiany w systemie');
     }
-
     function deleteCellItem() {
-      const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number);
-      const srcRec = ensureMonth(sY, sM);
-      if (!modalCtx.isNew && srcRec.entries[modalCtx.colId]) {
-        srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1);
-        closeCellModal();
-        saveState();
-        renderAll();
-        showToast('Usunięto wpis');
-      }
+      const [sY, sM] = modalCtx.srcMonthKey.split('-').map(Number), srcRec = ensureMonth(sY, sM);
+      if (!modalCtx.isNew && srcRec.entries[modalCtx.colId]) { srcRec.entries[modalCtx.colId].splice(modalCtx.idx, 1); closeCellModal(); saveState(); renderAll(); showToast('Usunięto wpis'); }
     }
-
     function exportMonthCSV() {
-      closeSidebar();
-      const rec = getCurrentMonth();
-      const cols = getAllColumns(rec);
-      const rows = [['Cykl', 'Tabela', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data', 'Pozycje paragonu']];
-      cols.forEach(c => {
-        (rec.entries[c.id] || []).forEach(it => {
-          const itemsStr = (it.receiptItems || []).map(ri => `${ri.name}: ${ri.price.toFixed(2)} zł`).join(' | ');
-          rows.push([
-            getMonthTitle(appState.selectedYear, appState.selectedMonth),
-            c.name,
-            it.subCategory || '-',
-            sanitizeNumber(it.amount).toFixed(2).replace('.', ','),
-            it.method === 'cash' ? 'Gotówka' : 'Karta / BLIK',
-            `"${(it.note || '').replace(/"/g, '""')}"`,
-            it.date || '',
-            `"${itemsStr.replace(/"/g, '""')}"`
-          ]);
-        });
-      });
+      closeSidebar(); const rec = getCurrentMonth(), cols = getAllColumns(rec), rows = [['Cykl', 'Tabela', 'Podkategoria', 'Kwota', 'Metoda', 'Opis', 'Data', 'Pozycje paragonu']];
+      cols.forEach(c => (rec.entries[c.id] || []).forEach(it => rows.push([getMonthTitle(appState.selectedYear, appState.selectedMonth), c.name, it.subCategory || '-', sanitizeNumber(it.amount).toFixed(2).replace('.', ','), it.method === 'cash' ? 'Gotówka' : 'Karta / BLIK', `"${(it.note || '').replace(/"/g, '""')}"`, it.date || '', `"${(it.receiptItems || []).map(ri => `${ri.name}: ${ri.price.toFixed(2)} zł`).join(' | ').replace(/"/g, '""')}"`])));
       const blob = new Blob(['\uFEFF' + rows.map(r => r.join(';')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Wydatki_${appState.selectedYear}_${String(appState.selectedMonth).padStart(2, '0')}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Wyeksportowano CSV');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Wydatki_${appState.selectedYear}_${String(appState.selectedMonth).padStart(2, '0')}.csv`; a.click(); showToast('Wyeksportowano CSV');
     }
 
     initMonthSelects();
