@@ -142,6 +142,21 @@
       #activeCategoryTableCard tfoot td:is(:first-child, :last-child) { display:none; }
     }
 
+
+    /* Telefon: nic nie może wystawać poza ekran */
+    @media (max-width: 700px) {
+      html, body { max-width: 100%; overflow-x: clip; }
+      main, main section, main section * { min-width: 0; }
+      main { overflow-wrap: anywhere; }
+      header > div:first-child > div:last-child { width: 100%; gap: 6px; }
+      header > div:first-child > div:last-child > div { flex: 1; min-width: 0; }
+      #monthSelect, #yearSelect { flex: 1; min-width: 0; margin: 0 2px; padding-left: 4px; padding-right: 0; }
+      header > div:first-child > div:last-child > button:last-child { display: none; }
+      .theme-btn { flex: 0 0 36px; }
+      .sync-pill { flex: 0 0 14px; width: 14px; height: 14px; padding: 0; font-size: 0; border: 0; background: currentColor; }
+      input[type="date"] { max-width: 100%; }
+      #toast { left: 12px; right: 12px; }
+    }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -4471,3 +4486,4 @@
   </script>
 </body>
 </html>
+
