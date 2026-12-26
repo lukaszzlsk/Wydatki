@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Wydatki — System Budżetu v5.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -162,6 +162,90 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script>document.documentElement.dataset.theme=(function(){try{return localStorage.getItem('wydatki_theme')||'dark'}catch(e){return 'dark'}})();</script>
+<style id="wyglad-v7">
+/* ===== Wygląd v7: v7 ===== */
+:root{--bg:#f4f5f3;--card:#fff;--soft:#f0f2f1;--line:#dfe3e1;--ink:#1d2326;--mute:#5c6669;--accent:#2f6f66}
+:root[data-theme="dark"]{--bg:#16191b;--card:#1e2225;--soft:#262b2f;--line:#333a3f;--ink:#e4e7e6;--mute:#9ea8aa;--accent:#4f9d90}
+
+html,body{max-width:100%;overflow-x:clip}
+body{background:var(--bg)!important;line-height:1.5}
+html body .font-extrabold{font-weight:700}
+html body .text-xs{font-size:13.5px;line-height:1.5}
+html body :is(.text-\[10px\],.text-\[11px\]){font-size:12px}
+html body .uppercase{text-transform:none;letter-spacing:0}
+
+/* Karty i przyciski */
+main section .rounded-2xl{border-radius:14px}
+main>section>div{box-shadow:none!important}
+header{background:var(--card)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+header>div+div{display:none!important}   /* koniec przewijanych zakładek */
+main button,.login-btn{min-height:36px}
+main input:not([type=checkbox]):not([type=radio]),main select{min-height:40px}
+html body :is(.bg-blue-600,.bg-emerald-600,.bg-emerald-700,.bg-indigo-600,.bg-sky-600,.bg-violet-600,.bg-teal-600,.bg-amber-500){background-color:var(--accent)!important;color:#fff!important}
+main{padding-top:24px}
+main>section>*+*{margin-top:18px}
+
+/* Pulpit */
+#tab-dashboard>div:nth-child(2)>div:nth-child(4){background:#285d56!important}
+#dashBreakdownBars .h-2{height:10px}
+#dashBreakdownBars>div{padding:6px 0}
+
+/* Menu boczne */
+#sidebarDrawer{background:var(--card)!important}
+#sidebarDrawer button[id^=nav-]{min-height:44px;text-align:left}
+#sidebarDrawer button[id^=nav-].bg-blue-50{background:var(--soft)!important;color:var(--ink)!important;box-shadow:inset 3px 0 var(--accent)}
+
+/* Laptop: menu zawsze widoczne */
+@media (min-width:1024px){
+  body{padding-left:270px}
+  body.locked{padding-left:0}
+  #sidebarDrawer{width:270px;transform:none!important;box-shadow:none!important}
+  #drawerBackdrop,header button[aria-label=Menu],#sidebarDrawer button[onclick="closeSidebar()"]{display:none!important}
+}
+
+/* Telefon */
+@media (max-width:700px){
+  main{padding:14px 10px}
+  main section .p-5{padding:14px}
+  main input,main select{max-width:100%}
+  #activeCategoryTbody input{min-width:0!important}
+  #activeCategoryTbody td:nth-child(2) input{width:100%;flex-basis:100%}
+
+  /* Daty cyklu jedna pod drugą */
+  #tab-dashboard>div:first-child>div:last-child{display:grid;grid-template-columns:1fr;width:100%}
+  #tab-dashboard input[type=date]{width:100%}
+
+  /* Historia i wyciąg: przyciski pod opisem */
+  #historyTimelineContainer .shrink-0.gap-2{width:100%;justify-content:flex-end;flex-wrap:wrap}
+  #detectedInflowsList>div{flex-wrap:wrap}
+  #detectedInflowsList>div>div:last-child{margin-left:auto}
+
+  /* Tabele wyciągu i legendy jako karty */
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody),:is(#detectedAllRowsTbody,#customLegendRulesTbody) td{display:block;width:100%}
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody) tr{display:block;padding:8px 0;border-bottom:4px solid var(--line)}
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody) td{text-align:left;white-space:normal;padding-top:4px;padding-bottom:4px}
+  #detectedAllRowsWrap thead,#tab-legend thead{display:none}
+  #detectedAllRowsTbody select{max-width:100%}
+
+  /* Okienka wysuwane od dołu */
+  [id$=Modal]{align-items:flex-end!important;padding:0!important}
+  [id$=Modal]>div{max-width:100%!important;max-height:90vh;max-height:90dvh;overflow-y:auto;border-radius:20px 20px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  #bottomNav button{font-size:12.5px}
+  #bottomNav button.on{background:var(--soft);border-radius:12px}
+}
+
+/* Ikony w dolnym menu i spokojniejszy ekran logowania */
+.login-bg{background:var(--bg)}
+.login-card{box-shadow:0 12px 40px -20px #0006;border-radius:18px}
+@media (max-width:700px){
+  #bottomNav button:not(.plus){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #bottomNav button:not(.plus)::before{font-size:18px;line-height:1}
+  #bottomNav [data-t=dashboard]::before{content:"⌂"}
+  #bottomNav [data-t=categories]::before{content:"▦"}
+  #bottomNav [data-t=history]::before{content:"↺"}
+  #bottomNav button:last-child::before{content:"☰"}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col locked">
 
@@ -249,7 +333,7 @@
         <button type="button" onclick="switchTab('statement')" id="nav-statement" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>Wyciąg z banku (PDF)</span>
+            <span>Wyciąg z banku (CSV / PDF)</span>
           </span>
         </button>
 
@@ -358,18 +442,7 @@
       </div>
     </div>
 
-    <div class="bg-slate-50 border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
-        <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
-        <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
-        <button type="button" onclick="switchTab('history')" id="quicktab-history" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Historia</button>
-        <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
-        <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku (PDF)</button>
-        <button type="button" onclick="switchTab('legend')" id="quicktab-legend" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Legenda / Reguły</button>
-        <button type="button" onclick="switchTab('sums')" id="quicktab-sums" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Sumy</button>
-      </div>
-    </div>
-  </header>
+    </header>
 
   <nav id="bottomNav">
     <button type="button" data-t="dashboard" onclick="switchTab('dashboard')">Pulpit</button>
@@ -462,7 +535,7 @@
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="switchTab('receipt')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">+ Paragon / Gotówka</button>
           <button type="button" onclick="switchTab('history')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">Historia transakcji</button>
-          <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg PDF (ING)</button>
+          <button type="button" onclick="switchTab('statement')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Wczytaj wyciąg (ING)</button>
           <button type="button" onclick="openAddColumnModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">+ Tabela (Wakacje)</button>
         </div>
       </div>
@@ -716,7 +789,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Silnik ING PDF v5.5 • Obsługa wielokrotnych przelewów + edycja przed zapisem</span>
-            <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (PDF)</h3>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Wczytaj wyciąg z banku (CSV / PDF)</h3>
             <p class="text-xs text-slate-500">System rozpoznaje powtarzające się przelewy z tego samego dnia jako osobne koszty, pozwala usunąć niechcianą pozycję przed zatwierdzeniem lub wywalić i podmienić cały plik PDF.</p>
           </div>
           <button
@@ -731,8 +804,8 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
           <label class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer shadow-2xs">
-            <span id="choosePdfBtnLabel">Wybierz plik wyciągu (.pdf)</span>
-            <input type="file" id="statementFileInput" accept=".pdf,application/pdf" onchange="handleStatementFile(event)" class="hidden" />
+            <span id="choosePdfBtnLabel">Wybierz plik wyciągu (.csv / .pdf)</span>
+            <input type="file" id="statementFileInput" accept=".csv,.pdf,text/csv,application/pdf" onchange="handleStatementFile(event)" class="hidden" />
           </label>
           <span id="pendingFileBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold"></span>
           <button
@@ -1820,7 +1893,7 @@
         categories: 'Paski kategorii i tabele',
         history: 'Historia transakcji i paragonów',
         receipt: 'Paragon / Gotówka',
-        statement: 'Wyciąg z banku (PDF)',
+        statement: 'Wyciąg z banku (CSV / PDF)',
         legend: 'Legenda / Reguły',
         sums: 'Podsumowanie sum'
       };
@@ -2849,7 +2922,7 @@
       const fileInput = document.getElementById('statementFileInput');
       if (fileInput) fileInput.value = '';
 
-      document.getElementById('choosePdfBtnLabel').textContent = 'Wybierz plik wyciągu (.pdf)';
+      document.getElementById('choosePdfBtnLabel').textContent = 'Wybierz plik wyciągu (.csv / .pdf)';
       document.getElementById('pendingFileBadge').classList.add('hidden');
       document.getElementById('clearLoadedPdfBtn').classList.add('hidden');
       document.getElementById('toggleRawDebugBtn').classList.add('hidden');
@@ -3050,6 +3123,65 @@
       }
 
       return parsedTransactions;
+    }
+
+    /* ===== WYCIĄG ING W CSV ===== */
+    function parseCsvRows(text) {
+      const rows = []; let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+          if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (c === '"') quoted = false;
+          else cell += c;
+        } else if (c === '"' && !cell) quoted = true;
+        else if (c === ';') { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      row.push(cell); rows.push(row);
+      return rows;
+    }
+
+    async function extractIngCsvTransactions(file) {
+      const buf = await file.arrayBuffer();
+      let text;
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e) { text = new TextDecoder('windows-1250').decode(buf); }
+      const rows = parseCsvRows(text);
+      const h = rows.findIndex(r => r.includes('Data transakcji'));
+      if (h < 0) throw new Error('To nie wygląda na listę transakcji ING (brak nagłówka „Data transakcji”)');
+      const col = name => rows[h].findIndex(x => x.trim().startsWith(name));
+      const iDate = col('Data transakcji'), iWho = col('Dane kontrahenta'), iTitle = col('Tytuł'),
+        iDetails = col('Szczegóły'), iAmount = col('Kwota transakcji');
+      if (iAmount < 0) throw new Error('Brak kolumny z kwotą transakcji');
+      const hasCustom = (getCurrentMonth().customColumns || []).length > 0;
+      const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+      const result = [];
+      rawDebugLinesBuffer = [];
+
+      rows.slice(h + 1).forEach((r, i) => {
+        const date = clean(r[iDate]);
+        const val = parseFloat(clean(r[iAmount]).replace(/\s/g, '').replace(',', '.'));
+        /* pusta kwota = blokada, jeszcze niezaksięgowana */
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isFinite(val) || !val || Math.abs(val) > MAX_REASONABLE_PLN) return;
+        const who = clean(r[iWho]), title = clean(r[iTitle]);
+        const all = clean(`${who} ${title} ${r[iDetails] || ''}`);
+        const base = (who || title || 'Operacja z wyciągu').slice(0, 120);
+        const salary = val > 0 && !/wpłata gotówki|zwrot|na telefon/i.test(title) &&
+          (isEmployerText(all) || /wynagrodzeni|wypłata|wyplata/i.test(all) || val >= 2500);
+        const place = salary
+          ? (isEmployerText(all) ? `${appState.privateCfg.employer.toUpperCase()} (Wypłata)` : `${base} (Wypłata)`)
+          : (val > 0 ? classifySideIncomeLabel(all, base) : base);
+        const cls = val < 0 ? classifyPurchase(`${place} ${title}`, hasCustom) : null;
+        rawDebugLinesBuffer.push(`${date} | ${val > 0 ? '+' : ''}${val.toFixed(2)} PLN | ${place}`);
+        result.push({
+          id: `tx_csv_${i}`, date, place, rawFull: clean(`${who} ${title}`), signedVal: val,
+          isGroupPayout: salary, chosenColId: cls ? cls.col : null, isUnknown: cls ? cls.isUnknown : false,
+          rememberRule: true, alreadyInSystem: false, occurrenceIndex: 0
+        });
+      });
+      return result;
     }
 
     function toggleRawPdfTextBox() {
@@ -3262,11 +3394,11 @@
       pdfStatus.textContent = `Odczytuję plik PDF: ${file.name}...`;
 
       try {
-        parsedStatementBuffer = await extractIngPdfTransactions(file);
+        parsedStatementBuffer = await (/\.csv$/i.test(file.name) ? extractIngCsvTransactions(file) : extractIngPdfTransactions(file));
 
         rawBtn.classList.remove('hidden');
         clearBtn.classList.remove('hidden');
-        document.getElementById('choosePdfBtnLabel').textContent = 'Zmień plik wyciągu (.pdf)';
+        document.getElementById('choosePdfBtnLabel').textContent = 'Zmień plik wyciągu (.csv / .pdf)';
         document.getElementById('rawPdfLinesCount').textContent = `${rawDebugLinesBuffer.length} operacji`;
         document.getElementById('rawPdfTextContent').textContent = rawDebugLinesBuffer.join('\n') || '(Brak warstwy tekstowej w PDF)';
 
@@ -3289,15 +3421,15 @@
         badge.classList.remove('hidden');
         showToast(`Przeanalizowano okres: ${diff.missingCount} nowych, ${diff.existingCount} już w systemie`);
       } catch (err) {
-        pdfStatus.textContent = `Błąd odczytu pliku PDF (${file.name}): ${err.message || err}`;
-        showToast('Błąd odczytu PDF');
+        pdfStatus.textContent = `Błąd odczytu pliku (${file.name}): ${err.message || err}`;
+        showToast('Błąd odczytu wyciągu');
       }
       ev.target.value = '';
     }
 
     function parseAndImportStatement() {
       if (!parsedStatementBuffer || !parsedStatementBuffer.length) {
-        showToast('Najpierw wybierz plik PDF wyciągu');
+        showToast('Najpierw wybierz plik wyciągu');
         return;
       }
 
