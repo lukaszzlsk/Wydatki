@@ -1345,49 +1345,56 @@
       showToast('Wyzerowano wszystkie dane — system jest pusty');
     }
 
-    function unlockPanel() {
-      const inp = document.getElementById('pinLoginInput');
-      const err = document.getElementById('pinErrorMsg');
-      if (inp.value === appState.pinCode) {
-        err.classList.add('hidden');
-        inp.value = '';
-        document.getElementById('lockScreen').classList.add('hidden');
-        renderAll();
-      } else {
-        err.classList.remove('hidden');
-        inp.value = '';
-        inp.focus();
-      }
-    }
+    const firebaseConfig = {
+  apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
+  authDomain: "wydatki-712c9.firebaseapp.com",
+  projectId: "wydatki-712c9",
+  storageBucket: "wydatki-712c9.firebasestorage.app",
+  messagingSenderId: "520594225589",
+  appId: "1:520594225589:web:d72deff359c01b471841fc",
+  measurementId: "G-JNDT3T3CSS"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+let currentUser = null;
 
-    function lockPanel() {
-      closeSidebar();
-      document.getElementById('pinLoginInput').value = '';
-      document.getElementById('lockScreen').classList.remove('hidden');
-    }
+function revealLoginForm() {
+  document.getElementById('authCheckingMsg')?.classList.add('hidden');
+  document.getElementById('authFormBox')?.classList.remove('hidden');
+}
 
-    function openPinSettingsModal() {
-      closeSidebar();
-      document.getElementById('newPinInput').value = '';
-      document.getElementById('pinSettingsModal').classList.remove('hidden');
-    }
+auth.onAuthStateChanged(user => {
+  revealLoginForm();
+  currentUser = user || null;
+  if (user) {
+    document.getElementById('lockScreen')?.classList.add('hidden');
+    if (typeof renderAll === 'function') renderAll();
+  } else {
+    document.getElementById('lockScreen')?.classList.remove('hidden');
+  }
+});
+setTimeout(revealLoginForm, 2000);
 
-    function closePinSettingsModal() {
-      document.getElementById('pinSettingsModal').classList.add('hidden');
-    }
+function loginWithFirebase() {
+  const email = document.getElementById('loginEmailInput').value.trim();
+  const pass = document.getElementById('loginPasswordInput').value;
+  const err = document.getElementById('authErrorMsg');
+  err.classList.add('hidden');
+  if (!email || !pass) {
+    err.textContent = 'Wpisz e-mail i hasło';
+    err.classList.remove('hidden');
+    return;
+  }
+  auth.signInWithEmailAndPassword(email, pass).catch(e => {
+    err.textContent = e.message || 'Błąd logowania';
+    err.classList.remove('hidden');
+  });
+}
 
-    function saveNewPin() {
-      const val = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4,8}$/.test(val)) {
-        showToast('PIN musi mieć od 4 do 8 cyfr');
-        return;
-      }
-      appState.pinCode = val;
-      saveState();
-      closePinSettingsModal();
-      showToast('Zmieniono PIN');
-    }
-
+function logoutFirebase() {
+  if (typeof closeSidebar === 'function') closeSidebar();
+  auth.signOut();
+}
     function openSidebar() {
       document.getElementById('drawerBackdrop').classList.remove('hidden');
       document.getElementById('sidebarDrawer').classList.remove('-translate-x-full');
