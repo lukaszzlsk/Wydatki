@@ -237,13 +237,6 @@
           </span>
         </button>
 
-        <button type="button" onclick="openPinSettingsModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          <span class="flex items-center gap-3">
-            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span>Zmień PIN</span>
-          </span>
-        </button>
-
         <button type="button" onclick="openPasswordSettingsModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
@@ -1065,21 +1058,6 @@
     </div>
   </div>
 
-  <!-- MODAL: ZMIANA PIN -->
-  <div id="pinSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Zmień PIN</h3>
-        <button type="button" onclick="closePinSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
-      </div>
-      <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Nowy PIN (4-8 cyfr)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold" />
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closePinSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
-        <button type="button" onclick="saveNewPin()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Zapisz</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: ZMIANA HASŁA -->
   <div id="passwordSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-3.5">
@@ -1489,28 +1467,6 @@
       saveState();
       renderAll();
       showToast('Wyzerowano wszystkie dane — system jest pusty');
-    }
-
-    function openPinSettingsModal() {
-      closeSidebar();
-      document.getElementById('newPinInput').value = '';
-      document.getElementById('pinSettingsModal').classList.remove('hidden');
-    }
-
-    function closePinSettingsModal() {
-      document.getElementById('pinSettingsModal').classList.add('hidden');
-    }
-
-    function saveNewPin() {
-      const val = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4,8}$/.test(val)) {
-        showToast('PIN musi mieć od 4 do 8 cyfr');
-        return;
-      }
-      appState.pinCode = val;
-      saveState();
-      closePinSettingsModal();
-      showToast('Zmieniono PIN');
     }
 
     function openPasswordSettingsModal() {
