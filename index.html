@@ -723,236 +723,280 @@
     function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); clearTimeout(window._t); window._t = setTimeout(()=>el.classList.add('hidden'), 2800); }
     function showFileLoadedAndRefresh(sub) { const b = document.getElementById('centerLoadedBanner'); if (sub) document.getElementById('centerLoadedSub').textContent = sub; b.classList.remove('hidden'); renderAll(); clearTimeout(window._lt); window._lt = setTimeout(()=>b.classList.add('hidden'), 2000); }
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
-      authDomain: "wydatki-712c9.firebaseapp.com",
-      projectId: "wydatki-712c9",
-      storageBucket: "wydatki-712c9.firebasestorage.app",
-      messagingSenderId: "520594225589",
-      appId: "1:520594225589:web:d72deff359c01b471841fc",
-      measurementId: "G-JNDT3T3CSS"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth(), db = firebase.firestore();
-    let currentUser = null, isRemoteUpdate = false, unsubscribeSnapshot = null;
-    function getUserDocRef() { return currentUser ? db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState') : null; }
-    function saveState() {
-      if (!currentUser || isRemoteUpdate) return;
-      getUserDocRef()?.set({ pinCode: appState.pinCode, selectedYear: appState.selectedYear, selectedMonth: appState.selectedMonth, customRules: appState.customRules||[], categoryNames: appState.categoryNames||{}, hiddenBaseCategories: appState.hiddenBaseCategories||[], months: appState.months||{}, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(()=>showToast('Błąd zapisu'));
-    }
-    function subscribeToCloudState() {
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
-      const ref = getUserDocRef(); if (!ref) return;
-      unsubscribeSnapshot = ref.onSnapshot(doc => {
-        isRemoteUpdate = true;
-        try {
-          if (doc.exists && doc.data()) {
-            const p = doc.data();
-            if (p.pinCode) appState.pinCode = String(p.pinCode);
-            if (AVAILABLE_YEARS.includes(p.selectedYear)) appState.selectedYear = p.selectedYear;
-            if (p.selectedMonth >= 1 && p.selectedMonth <= 12) appState.selectedMonth = p.selectedMonth;
-            if (Array.isArray(p.customRules)) appState.customRules = p.customRules;
-            if (p.categoryNames) appState.categoryNames = p.categoryNames;
-            if (Array.isArray(p.hiddenBaseCategories)) appState.hiddenBaseCategories = p.hiddenBaseCategories;
-            if (p.months) appState.months = p.months;
-          }
-          ensureMonth(appState.selectedYear, appState.selectedMonth); renderAll();
-        } finally { isRemoteUpdate = false; }
-      });
-    }
-    function loginWithFirebase() {
-      const email = document.getElementById('loginEmailInput').value.trim(), pass = document.getElementById('loginPasswordInput').value, err = document.getElementById('authErrorMsg');
-      err.classList.add('hidden');
-      if (!email || !pass) { err.textContent = 'Wpisz login i hasło'; err.classList.remove('hidden'); return; }
-      auth.signInWithEmailAndPassword(email, pass).then(()=>{ document.getElementById('loginPasswordInput').value=''; }).catch(()=>{ err.textContent='Błędny login lub hasło'; err.classList.remove('hidden'); });
-    }
-    function lockPanel() { closeSidebar(); if (unsubscribeSnapshot) unsubscribeSnapshot(); auth.signOut(); }
-    auth.onAuthStateChanged(u => {
-      document.getElementById('authCheckingMsg')?.classList.add('hidden');
-      document.getElementById('authFormBox')?.classList.remove('hidden');
-      if (u) { currentUser = u; document.getElementById('lockScreen').classList.add('hidden'); subscribeToCloudState(); }
-      else { currentUser = null; document.getElementById('lockScreen').classList.remove('hidden'); }
-    });
+const firebaseConfig = {
+  apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
+  authDomain: "wydatki-712c9.firebaseapp.com",
+  projectId: "wydatki-712c9",
+  storageBucket: "wydatki-712c9.firebasestorage.app",
+  messagingSenderId: "520594225589",
+  appId: "1:520594225589:web:d72deff359c01b471841fc",
+  measurementId: "G-JNDT3T3CSS"
+};
 
-    function openPasswordSettingsModal() { closeSidebar(); ['currentPasswordInput','newPasswordInput','confirmPasswordInput'].forEach(id=>document.getElementById(id).value=''); document.getElementById('passwordErrorMsg').classList.add('hidden'); document.getElementById('passwordSettingsModal').classList.remove('hidden'); }
-    function closePasswordSettingsModal() { document.getElementById('passwordSettingsModal').classList.add('hidden'); }
-    function saveNewPassword() {
-      const u = auth.currentUser, cur = document.getElementById('currentPasswordInput').value, n1 = document.getElementById('newPasswordInput').value, n2 = document.getElementById('confirmPasswordInput').value, err = document.getElementById('passwordErrorMsg');
-      if (!u?.email || !cur || n1.length < 6 || n1 !== n2) { err.textContent = 'Sprawdź hasła (min. 6 znaków)'; err.classList.remove('hidden'); return; }
-      u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur)).then(()=>u.updatePassword(n1)).then(()=>{ closePasswordSettingsModal(); showToast('Zmieniono hasło'); }).catch(()=>{ err.textContent='Błąd zmiany hasła'; err.classList.remove('hidden'); });
-    }
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUser = null;
+let isRemoteUpdate = false;
+let unsubscribeSnapshot = null;
 
-    function openSidebar() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('sidebarDrawer').classList.remove('-translate-x-full'); }
-    function closeSidebar() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('sidebarDrawer').classList.add('-translate-x-full'); }
-    function switchTab(tab) {
-      appState.activeTab = tab; closeSidebar();
-      ['dashboard','categories','history','receipt','statement','legend','sums'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`quicktab-${t}`)?.classList.toggle('active', t === tab);
-        const nav = document.getElementById(`nav-${t}`);
-        if (nav) nav.style.background = t === tab ? 'var(--accent-soft)' : 'transparent';
-      });
-      const titles = { dashboard:'📊 Pulpit', categories:'🗂️ Kategorie', history:'🕒 Historia', receipt:'🧾 Paragon', statement:'📄 PDF ING', legend:'🏷️ Legenda', sums:'📈 Sumy' };
-      document.getElementById('topBarTitle').textContent = titles[tab] || 'Wydatki';
-      if (tab === 'receipt') initEntryForm();
-      renderAll();
-    }
+function revealAuthForm() {
+  document.getElementById('authCheckingMsg')?.classList.add('hidden');
+  document.getElementById('authFormBox')?.classList.remove('hidden');
+}
 
-    function initMonthSelects() {
-      document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
-      document.getElementById('yearSelect').innerHTML = AVAILABLE_YEARS.map(y=>`<option value="${y}">${y}</option>`).join('');
-    }
-    function onMonthYearChange() { appState.selectedMonth = Number(document.getElementById('monthSelect').value); appState.selectedYear = Number(document.getElementById('yearSelect').value); ensureMonth(appState.selectedYear, appState.selectedMonth); saveState(); renderAll(); }
-    function stepMonth(d) { let m = appState.selectedMonth+d, y = appState.selectedYear; if (m<1){m=12;y--;} if (m>12){m=1;y++;} if (!AVAILABLE_YEARS.includes(y)) return; appState.selectedYear=y; appState.selectedMonth=m; ensureMonth(y,m); saveState(); renderAll(); }
-    function commitIncomeInput(raw) { const v = parseAmount(raw); if (v !== null) { getCurrentMonth().income = v; saveState(); renderAll(); showToast(`Wypłata: ${formatPLN(v)}`); } }
-    function updateManualCycleRange() { const r = getCurrentMonth(); r.paydayStartDate = document.getElementById('cycleStartDateInput').value || null; r.nextPaydayDate = document.getElementById('cycleEndDateInput').value || null; saveState(); renderAll(); }
-    function findTargetCycleForDate(iso) { const [yy,mm] = iso.split('-').map(Number); return { year: AVAILABLE_YEARS.includes(yy)?yy:appState.selectedYear, month: (mm>=1&&mm<=12)?mm:appState.selectedMonth }; }
+setTimeout(revealAuthForm, 2000);
 
-    function openSideInflowModal(idx, mk=null) { sideInflowEditIdx=idx; sideInflowEditMonthKey=mk||getMonthKey(appState.selectedYear,appState.selectedMonth); const [y,m]=sideInflowEditMonthKey.split('-').map(Number), it=ensureMonth(y,m).sideInflowsList?.[idx]; document.getElementById('siNoteInput').value=it?.note||''; document.getElementById('siDateInput').value=it?.date||getTodayISO(); document.getElementById('siAmountInput').value=it?sanitizeNumber(it.amount).toFixed(2).replace('.',','):''; document.getElementById('siDeleteBtn').classList.toggle('hidden', idx<0); document.getElementById('sideInflowModal').classList.remove('hidden'); }
-    function closeSideInflowModal() { document.getElementById('sideInflowModal').classList.add('hidden'); }
-    function saveSideInflowModal() { const amt = parseAmount(document.getElementById('siAmountInput').value); if (!amt) return; const [y,m]=sideInflowEditMonthKey.split('-').map(Number), r=ensureMonth(y,m), obj={ note: document.getElementById('siNoteInput').value.trim()||'Wpływ', date: document.getElementById('siDateInput').value||getTodayISO(), amount: amt }; if (sideInflowEditIdx>=0) r.sideInflowsList[sideInflowEditIdx]=obj; else r.sideInflowsList.push(obj); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); closeSideInflowModal(); saveState(); renderAll(); }
-    function deleteSideInflowItem() { const [y,m]=sideInflowEditMonthKey.split('-').map(Number), r=ensureMonth(y,m); r.sideInflowsList.splice(sideInflowEditIdx,1); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); closeSideInflowModal(); saveState(); renderAll(); }
+function getUserDocRef() {
+  return currentUser
+    ? db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState')
+    : null;
+}
 
-    function openAddColumnModal() { closeSidebar(); document.getElementById('newColumnNameInput').value=''; document.getElementById('addColumnModal').classList.remove('hidden'); }
-    function closeAddColumnModal() { document.getElementById('addColumnModal').classList.add('hidden'); }
-    function createCustomColumn() { const n = document.getElementById('newColumnNameInput').value.trim(); if (!n) return; const id='custom_'+Date.now(), r=getCurrentMonth(); r.customColumns.push({id,name:n}); r.entries[id]=[]; appState.activeStripId=id; closeAddColumnModal(); saveState(); switchTab('categories'); }
-    function openRenameTableModal(id) { const c = getAllColumns(getCurrentMonth()).find(x=>x.id===id); if (!c) return; tableActionTargetId=id; document.getElementById('renameTableInput').value=c.name.replace(/^✈️\s*/,''); document.getElementById('renameTableModal').classList.remove('hidden'); }
-    function closeRenameTableModal() { document.getElementById('renameTableModal').classList.add('hidden'); }
-    function confirmRenameTable() { const n=document.getElementById('renameTableInput').value.trim(); if (!n||!tableActionTargetId) return; if (tableActionTargetId.startsWith('custom_')) { const c=getCurrentMonth().customColumns.find(x=>x.id===tableActionTargetId); if (c) c.name=n; } else appState.categoryNames[tableActionTargetId]=n; closeRenameTableModal(); saveState(); renderAll(); }
-    function openDeleteTableModal(id) { const r=getCurrentMonth(), cols=getAllColumns(r); if (cols.length<=1) return; tableActionTargetId=id; const cnt=(r.entries[id]||[]).length; document.getElementById('deleteTableInfoText').textContent=`Wpisów w tabeli: ${cnt}`; document.getElementById('deleteTableMigrationBox').classList.toggle('hidden', cnt===0); document.getElementById('deleteTableTargetSelect').innerHTML=cols.filter(c=>c.id!==id).map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); document.getElementById('deleteTableModal').classList.remove('hidden'); }
-    function closeDeleteTableModal() { document.getElementById('deleteTableModal').classList.add('hidden'); }
-    function confirmDeleteTable() { const id=tableActionTargetId, r=getCurrentMonth(), others=getAllColumns(r).filter(c=>c.id!==id); if (!others.length) return; const tgt=document.getElementById('deleteTableTargetSelect').value||others[0].id; if ((document.querySelector('input[name="deleteTableMode"]:checked')?.value||'move')==='move') r.entries[tgt].push(...(r.entries[id]||[])); if (id.startsWith('custom_')) { r.customColumns=r.customColumns.filter(c=>c.id!==id); delete r.entries[id]; } else { appState.hiddenBaseCategories.push(id); r.entries[id]=[]; } appState.activeStripId=others[0].id; closeDeleteTableModal(); saveState(); renderAll(); }
-    function restoreMissingDefaultTables() { appState.hiddenBaseCategories=[]; saveState(); renderAll(); }
+function saveState() {
+  if (!currentUser || isRemoteUpdate) return;
+  getUserDocRef()?.set({
+    pinCode: appState.pinCode,
+    selectedYear: appState.selectedYear,
+    selectedMonth: appState.selectedMonth,
+    customRules: appState.customRules || [],
+    categoryNames: appState.categoryNames || {},
+    hiddenBaseCategories: appState.hiddenBaseCategories || [],
+    months: appState.months || {},
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).catch(() => showToast('Błąd zapisu'));
+}
 
-    function resolveValidColId(id) { const cols=getAllColumns(getCurrentMonth()); return cols.some(c=>c.id===id)?id:(cols[0]?.id||'jedzenie'); }
-    function classifyPurchase(t) {
-      const s=(t||'').toLowerCase();
-      for (let i=appState.customRules.length-1;i>=0;i--) { const kw=(appState.customRules[i].keyword||'').toLowerCase(); if (kw && s.includes(kw)) return { col: resolveValidColId(appState.customRules[i].colId), isUnknown:false }; }
-      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|mcdonald|kfc|kebab|pizza/.test(s)) return { col:resolveValidColId('jedzenie'), isUnknown:false };
-      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow/.test(s)) return { col:resolveValidColId('paliwo'), isUnknown:false };
-      if (/kredyt|rata|santander|alior|provident/.test(s)) return { col:resolveValidColId('kredyty'), isUnknown:false };
-      if (/rossmann|hebe|pepco|action|sinsay/.test(s)) return { col:resolveValidColId('akcesoria'), isUnknown:false };
-      if (/allegro|inpost|vinted|blik/.test(s)) return { col:resolveValidColId('zakupy_przelewy'), isUnknown:false };
-      return { col:resolveValidColId('zakupy_przelewy'), isUnknown:s.trim().length>1 };
-    }
-    function upsertCustomLegendRule(kw, colId, move=true, silent=false) {
-      const k=(kw||'').trim(); if (!k||!colId) return;
-      const i=appState.customRules.findIndex(r=>r.keyword.toLowerCase()===k.toLowerCase());
-      if (i>=0) appState.customRules[i].colId=colId; else appState.customRules.push({ id:'r_'+Date.now(), keyword:k, colId });
-      if (move) { const r=getCurrentMonth(); Object.keys(r.entries).forEach(src=>{ if (src===colId) return; r.entries[src]=(r.entries[src]||[]).filter(it=>{ if ((it.note||'').toLowerCase().includes(k.toLowerCase())){ r.entries[colId].push(it); return false; } return true; }); }); }
-      saveState(); renderAll(); if (!silent) showToast(`Reguła: ${k}`);
-    }
-    function addCustomLegendRuleFromTab() { const kw=document.getElementById('legendKeywordInput').value.trim(); if (!kw) return; document.getElementById('legendKeywordInput').value=''; upsertCustomLegendRule(kw, document.getElementById('legendCategorySelect').value); }
-    function updateCustomLegendRule(id, kw, col) { const r=appState.customRules.find(x=>x.id===id); if (!r) return; if (kw!==null) r.keyword=kw.trim(); if (col) r.colId=col; saveState(); renderAll(); }
-    function deleteCustomLegendRule(id) { appState.customRules=appState.customRules.filter(x=>x.id!==id); saveState(); renderAll(); }
-    function openQuickRuleModal(kw, col) { document.getElementById('quickRuleCategorySelect').innerHTML=getAllColumns(getCurrentMonth()).map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); if (col) document.getElementById('quickRuleCategorySelect').value=col; document.getElementById('quickRuleKeywordInput').value=kw||''; document.getElementById('quickRuleModal').classList.remove('hidden'); }
-    function closeQuickRuleModal() { document.getElementById('quickRuleModal').classList.add('hidden'); }
-    function saveQuickRuleModal() { const kw=document.getElementById('quickRuleKeywordInput').value.trim(); if (!kw) return; closeQuickRuleModal(); upsertCustomLegendRule(kw, document.getElementById('quickRuleCategorySelect').value, document.getElementById('quickRuleMoveExisting').checked); }
-    function saveRuleFromReceiptForm() { const p=document.getElementById('entryWhatPlace').value.trim(); if (!p) return; openQuickRuleModal(p, document.getElementById('entryColumnSelect').value); }
-
-    function initEntryForm() { if (!document.getElementById('entryDate').value && !userEditedEntryDate) document.getElementById('entryDate').value=getTodayISO(); setEntryMethod(entryMethod); populateEntryColumns(); renderDraftReceiptItems(); }
-    function onEntryDateChanged() { userEditedEntryDate=true; }
-    function populateEntryColumns() { const cols=getAllColumns(getCurrentMonth()), sel=document.getElementById('entryColumnSelect'), prev=sel.value; sel.innerHTML=cols.map(c=>`<option value="${c.id}" data-custom="${c.isCustom?'1':'0'}">${c.name}</option>`).join(''); if (cols.some(c=>c.id===prev)) sel.value=prev; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function renderUnknownEntryQuickButtons() { const w=document.getElementById('unknownEntryQuickButtons'), sel=document.getElementById('entryColumnSelect').value; w.innerHTML=getAllColumns(getCurrentMonth()).map(c=>`<button type="button" onclick="pickUnknownEntryCategory('${c.id}')" class="card-muted px-2.5 py-1 text-xs font-bold cursor-pointer" style="${userPickedEntryCategory&&sel===c.id?'background:var(--warn);color:#090d16':''}">${c.name}</button>`).join(''); }
-    function pickUnknownEntryCategory(id) { userPickedEntryCategory=true; document.getElementById('entryColumnSelect').value=id; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function onManualEntryColumnChanged() { userPickedEntryCategory=true; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function toggleSubcatSelect() { const s=document.getElementById('entryColumnSelect'), o=s.options[s.selectedIndex]; document.getElementById('entrySubcatWrapper').classList.toggle('hidden', o?.getAttribute('data-custom')!=='1'); }
-    function setEntryMethod(m) { entryMethod=m==='card'?'card':'cash'; document.getElementById('btnMethodCash').style.borderColor=entryMethod==='cash'?'var(--ok)':'var(--border)'; document.getElementById('btnMethodCard').style.borderColor=entryMethod==='card'?'var(--accent)':'var(--border)'; }
-    function autoSortEntry() { const t=document.getElementById('entryWhatPlace').value, r=classifyPurchase(t); currentEntryIsUnknown=r.isUnknown; document.getElementById('unknownEntryAskCard').classList.toggle('hidden', !(r.isUnknown && t.trim().length>1)); if (r.isUnknown) renderUnknownEntryQuickButtons(); else document.getElementById('entryColumnSelect').value=r.col; toggleSubcatSelect(); }
-    function renderDraftReceiptItems() { const w=document.getElementById('draftReceiptItemsList'); w.innerHTML=!draftReceiptItems.length?`<div class="text-[11px] muted">Brak pozycji</div>`:draftReceiptItems.map((it,i)=>`<div class="flex gap-1.5"><input type="text" value="${escapeHtml(it.name)}" onchange="draftReceiptItems[${i}].name=this.value" class="input flex-1 px-2 py-1 text-xs" /><input type="text" value="${it.price}" onchange="draftReceiptItems[${i}].price=parseAmount(this.value)||0" class="input w-20 px-2 py-1 text-xs text-right" /><button type="button" onclick="draftReceiptItems.splice(${i},1);renderDraftReceiptItems();" class="px-2 text-xs font-bold cursor-pointer" style="color:var(--bad);">&times;</button></div>`).join(''); }
-    function addDraftReceiptItem() { draftReceiptItems.push({name:'',price:0}); renderDraftReceiptItems(); }
-    function compressReceiptImage(src, maxW=800, q=0.6) { return new Promise(res=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; if(w>maxW){h=Math.round(h*maxW/w);w=maxW;} const c=document.createElement('canvas'); c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h); res(c.toDataURL('image/jpeg',q)); }; img.onerror=()=>res(src); img.src=src; }); }
-    async function handleReceiptUpload(ev) { const f=ev.target.files?.[0]; if(!f) return; const reader=new FileReader(); reader.onload=async e=>{ const p=document.getElementById('receiptOcrProgress'); p.classList.remove('hidden'); p.textContent='OCR...'; receiptImageData=await compressReceiptImage(e.target.result); document.getElementById('receiptPreviewImg').src=receiptImageData; document.getElementById('receiptPreviewWrapper').classList.remove('hidden'); try{ if(window.Tesseract){ const {data:{text}}=await Tesseract.recognize(e.target.result,'pol+eng'); const nums=[...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)].map(m=>parseFloat(m[1].replace(',','.'))).filter(n=>n>0&&n<=MAX_REASONABLE_PLN); if(nums.length && !document.getElementById('entryAmount').value) document.getElementById('entryAmount').value=Math.max(...nums).toFixed(2).replace('.',','); } }catch(_){} p.classList.add('hidden'); }; reader.readAsDataURL(f); }
-    function clearReceiptImage() { receiptImageData=null; document.getElementById('receiptFileInput').value=''; document.getElementById('receiptPreviewWrapper').classList.add('hidden'); }
-    function saveSmartEntry() { const amt=parseAmount(document.getElementById('entryAmount').value); if(!amt) return showToast('Podaj kwotę'); const note=document.getElementById('entryWhatPlace').value.trim()||'Wydatek', date=document.getElementById('entryDate').value||getTodayISO(), colId=document.getElementById('entryColumnSelect').value; if(currentEntryIsUnknown&&userPickedEntryCategory&&document.getElementById('unknownEntryRememberChk').checked) upsertCustomLegendRule(note,colId,false,true); const tgt=findTargetCycleForDate(date); appState.selectedYear=tgt.year; appState.selectedMonth=tgt.month; const r=ensureMonth(tgt.year,tgt.month); r.entries[colId].push({ amount:amt, note, method:entryMethod, date, subCategory:colId.startsWith('custom_')?document.getElementById('entrySubcatSelect').value:null, receiptImg:receiptImageData||null, receiptItems:[...draftReceiptItems] }); document.getElementById('entryWhatPlace').value=''; document.getElementById('entryAmount').value=''; draftReceiptItems=[]; clearReceiptImage(); appState.activeStripId=colId; saveState(); switchTab('categories'); }
-
-    function makeTxFingerprint(d,v,p){ return `${d}|${v.toFixed(2)}|${(p||'').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g,'').slice(0,28)}`; }
-    function clearLoadedStatementFile(s=false){ parsedStatementBuffer=[]; rawDebugLinesBuffer=[]; ['pendingFileBadge','clearLoadedPdfBtn','toggleRawDebugBtn','statementPdfStatus','periodDiffAnalysisBox','rawPdfTextWrap','detectedInflowsBox','unknownPdfExpensesBox','detectedAllRowsWrap'].forEach(id=>document.getElementById(id).classList.add('hidden')); if(!s) showToast('Usunięto PDF'); }
-    function toggleRawPdfTextBox(){ document.getElementById('rawPdfTextWrap').classList.toggle('hidden'); }
-    function updatePdfTxCategory(id,c){ const t=parsedStatementBuffer.find(x=>x.id===id); if(t){t.chosenColId=c;t.isUnknown=false;renderDetectedInflowsAndPreview();} }
-    function toggleInflowAsSalary(id,chk){ const t=parsedStatementBuffer.find(x=>x.id===id); if(t) t.isGroupPayout=!!chk; }
-    function removePdfTransactionBeforeImport(id){ parsedStatementBuffer=parsedStatementBuffer.filter(x=>x.id!==id); if(!parsedStatementBuffer.length) return clearLoadedStatementFile(true); renderDetectedInflowsAndPreview(); }
-    async function extractIngPdfTransactions(file){
-      const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise, out=[]; rawDebugLinesBuffer=[];
-      for(let p=1;p<=pdf.numPages;p++){
-        const page=await pdf.getPage(p), content=await page.getTextContent();
-        const items=content.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str.trim()}));
-        const amtToks=items.filter(i=>i.x>=360&&i.x<485).sort((a,b)=>Math.abs(b.y-a.y)>4?b.y-a.y:a.x-b.x);
-        const lines=[]; for(const t of amtToks){ const last=lines[lines.length-1]; if(last&&Math.abs(last.y-t.y)<=4.5) last.toks.push(t); else lines.push({y:t.y,toks:[t]}); }
-        for(const l of lines){
-          const m=l.toks.map(x=>x.str).join(' ').replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2})/g,'$1').match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/i);
-          if(!m) continue; const val=parseFloat(m[1].replace(',','.')); if(!isFinite(val)||!val) continue;
-          const dm=items.filter(i=>i.x<100&&Math.abs(i.y-l.y)<=26).map(i=>i.str.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/)).find(Boolean); if(!dm) continue;
-          const date=`${dm[3]}-${dm[2]}-${dm[1]}`, desc=items.filter(i=>i.x>=100&&i.x<350&&Math.abs(i.y-l.y)<=24).map(i=>i.str).join(' ').trim()||'Operacja';
-          const isPay=val>0&&(val>=2500||/paszkowski|wynagrodzeni|wypłata/i.test(desc)), cls=val<0?classifyPurchase(desc):{col:null,isUnknown:false};
-          rawDebugLinesBuffer.push(`${date} | ${val} | ${desc}`);
-          out.push({ id:'tx_'+p+'_'+Math.random().toString(36).slice(2,6), date, place:isPay?desc+' (Wypłata)':desc, signedVal:val, isGroupPayout:isPay, chosenColId:cls.col, isUnknown:cls.isUnknown, alreadyInSystem:false, occurrenceIndex:0 });
-        }
+function subscribeToCloudState() {
+  if (unsubscribeSnapshot) unsubscribeSnapshot();
+  const ref = getUserDocRef();
+  if (!ref) return;
+  unsubscribeSnapshot = ref.onSnapshot(doc => {
+    isRemoteUpdate = true;
+    try {
+      if (doc.exists && doc.data()) {
+        const p = doc.data();
+        if (p.pinCode) appState.pinCode = String(p.pinCode);
+        if (AVAILABLE_YEARS.includes(p.selectedYear)) appState.selectedYear = p.selectedYear;
+        if (p.selectedMonth >= 1 && p.selectedMonth <= 12) appState.selectedMonth = p.selectedMonth;
+        if (Array.isArray(p.customRules)) appState.customRules = p.customRules;
+        if (p.categoryNames) appState.categoryNames = p.categoryNames;
+        if (Array.isArray(p.hiddenBaseCategories)) appState.hiddenBaseCategories = p.hiddenBaseCategories;
+        if (p.months) appState.months = p.months;
       }
-      return out;
+      ensureMonth(appState.selectedYear, appState.selectedMonth);
+      renderAll();
+    } finally {
+      isRemoteUpdate = false;
     }
-    function renderDetectedInflowsAndPreview(){
-      const allCols=getAllColumns(getCurrentMonth());
-      document.getElementById('periodDiffAnalysisBox').classList.remove('hidden');
-      document.getElementById('periodDiffRangeText').textContent=`Pozycji w PDF: ${parsedStatementBuffer.length}`;
-      document.getElementById('diffMissingCountVal').textContent=String(parsedStatementBuffer.length);
-      document.getElementById('diffExistingCountVal').textContent='0';
-      const wrap=document.getElementById('detectedAllRowsWrap'); wrap.classList.remove('hidden');
-      document.getElementById('detectedAllRowsTbody').innerHTML=parsedStatementBuffer.map(tx=>`<tr class="border-t" style="border-color:var(--border)"><td class="py-1.5 px-2.5">${tx.isGroupPayout?'WYPŁATA':(tx.signedVal>0?'WPŁYW':'WYDATEK')}</td><td class="py-1.5 px-2.5">${tx.date}</td><td class="py-1.5 px-2.5 font-bold">${escapeHtml(tx.place)}</td><td class="py-1.5 px-2.5">${tx.signedVal>0?`<label><input type="checkbox" ${tx.isGroupPayout?'checked':''} onchange="toggleInflowAsSalary('${tx.id}',this.checked)" /> Wypłata</label>`:`<select onchange="updatePdfTxCategory('${tx.id}',this.value)" class="select px-2 py-1">${allCols.map(c=>`<option value="${c.id}" ${c.id===tx.chosenColId?'selected':''}>${c.name}</option>`).join('')}</select>`}</td><td class="py-1.5 px-2.5 text-right font-extrabold">${tx.signedVal>0?'+':''}${formatPLN(Math.abs(tx.signedVal))}</td><td class="py-1.5 px-2.5"><button type="button" onclick="removePdfTransactionBeforeImport('${tx.id}')" class="cursor-pointer" style="color:var(--bad);">&times;</button></td></tr>`).join('');
-    }
-    async function handleStatementFile(ev){ const f=ev.target.files?.[0]; if(!f) return; const st=document.getElementById('statementPdfStatus'); st.classList.remove('hidden'); st.textContent='Odczytuję...'; parsedStatementBuffer=await extractIngPdfTransactions(f); ['toggleRawDebugBtn','clearLoadedPdfBtn','pendingFileBadge'].forEach(id=>document.getElementById(id).classList.remove('hidden')); document.getElementById('pendingFileBadge').textContent=f.name; document.getElementById('rawPdfLinesCount').textContent=String(rawDebugLinesBuffer.length); document.getElementById('rawPdfTextContent').textContent=rawDebugLinesBuffer.join('\n'); renderDetectedInflowsAndPreview(); st.textContent=`Wczytano ${parsedStatementBuffer.length} pozycji.`; ev.target.value=''; }
-    function parseAndImportStatement(){
-      let added=0;
-      parsedStatementBuffer.forEach(tx=>{
-        const [y,m]=tx.date.split('-').map(Number), r=ensureMonth(AVAILABLE_YEARS.includes(y)?y:appState.selectedYear, (m>=1&&m<=12)?m:appState.selectedMonth);
-        const fp=makeTxFingerprint(tx.date,tx.signedVal,tx.place); if(r.importedHashes.includes(fp)) return; r.importedHashes.push(fp);
-        if(tx.isGroupPayout&&tx.signedVal>0){ r.income=sanitizeNumber(r.income+tx.signedVal); r.paydayStartDate=r.paydayStartDate||tx.date; added++; }
-        else if(tx.signedVal>0){ r.sideInflowsList.push({date:tx.date,note:tx.place,amount:tx.signedVal}); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); added++; }
-        else { r.entries[resolveValidColId(tx.chosenColId)].push({amount:Math.abs(tx.signedVal),note:tx.place,method:'card',date:tx.date}); added++; }
-      });
-      saveState(); showFileLoadedAndRefresh(`Dopisano: ${added}`);
-    }
+  }, () => {
+    showToast('Błąd połączenia z chmurą');
+  });
+}
 
-    function getColSum(r,id){ return sanitizeNumber((r.entries[id]||[]).reduce((a,b)=>a+sanitizeNumber(b.amount),0)); }
-    function setHistoryScope(s){ historyScope=s; renderHistoryTab(); }
-    function collectAllHistoryRecords(scope){
-      const keys=scope==='all'?Object.keys(appState.months).sort().reverse():[getMonthKey(appState.selectedYear,appState.selectedMonth)], list=[];
-      keys.forEach(mk=>{ const [y,m]=mk.split('-').map(Number); if(!y||!m) return; const r=ensureMonth(y,m);
-        if(r.income>0) list.push({uid:'p_'+mk,kind:'payout',monthKey:mk,date:r.paydayStartDate||mk+'-01',note:'Wypłata',amount:r.income,signedAmount:r.income,colLabel:'Wypłata'});
-        (r.sideInflowsList||[]).forEach((si,i)=>list.push({uid:'s_'+mk+'_'+i,kind:'side_inflow',monthKey:mk,idx:i,date:si.date,note:si.note,amount:si.amount,signedAmount:si.amount,colLabel:'Wpływ'}));
-        Object.keys(r.entries).forEach(cid=>(r.entries[cid]||[]).forEach((it,i)=>list.push({uid:'e_'+mk+'_'+cid+'_'+i,kind:'expense',monthKey:mk,colId:cid,idx:i,date:it.date,note:it.note,amount:it.amount,signedAmount:-it.amount,colLabel:resolveColumnLabelForMonth(r,cid),receiptImg:it.receiptImg})));
-      });
-      return list.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-    }
-    function renderHistoryTab(){
-      document.getElementById('histScopeCycleBtn').className=historyScope==='cycle'?'px-3 py-1 rounded-lg font-extrabold cursor-pointer bg-blue-600 text-white':'px-3 py-1 rounded-lg font-extrabold cursor-pointer';
-      document.getElementById('histScopeAllBtn').className=historyScope==='all'?'px-3 py-1 rounded-lg font-extrabold cursor-pointer bg-blue-600 text-white':'px-3 py-1 rounded-lg font-extrabold cursor-pointer';
-      const q=(document.getElementById('historySearchInput')?.value||'').toLowerCase(), tf=document.getElementById('historyTypeFilter')?.value||'all';
-      let list=collectAllHistoryRecords(historyScope);
-      if(tf==='receipts') list=list.filter(x=>x.receiptImg); else if(tf==='expenses') list=list.filter(x=>x.kind==='expense'); else if(tf==='inflows') list=list.filter(x=>x.signedAmount>0);
-      if(q) list=list.filter(x=>`${x.note} ${x.colLabel} ${x.date}`.toLowerCase().includes(q));
-      let eSum=0,iSum=0; list.forEach(x=>x.signedAmount<0?eSum+=x.amount:iSum+=x.amount);
-      document.getElementById('histStatCount').textContent=String(list.length);
-      document.getElementById('histStatExpenses').textContent=formatPLN(eSum);
-      document.getElementById('histStatInflows').textContent='+'+formatPLN(iSum);
-      document.getElementById('historyTimelineContainer').innerHTML=!list.length?`<div class="card-muted p-4 text-center text-xs muted">Brak wpisów</div>`:list.map(x=>`<div class="card-muted p-3 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-extrabold truncate">${escapeHtml(x.note)} <span class="muted font-semibold">• ${escapeHtml(x.colLabel)}</span></div><div class="muted text-[11px]">${x.date}</div></div><div class="flex items-center gap-2 shrink-0"><span class="font-extrabold" style="color:${x.signedAmount>0?'var(--ok)':'var(--text)'}">${x.signedAmount>0?'+':'-'}${formatPLN(x.amount)}</span>${x.kind==='expense'?`<button type="button" onclick="openEditCellItem('${x.colId}',${x.idx})" class="px-2.5 py-1 rounded-lg text-white font-bold cursor-pointer" style="background:var(--accent)">Edytuj</button>`:''}</div></div>`).join('');
-    }
-    function renderLegendTab(r,cols){
-      document.getElementById('legendCategorySelect').innerHTML=cols.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-      document.getElementById('customRulesCountLabel').textContent=`${appState.customRules.length} reguł`;
-      document.getElementById('customLegendRulesTbody').innerHTML=!appState.customRules.length?`<tr><td colspan="3" class="p-3 text-center muted">Brak reguł</td></tr>`:appState.customRules.map(x=>`<tr class="border-t" style="border-color:var(--border)"><td class="p-2 font-bold">${escapeHtml(x.keyword)}</td><td class="p-2">${escapeHtml(resolveColumnLabelForMonth(r,x.colId))}</td><td class="p-2 text-right"><button type="button" onclick="deleteCustomLegendRule('${x.id}')" class="cursor-pointer" style="color:var(--bad)">Usuń</button></td></tr>`).join('');
-      document.getElementById('builtInLegendList').innerHTML=BASE_CATEGORIES.map(b=>`<div class="card-muted p-2.5"><div class="font-extrabold">${escapeHtml(getCategoryDisplayName(b))}</div><div class="text-[11px] muted">${b.keywords}</div></div>`).join('');
-    }
-    function renderDonutChart(active,total){
-      const cv=document.getElementById('dashboardDonutChart'), em=document.getElementById('dashboardDonutEmpty');
-      if(!cv||!window.Chart) return;
-      if(!active.length||total<=0){ if(donutChartInstance){donutChartInstance.destroy();donutChartInstance=null;} cv.classList.add('hidden'); em.classList.remove('hidden'); return; }
-      cv.classList.remove('hidden'); em.classList.add('hidden');
-      if(donutChartInstance) donutChartInstance.destroy();
-      donutChartInstance=new Chart(cv,{type:'doughnut',data:{labels:active.slice(0,7).map(c=>c.name),datasets:[{data:active.slice(0,7).map(c=>c.sum),backgroundColor:active.slice(0,7).map(c=>c.hex||'#3b82f6'),borderWidth:2,borderColor:currentTheme==='dark'?'#111827':'#ffffff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}});
-    }
-    function renderAll(){
-      const r=getCurrentMonth(), cols=getAllColumns(r), mTitle=getMonthTitle(appState.selectedYear,appState.selectedMonth);
+function loginWithFirebase() {
+  const email = document.getElementById('loginEmailInput').value.trim();
+  const pass = document.getElementById('loginPasswordInput').value;
+  const err = document.getElementById('authErrorMsg');
+  err.classList.add('hidden');
+  if (!email || !pass) {
+    err.textContent = 'Wpisz login i hasło';
+    err.classList.remove('hidden');
+    return;
+  }
+  auth.signInWithEmailAndPassword(email, pass)
+    .then(() => { document.getElementById('loginPasswordInput').value = ''; })
+    .catch((e) => {
+      err.textContent = e?.message || 'Błędny login lub hasło';
+      err.classList.remove('hidden');
+    });
+}
+
+function lockPanel() {
+  closeSidebar();
+  if (unsubscribeSnapshot) {
+    unsubscribeSnapshot();
+    unsubscribeSnapshot = null;
+  }
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(u => {
+  revealAuthForm();
+  if (u) {
+    currentUser = u;
+    document.getElementById('lockScreen').classList.add('hidden');
+    subscribeToCloudState();
+  } else {
+    currentUser = null;
+    document.getElementById('lockScreen').classList.remove('hidden');
+  }
+});
+
+function updateCategoryEntryField(colId, idx, field, value) {
+  const item = getCurrentMonth().entries[colId]?.[idx];
+  if (!item) return;
+  if (field === 'note') item.note = String(value || '').trim();
+  if (field === 'date') item.date = value;
+  if (field === 'amount') {
+    const parsed = parseAmount(value);
+    if (parsed !== null) item.amount = parsed;
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleCategoryEntryMethod(colId, idx) {
+  const item = getCurrentMonth().entries[colId]?.[idx];
+  if (!item) return;
+  item.method = item.method === 'cash' ? 'card' : 'cash';
+  saveState();
+  renderAll();
+}
+
+function deleteCategoryEntryRow(colId, idx) {
+  const list = getCurrentMonth().entries[colId];
+  if (!list) return;
+  list.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function renderAll() {
+  const r = getCurrentMonth();
+  const cols = getAllColumns(r);
+  const mTitle = getMonthTitle(appState.selectedYear, appState.selectedMonth);
+
+  document.getElementById('monthSelect').value = String(appState.selectedMonth);
+  document.getElementById('yearSelect').value = String(appState.selectedYear);
+  document.getElementById('cycleStartDateInput').value = r.paydayStartDate || '';
+  document.getElementById('cycleEndDateInput').value = r.nextPaydayDate || '';
+  document.getElementById('cycleRangeText').textContent = r.paydayStartDate
+    ? `${mTitle}: od ${r.paydayStartDate}${r.nextPaydayDate ? ' do ' + r.nextPaydayDate : ''}`
+    : `${mTitle}`;
+
+  let total = 0, cash = 0, card = 0, cnt = 0;
+  cols.forEach(c => (r.entries[c.id] || []).forEach(it => {
+    const v = sanitizeNumber(it.amount);
+    total += v;
+    if (it.method === 'cash') cash += v;
+    else card += v;
+    cnt++;
+  }));
+
+  document.getElementById('badge-entries-count').textContent = String(cnt);
+  document.getElementById('badge-history-count').textContent = String(collectAllHistoryRecords('all').length);
+  document.getElementById('badge-rules-count').textContent = String(appState.customRules.length);
+  document.getElementById('topBarSubtitle').textContent = `${mTitle} • ${formatPLN(total)}`;
+  document.getElementById('dashTotalSpent').textContent = formatPLN(total);
+  document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(cash)} • Karta: ${formatPLN(card)}`;
+  document.getElementById('dashCycleInflows').textContent = formatPLN(r.cycleInflows || 0);
+  document.getElementById('dashIncomeVal').textContent = formatPLN(r.income);
+
+  const bal = sanitizeNumber((r.income || 0) + (r.cycleInflows || 0) - total);
+  const balEl = document.getElementById('dashBalanceVal');
+  balEl.textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
+  balEl.style.color = bal >= 0 ? 'var(--ok)' : 'var(--bad)';
+  document.getElementById('dashBalanceSub').textContent = `Wpisów: ${cnt}`;
+
+  document.getElementById('dashSideInflowsTotalBadge').textContent = '+' + formatPLN(r.cycleInflows || 0);
+  document.getElementById('dashSideInflowsList').innerHTML = !(r.sideInflowsList || []).length
+    ? `<div class="py-1.5 muted">Brak wpływów</div>`
+    : r.sideInflowsList.map((s, i) => (
+        `<div onclick="openSideInflowModal(${i})" class="py-1.5 flex justify-between cursor-pointer">` +
+        `<span><strong>${escapeHtml(s.note)}</strong> <span class="muted">${s.date}</span></span>` +
+        `<span class="font-extrabold" style="color:var(--ok)">+${formatPLN(s.amount)}</span></div>`
+      )).join('');
+
+  const active = cols.map(c => ({ ...c, sum: getColSum(r, c.id) })).filter(c => c.sum > 0).sort((a, b) => b.sum - a.sum);
+  renderDonutChart(active, total);
+
+  document.getElementById('dashBreakdownBars').innerHTML = (!active.length || total <= 0)
+    ? `<div class="text-xs muted">Brak wydatków</div>`
+    : active.map(c => {
+        const pct = Math.min(100, Math.round(c.sum / total * 100));
+        return `<div data-strip-id="${escapeHtml(c.id)}" class="cursor-pointer js-open-strip">` +
+          `<div class="flex justify-between text-xs mb-1"><span class="font-bold">${escapeHtml(c.name)}</span>` +
+          `<span class="font-extrabold">${formatPLN(c.sum)} (${pct}%)</span></div>` +
+          `<div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--surface-2)">` +
+          `<div class="h-full rounded-full" style="width:${pct}%;background:${c.hex}"></div></div></div>`;
+      }).join('');
+
+  if (!cols.some(c => c.id === appState.activeStripId)) appState.activeStripId = cols[0]?.id || '';
+
+  const stripsEl = document.getElementById('categoryStripsContainer');
+  stripsEl.innerHTML = cols.map(c => {
+    const activeBorder = appState.activeStripId === c.id ? 'border-color:var(--accent)' : '';
+    return `<div data-strip-id="${escapeHtml(c.id)}" class="card p-3 flex items-center justify-between gap-2 cursor-pointer js-select-strip" style="${activeBorder}">` +
+      `<div class="min-w-0"><div class="text-xs font-extrabold truncate">${escapeHtml(c.name)}</div>` +
+      `<div class="text-[11px] muted">${(r.entries[c.id] || []).length} poz.</div></div>` +
+      `<div class="flex items-center gap-1.5 shrink-0"><span class="text-xs font-extrabold">${formatPLN(getColSum(r, c.id))}</span>` +
+      `<button type="button" data-col-id="${escapeHtml(c.id)}" class="card-muted w-7 h-7 text-xs cursor-pointer js-rename-col">&#9998;</button>` +
+      `<button type="button" data-col-id="${escapeHtml(c.id)}" class="card-muted w-7 h-7 text-xs cursor-pointer js-delete-col" style="color:var(--bad)">&times;</button></div></div>`;
+  }).join('');
+
+  const col = cols.find(c => c.id === appState.activeStripId);
+  const cardEl = document.getElementById('activeCategoryTableCard');
+  const tbodyEl = document.getElementById('activeCategoryTbody');
+
+  if (!col) {
+    cardEl.classList.add('hidden');
+  } else {
+    cardEl.classList.remove('hidden');
+    document.getElementById('activeTableTitle').textContent = col.name;
+    const items = r.entries[col.id] || [];
+    tbodyEl.innerHTML = !items.length
+      ? `<tr><td colspan="6" class="sheet-td text-center muted">Brak wpisów</td></tr>`
+      : items.map((it, i) => {
+          const badge = it.method === 'cash'
+            ? '<span class="cash-badge">Gotówka</span>'
+            : '<span class="card-badge">Karta</span>';
+          const amtStr = sanitizeNumber(it.amount).toFixed(2).replace('.', ',');
+          return `<tr data-col-id="${escapeHtml(col.id)}" data-idx="${i}">` +
+            `<td class="sheet-td sheet-td-lp text-center muted">${i + 1}</td>` +
+            `<td class="sheet-td sheet-td-note"><input type="text" value="${escapeHtml(it.note || '')}" class="input w-full px-2 py-1 text-xs font-bold js-row-note" /></td>` +
+            `<td class="sheet-td"><input type="date" value="${escapeHtml(it.date || '')}" class="input px-2 py-1 text-xs js-row-date" /></td>` +
+            `<td class="sheet-td"><button type="button" class="cursor-pointer js-row-method">${badge}</button></td>` +
+            `<td class="sheet-td text-right"><input type="text" value="${amtStr}" class="input w-24 px-2 py-1 text-right text-xs font-extrabold js-row-amount" /></td>` +
+            `<td class="sheet-td sheet-td-actions text-center">` +
+            `<button type="button" class="px-2 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer js-row-edit" style="background:var(--accent)">Edytuj</button>` +
+            `<button type="button" class="card-muted px-2 py-1 text-xs font-bold cursor-pointer js-row-del" style="color:var(--bad)">&times;</button></td></tr>`;
+        }).join('');
+    document.getElementById('activeCategorySumCell').textContent = formatPLN(
+      items.reduce((a, b) => a + sanitizeNumber(b.amount), 0)
+    );
+  }
+
+  document.querySelectorAll('.js-open-strip').forEach(el => {
+    el.onclick = () => { appState.activeStripId = el.dataset.stripId; switchTab('categories'); };
+  });
+  stripsEl.querySelectorAll('.js-select-strip').forEach(el => {
+    el.onclick = () => { appState.activeStripId = el.dataset.stripId; renderAll(); };
+  });
+  stripsEl.querySelectorAll('.js-rename-col').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); openRenameTableModal(el.dataset.colId); };
+  });
+  stripsEl.querySelectorAll('.js-delete-col').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); openDeleteTableModal(el.dataset.colId); };
+  });
+  tbodyEl.querySelectorAll('tr[data-col-id]').forEach(tr => {
+    const cId = tr.dataset.colId;
+    const idx = Number(tr.dataset.idx);
+    tr.querySelector('.js-row-note')?.addEventListener('change', e => updateCategoryEntryField(cId, idx, 'note', e.target.value));
+    tr.querySelector('.js-row-date')?.addEventListener('change', e => updateCategoryEntryField(cId, idx, 'date', e.target.value));
+    tr.querySelector('.js-row-method')?.addEventListener('click', () => toggleCategoryEntryMethod(cId, idx));
+    tr.querySelector('.js-row-amount')?.addEventListener('change', e => updateCategoryEntryField(cId, idx, 'amount', e.target.value));
+    tr.querySelector('.js-row-edit')?.addEventListener('click', () => openEditCellItem(cId, idx));
+    tr.querySelector('.js-row-del')?.addEventListener('click', () => deleteCategoryEntryRow(cId, idx));
+  });
+
+  renderHistoryTab();
+  renderLegendTab(r, cols);
+  document.getElementById('sumsTableWrap').innerHTML =
+    `<table class="w-full text-xs"><thead><tr><th class="py-2 px-3 text-left muted">Tabela</th><th class="py-2 px-3 text-right muted">Suma</th></tr></thead><tbody>` +
+    cols.map(c => `<tr class="border-t" style="border-color:var(--border)"><td class="py-2 px-3 font-bold">${escapeHtml(c.name)}</td><td class="py-2 px-3 text-right font-extrabold">${formatPLN(getColSum(r, c.id))}</td></tr>`).join('') +
+    `</tbody></table>`;
+}      const r=getCurrentMonth(), cols=getAllColumns(r), mTitle=getMonthTitle(appState.selectedYear,appState.selectedMonth);
       document.getElementById('monthSelect').value=String(appState.selectedMonth); document.getElementById('yearSelect').value=String(appState.selectedYear);
       document.getElementById('cycleStartDateInput').value=r.paydayStartDate||''; document.getElementById('cycleEndDateInput').value=r.nextPaydayDate||'';
       document.getElementById('cycleRangeText').textContent=r.paydayStartDate?`${mTitle}: od ${r.paydayStartDate}${r.nextPaydayDate?' do '+r.nextPaydayDate:''}`:`${mTitle}`;
