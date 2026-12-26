@@ -1140,7 +1140,7 @@
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const rec = currentMonth();
       const rows = [['Tabela','Kwota','Metoda','Opis','Data']];
-      getColumns(rec).forEach(c => (rec.entries[c.id] || []).forEach(it => rows.push([c.name, sanitizeNum(it.amount).toFixed(2).replace('.', ','), it.method || '', `"${String(it.note || '').replace(/"/g, '""')}"`, it.date || '']));
+      getColumns(rec).forEach(c => (rec.entries[c.id] || []).forEach(it => rows.push([c.name, sanitizeNum(it.amount).toFixed(2).replace('.', ','), it.method || '', `"${String(it.note || '').replace(/"/g, '""')}"`, it.date || ''])));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.join(';')).join('\n')], { type: 'text/csv;charset=utf-8;' }));
       a.download = `Wydatki_${appState.selectedYear}_${appState.selectedMonth}.csv`;
