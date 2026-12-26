@@ -9,10 +9,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f4f6f9;
       color: #0f172a;
       margin: 0;
@@ -79,9 +79,76 @@
       color: #15803d;
       border: 1px solid #bbf7d0;
     }
+  
+    /* ===== Wygląd v6 ===== */
+    :root { color-scheme: light; --bg:#f3f5f9; --card:#ffffff; --soft:#f6f8fb; --line:#e3e8f0; --ink:#111b30; --mute:#5b6880; --accent:#2f62e9; }
+    :root[data-theme="dark"] { color-scheme: dark; --bg:#0d1424; --card:#162036; --soft:#1c2842; --line:#2a3857; --ink:#eef2fb; --mute:#a3b0cb; --accent:#5b86ff; }
+    body { background: radial-gradient(900px 500px at 100% -10%, rgba(47,98,233,.14), transparent 70%), var(--bg); background-attachment: fixed; color: var(--ink); }
+    body.locked > header, body.locked > main, body.locked > #sidebarDrawer, body.locked > #bottomNav { display: none; }
+    header { background: color-mix(in srgb, var(--card) 82%, transparent) !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    main .rounded-2xl { border-radius: 20px; }
+    main > section > div.bg-white, #sidebarDrawer { box-shadow: 0 14px 34px -22px rgba(10,20,50,.45); }
+    #tab-dashboard > div:nth-child(2) > div:nth-child(4) { order:-1; grid-column: 1 / -1; background: linear-gradient(120deg,#17264d,#2f62e9) !important; border:0; padding: 24px; }
+    #tab-dashboard > div:nth-child(2) > div:nth-child(4) div { color:#fff !important; }
+    #dashBalanceVal { font-size: 2.6rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    @media (min-width:1024px) { #tab-dashboard > div:nth-child(2) { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+    .sheet-th { background: var(--soft); color: var(--mute); border-color: var(--line); }
+    .sheet-td { border-color: var(--line); }
+    .sheet-sum-td { background: var(--soft); color: var(--ink); border-color: var(--line); }
+    .login-bg { background: radial-gradient(700px 500px at 15% 10%, #2f62e955, transparent 70%), radial-gradient(600px 500px at 90% 90%, #19a98b40, transparent 70%), var(--bg); }
+    .login-card { background: color-mix(in srgb, var(--card) 85%, transparent); border:1px solid var(--line); border-radius:28px; backdrop-filter: blur(20px); box-shadow: 0 30px 70px -30px #0008; color: var(--ink); }
+    .login-input { display:block; width:100%; margin-top:6px; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background: var(--soft); color: var(--ink); font-size:16px; }
+    .login-btn { width:100%; padding:14px; border-radius:14px; background: var(--accent); color:#fff; font-weight:800; }
+    .sync-pill { font-size:11px; font-weight:700; padding:5px 9px; border-radius:99px; border:1px solid var(--line); color: var(--mute); }
+    .sync-pill[data-kind="ok"] { color:#139a6b; } .sync-pill[data-kind="warn"] { color:#c98608; } .sync-pill[data-kind="bad"] { color:#e0445a; }
+    .theme-btn { width:36px; height:36px; border-radius:12px; border:1px solid var(--line); background: var(--card); color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #bottomNav { display:none; }
+
+    :root[data-theme="dark"] :is(.bg-white, [class*="bg-white/"]) { background-color: var(--card) !important; }
+    :root[data-theme="dark"] :is([class~="bg-slate-50"], [class*="bg-slate-50/"], .bg-slate-100) { background-color: var(--soft) !important; }
+    :root[data-theme="dark"] :is([class*="border-slate-"], [class*="divide-slate-"] > *) { border-color: var(--line) !important; }
+    :root[data-theme="dark"] :is(.text-slate-900, .text-slate-800, .text-slate-700) { color: var(--ink) !important; }
+    :root[data-theme="dark"] :is(.text-slate-600, .text-slate-500, .text-slate-400) { color: var(--mute) !important; }
+    :root[data-theme="dark"] :is(input, select, textarea) { background-color: var(--soft); color: var(--ink); border-color: var(--line); }
+    :root[data-theme="dark"] :is([class~="bg-blue-50"], [class*="bg-blue-50/"], .bg-blue-100, [class*="bg-sky-50"], [class*="bg-indigo-50"]) { background-color: rgba(91,134,255,.14) !important; }
+    :root[data-theme="dark"] :is([class*="bg-emerald-50"], [class*="bg-emerald-100"], [class*="bg-teal-50"], .cash-badge) { background-color: rgba(38,194,140,.14) !important; }
+    :root[data-theme="dark"] :is([class*="bg-amber-50"], [class*="bg-amber-100"], .bg-amber-200) { background-color: rgba(240,176,50,.14) !important; }
+    :root[data-theme="dark"] :is([class*="bg-rose-50"], [class*="bg-violet-50"], .bg-violet-100) { background-color: rgba(190,120,220,.15) !important; }
+    :root[data-theme="dark"] :is([class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"]):not(.text-white) { color:#a9c0ff !important; }
+    :root[data-theme="dark"] :is([class*="text-emerald-"], [class*="text-teal-"], .cash-badge) { color:#6fe0b6 !important; }
+    :root[data-theme="dark"] [class*="text-amber-"] { color:#ffd27a !important; }
+    :root[data-theme="dark"] [class*="text-rose-"] { color:#ff9cab !important; }
+    :root[data-theme="dark"] [class*="text-violet-"] { color:#d3b6ff !important; }
+
+    @media (max-width: 700px) {
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      header > div + div { display:none; }
+      #toast { bottom: 90px; }
+      #bottomNav { display:flex; position:fixed; z-index:30; left:0; right:0; bottom:0; justify-content:space-around; align-items:center; padding:8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--card); border-top:1px solid var(--line); }
+      #bottomNav button { flex:1; font-size:12px; font-weight:700; color: var(--mute); min-height:44px; }
+      #bottomNav button.on { color: var(--accent); }
+      #bottomNav .plus { flex:0 0 52px; height:52px; border-radius:18px; background: var(--accent); color:#fff; font-size:28px; }
+      #activeCategoryTableCard thead { display:none; }
+      #activeCategoryTableCard :is(table, tbody, tfoot) { display:block; width:100%; }
+      #activeCategoryTbody tr { display:flex; flex-wrap:wrap; align-items:center; padding:8px; border-bottom:6px solid var(--line); }
+      #activeCategoryTbody td { border:0; min-height:0; }
+      #activeCategoryTbody td:first-child { display:none; }
+      #activeCategoryTbody td:nth-child(2) { width:100%; }
+      #activeCategoryTbody td:last-child { margin-left:auto; }
+      #activeCategoryTbody td[colspan] { width:100%; }
+      #activeCategoryTableCard tfoot tr { display:flex; justify-content:space-between; }
+      #activeCategoryTableCard tfoot td { border:0; flex:0 0 auto; }
+      #activeCategoryTableCard tfoot td:is(:first-child, :last-child) { display:none; }
+    }
+
   </style>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>document.documentElement.dataset.theme=(function(){try{return localStorage.getItem('wydatki_theme')||'dark'}catch(e){return 'dark'}})();</script>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col locked">
 
   <!-- BANER NA ŚRODKU EKRANU PO ZATWIERDZENIU PLIKU -->
   <div id="centerLoadedBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
@@ -92,41 +159,22 @@
   </div>
 
   <!-- EKRAN LOGOWANIA -->
-  <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
-      <div class="mx-auto w-14 h-14 rounded-2xl bg-[#1d63ed] shadow-lg shadow-blue-600/30 flex items-center justify-center text-white">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-        </svg>
-      </div>
-
+  <div id="lockScreen" class="login-bg fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="login-card w-full max-w-[380px] px-7 py-8 space-y-4">
       <div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.5</p>
+        <h1 class="text-3xl font-extrabold tracking-tight">Wydatki</h1>
+        <p class="text-sm opacity-70 mt-1">Zaloguj się, aby zobaczyć swój budżet.</p>
       </div>
-
-      <div class="space-y-3">
-        <input
-          type="password"
-          id="pinLoginInput"
-          inputmode="numeric"
-          maxlength="8"
-          placeholder="••••"
-          autocomplete="off"
-          onkeydown="if(event.key==='Enter') unlockPanel()"
-          class="pin-dots-input w-full h-14 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-center text-2xl font-bold text-slate-800 bg-white"
-        />
-
-        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600">Błędny PIN</p>
-
-        <button
-          type="button"
-          onclick="unlockPanel()"
-          class="w-full py-3.5 rounded-2xl bg-[#0b1324] hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
-        >
-          Odblokuj panel
-        </button>
-      </div>
+      <label class="block text-sm font-bold">E-mail
+        <input type="email" id="loginEmail" autocomplete="username" class="login-input" />
+      </label>
+      <label class="block text-sm font-bold">Hasło
+        <input type="password" id="loginPass" autocomplete="current-password" class="login-input" onkeydown="if(event.key==='Enter') loginCloud()" />
+      </label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="rememberChk" class="w-4 h-4" /> Zapamiętaj mnie na tym urządzeniu</label>
+      <p id="loginMsg" role="alert" class="text-sm font-semibold empty:hidden"></p>
+      <button type="button" id="loginBtn" onclick="loginCloud()" class="login-btn">Zaloguj się</button>
+      <button type="button" onclick="resetPassword()" class="w-full text-sm underline opacity-70">Nie pamiętam hasła</button>
     </div>
   </div>
 
@@ -144,7 +192,7 @@
           </div>
           <div>
             <div class="text-base font-extrabold text-slate-900 leading-tight">Wydatki</div>
-            <div class="text-xs font-medium text-slate-400">System v5.5</div>
+            <div class="text-xs font-medium text-slate-400">System v6.0</div>
           </div>
         </div>
         <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 text-xl font-bold cursor-pointer">&times;</button>
@@ -219,7 +267,7 @@
         <button type="button" onclick="openPinSettingsModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span>Zmień PIN</span>
+            <span>Konto i hasło</span>
           </span>
         </button>
       </div>
@@ -249,8 +297,7 @@
       </div>
 
       <div class="flex items-center justify-between px-1 pt-1 text-xs font-semibold">
-        <button type="button" onclick="lockPanel()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Zablokuj PIN</button>
-        <button type="button" onclick="wipeAllSystemData()" class="text-rose-600 hover:text-rose-700 cursor-pointer">Wyzeruj wszystko</button>
+        <button type="button" onclick="logoutCloud()" class="text-slate-500 hover:text-slate-900 cursor-pointer">Wyloguj</button>
       </div>
     </div>
   </aside>
@@ -284,6 +331,8 @@
           <button type="button" onclick="stepMonth(1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold border border-slate-200 cursor-pointer">&gt;</button>
         </div>
 
+        <span id="syncStatus" class="sync-pill">Łączę…</span>
+        <button type="button" onclick="toggleTheme()" class="theme-btn" aria-label="Przełącz tryb jasny i ciemny">◐</button>
         <button
           type="button"
           onclick="switchTab('receipt')"
@@ -307,6 +356,14 @@
     </div>
   </header>
 
+  <nav id="bottomNav">
+    <button type="button" data-t="dashboard" onclick="switchTab('dashboard')">Pulpit</button>
+    <button type="button" data-t="categories" onclick="switchTab('categories')">Tabele</button>
+    <button type="button" data-t="receipt" onclick="switchTab('receipt')" class="plus" aria-label="Dodaj paragon">+</button>
+    <button type="button" data-t="history" onclick="switchTab('history')">Historia</button>
+    <button type="button" onclick="openSidebar()">Więcej</button>
+  </nav>
+
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
@@ -315,9 +372,9 @@
     <section id="tab-dashboard" class="space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty Grupa Paszkowski do kolejnej wypłaty</div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cykl od wypłaty do kolejnej wypłaty</div>
           <div id="cycleRangeText" class="text-sm font-extrabold text-slate-900 mt-0.5">Brak wypłaty dla wybranego miesiąca</div>
-          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Przelew od Grupa Paszkowski otwiera nowy okres i zamyka poprzedni dzień przed sobą.</div>
+          <div id="cycleHintText" class="text-xs text-slate-500 mt-0.5">Przelew od pracodawcy otwiera nowy okres i zamyka poprzedni dzień przed sobą.</div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <label class="font-semibold text-slate-600">Wypłata (start):</label>
@@ -344,7 +401,7 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <div class="text-xs font-semibold text-slate-500">Wypłata (Grupa Paszkowski)</div>
+          <div class="text-xs font-semibold text-slate-500">Wypłata</div>
           <div id="dashIncomeVal" class="mt-1.5 text-2xl font-extrabold text-blue-600">0,00 zł</div>
           <div class="mt-1.5 flex items-center gap-1.5">
             <input type="text" id="dashIncomeInput" placeholder="Edytuj wypłatę..." onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="w-32 px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-slate-50" />
@@ -1037,17 +1094,24 @@
     </div>
   </div>
 
-  <!-- MODAL: ZMIANA PIN -->
+  <!-- MODAL: KONTO I HASŁO -->
   <div id="pinSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Zmień PIN</h3>
-        <button type="button" onclick="closePinSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <h3 class="text-base font-extrabold text-slate-900">Konto i hasło</h3>
+        <button type="button" onclick="closePinSettingsModal()" class="text-slate-400 text-xl font-bold">&times;</button>
       </div>
-      <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Nowy PIN (4-8 cyfr)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold" />
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closePinSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Anuluj</button>
-        <button type="button" onclick="saveNewPin()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Zapisz</button>
+      <p id="accountEmail" class="text-xs text-slate-500"></p>
+      <input type="password" id="curPass" autocomplete="current-password" placeholder="Obecne hasło" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+      <input type="password" id="newPass" autocomplete="new-password" placeholder="Nowe hasło (min. 8 znaków)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+      <input type="password" id="newPass2" autocomplete="new-password" placeholder="Powtórz nowe hasło" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+      <p id="passMsg" role="alert" class="text-xs font-bold text-slate-700"></p>
+      <button type="button" onclick="changePassword()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">Zmień hasło</button>
+      <div class="border-t border-slate-200 pt-3 space-y-2">
+        <p class="text-xs text-slate-500">Dane do rozpoznawania wyciągu. Zapisują się tylko na Twoim koncie.</p>
+        <input type="text" id="cfgEmployer" placeholder="Firma, która płaci wypłatę" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+        <input type="text" id="cfgOwner" placeholder="Twoje imię i nazwisko z wyciągu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+        <button type="button" onclick="savePrivateCfg()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">Zapisz dane</button>
       </div>
     </div>
   </div>
@@ -1084,7 +1148,7 @@
     const DEFAULT_MONTH = NOW.getMonth() + 1;
 
     let appState = {
-      pinCode: '1234',
+      privateCfg: { employer: '', owner: '' },
       activeTab: 'dashboard',
       activeStripId: 'jedzenie',
       selectedYear: DEFAULT_YEAR,
@@ -1259,18 +1323,21 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          pinCode: appState.pinCode,
-          selectedYear: appState.selectedYear,
-          selectedMonth: appState.selectedMonth,
-          customRules: appState.customRules || [],
-          categoryNames: appState.categoryNames || {},
-          hiddenBaseCategories: appState.hiddenBaseCategories || [],
-          months: appState.months
-        }));
+        if (rememberDevice()) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            selectedYear: appState.selectedYear,
+            selectedMonth: appState.selectedMonth,
+            customRules: appState.customRules || [],
+            categoryNames: appState.categoryNames || {},
+            hiddenBaseCategories: appState.hiddenBaseCategories || [],
+            privateCfg: appState.privateCfg,
+            months: appState.months
+          }));
+        }
       } catch (e) {
         showToast('Uwaga: pamięć przeglądarki pełna! Zrób kopię JSON.');
       }
+      scheduleCloudPush();
     }
 
     function loadState() {
@@ -1285,7 +1352,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed) {
-          if (parsed.pinCode) appState.pinCode = String(parsed.pinCode);
+          if (parsed.privateCfg) appState.privateCfg = parsed.privateCfg;
           if (AVAILABLE_YEARS.includes(parsed.selectedYear)) appState.selectedYear = parsed.selectedYear;
           if (parsed.selectedMonth >= 1 && parsed.selectedMonth <= 12) appState.selectedMonth = parsed.selectedMonth;
           if (Array.isArray(parsed.customRules)) appState.customRules = parsed.customRules;
@@ -1303,7 +1370,6 @@
         version: '5.5',
         exportedAt: new Date().toISOString(),
         data: {
-          pinCode: appState.pinCode,
           selectedYear: appState.selectedYear,
           selectedMonth: appState.selectedMonth,
           customRules: appState.customRules || [],
@@ -1333,7 +1399,6 @@
           if (!stateObj || typeof stateObj.months !== 'object') {
             throw new Error('Nieprawidłowy format pliku');
           }
-          if (stateObj.pinCode) appState.pinCode = String(stateObj.pinCode);
           if (AVAILABLE_YEARS.includes(stateObj.selectedYear)) appState.selectedYear = stateObj.selectedYear;
           if (stateObj.selectedMonth >= 1 && stateObj.selectedMonth <= 12) appState.selectedMonth = stateObj.selectedMonth;
           if (Array.isArray(stateObj.customRules)) appState.customRules = stateObj.customRules;
@@ -1352,42 +1417,323 @@
       ev.target.value = '';
     }
 
-    function wipeAllSystemData() {
-      if (!confirm('Na pewno wyzerować WSZYSTKIE zapisane miesiące, tabele i paragony?')) return;
-      closeSidebar();
-      appState.months = {};
-      appState.categoryNames = {};
-      appState.hiddenBaseCategories = [];
-      localStorage.removeItem(STORAGE_KEY);
-      ensureMonth(appState.selectedYear, appState.selectedMonth);
-      renderAll();
-      showToast('Wyzerowano wszystkie dane — system jest pusty');
+    /* =========================================================================
+       LOGOWANIE I SYNCHRONIZACJA (FIREBASE)
+       ========================================================================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
+      authDomain: "wydatki-712c9.firebaseapp.com",
+      projectId: "wydatki-712c9",
+      storageBucket: "wydatki-712c9.firebasestorage.app",
+      messagingSenderId: "520594225589",
+      appId: "1:520594225589:web:d72deff359c01b471841fc"
+    };
+    const REMEMBER_KEY = 'wydatki_remember';
+    const BASE_KEY = 'wydatki_sync_base';
+    const LEGACY_KEYS = ['wydatki_ing_v5_4_full_table_edit', 'wydatki_ing_v5_3_table_mgmt', 'wydatki_ing_v5_2_safe_merge',
+      'wydatki_ing_v5_1_readable_dedup', 'wydatki_ing_v5_0_full_edit', 'wydatki_ing_v4_9_legend'];
+
+    let fbAuth = null, cloudCol = null, cloudUnsub = null;
+    let cloudReady = false, pushTimer = null, pending = 0, pushFailed = false;
+    let syncBase = {};
+    const knownImages = new Set();
+    const imageData = {};
+
+    function rememberDevice() {
+      try { return localStorage.getItem(REMEMBER_KEY) === '1'; } catch (e) { return false; }
+    }
+    function payoutTag() {
+      const words = (appState.privateCfg.employer || '').trim().toLowerCase().split(/\s+/);
+      return (words[words.length - 1] || 'wyplata') + '_cykl';
+    }
+    function isEmployerText(text) {
+      const tag = payoutTag().replace(/_cykl$/, '');
+      return !!(appState.privateCfg.employer || '').trim() && String(text).toLowerCase().includes(tag);
+    }
+    function ownerNameRegex() {
+      const words = (appState.privateCfg.owner || '').trim().split(/\s+/).filter(Boolean)
+        .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      return words.length ? new RegExp('Od\\s+' + words.join('\\s+'), 'gi') : /(?!)/g;
     }
 
-    function unlockPanel() {
-      const inp = document.getElementById('pinLoginInput');
-      const err = document.getElementById('pinErrorMsg');
-      if (inp.value === appState.pinCode) {
-        err.classList.add('hidden');
-        inp.value = '';
-        document.getElementById('lockScreen').classList.add('hidden');
-        renderAll();
+    function hashText(str) {
+      let a = 5381, b = 52711;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        a = (a * 33 ^ c) >>> 0;
+        b = (b * 31 + c) >>> 0;
+      }
+      return a.toString(36) + b.toString(36) + str.length.toString(36);
+    }
+
+    /* Obraz bieżącego stanu w postaci dokumentów chmury */
+    function buildDocs() {
+      const docs = {
+        meta: JSON.stringify({
+          customRules: appState.customRules || [],
+          categoryNames: appState.categoryNames || {},
+          hiddenBaseCategories: appState.hiddenBaseCategories || [],
+          privateCfg: appState.privateCfg
+        })
+      };
+      Object.keys(appState.months).sort().forEach(k => {
+        docs['m_' + k] = JSON.stringify(appState.months[k], (key, val) => {
+          if (key === 'receiptImg' && typeof val === 'string' && val.startsWith('data:')) {
+            const id = 'img_' + hashText(val);
+            imageData[id] = val;
+            return id;
+          }
+          return val;
+        });
+      });
+      return docs;
+    }
+
+    function isBlankDoc(id, json) {
+      const o = JSON.parse(json);
+      if (id === 'meta') {
+        return !o.customRules.length && !Object.keys(o.categoryNames).length && !o.hiddenBaseCategories.length
+          && !o.privateCfg.employer && !o.privateCfg.owner;
+      }
+      return !o.income && !o.paydayStartDate && !o.nextPaydayDate && !(o.sideInflowsList || []).length
+        && !(o.customColumns || []).length && !(o.importedHashes || []).length
+        && !Object.values(o.entries || {}).some(list => list.length);
+    }
+
+    function applyDoc(id, json, images) {
+      const obj = JSON.parse(json, (key, val) =>
+        (key === 'receiptImg' && typeof val === 'string' && images[val]) ? images[val] : val);
+      if (id === 'meta') {
+        Object.assign(appState, obj);
       } else {
-        err.classList.remove('hidden');
-        inp.value = '';
-        inp.focus();
+        const [y, m] = id.slice(2).split('-').map(Number);
+        appState.months[id.slice(2)] = obj;
+        ensureMonth(y, m);
       }
     }
 
-    function lockPanel() {
+    function saveBase() {
+      try { if (rememberDevice()) localStorage.setItem(BASE_KEY, JSON.stringify(syncBase)); } catch (e) {}
+    }
+
+    function setSyncStatus(text, kind) {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.dataset.kind = kind;
+    }
+
+    function updateStatus() {
+      if (!navigator.onLine) setSyncStatus('Offline', 'warn');
+      else if (pushFailed) setSyncStatus('Błąd zapisu', 'bad');
+      else if (pending > 0 || !cloudReady) setSyncStatus('Zapisuję…', 'warn');
+      else setSyncStatus('Zapisano w chmurze', 'ok');
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudReady) return;
+      clearTimeout(pushTimer);
+      setSyncStatus('Zapisuję…', 'warn');
+      pushTimer = setTimeout(pushNow, 700);
+    }
+
+    function trackWrite(promise, done) {
+      pending++;
+      return promise.then(() => { pending--; done(); saveBase(); updateStatus(); })
+        .catch(() => { pending--; pushFailed = true; updateStatus(); });
+    }
+
+    async function pushNow() {
+      clearTimeout(pushTimer);
+      if (!cloudReady || !cloudCol) return;
+      pushFailed = false;
+      const docs = buildDocs();
+      const jobs = [];
+      Object.keys(docs).forEach(id => {
+        const h = hashText(docs[id]);
+        if (syncBase[id] === h || (!syncBase[id] && isBlankDoc(id, docs[id]))) return;
+        (docs[id].match(/img_[a-z0-9]+/g) || []).forEach(img => {
+          if (imageData[img] && !knownImages.has(img)) {
+            knownImages.add(img);
+            jobs.push(trackWrite(cloudCol.doc(img).set({ data: imageData[img] }), () => {})
+              .then(() => { if (pushFailed) knownImages.delete(img); }));
+          }
+        });
+        jobs.push(trackWrite(cloudCol.doc(id).set({ json: docs[id] }), () => { syncBase[id] = h; }));
+      });
+      Object.keys(syncBase).forEach(id => {
+        if (!docs[id]) jobs.push(trackWrite(cloudCol.doc(id).delete(), () => { delete syncBase[id]; }));
+      });
+      updateStatus();
+      await Promise.all(jobs);
+    }
+
+    function openApp() {
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.body.classList.remove('locked');
+      renderAll();
+    }
+
+    function onCloudSnapshot(snap) {
+      if (!cloudReady && snap.metadata.fromCache) return;
+      const remote = {}, images = {};
+      snap.docs.forEach(d => {
+        if (d.id.startsWith('img_')) {
+          images[d.id] = d.data().data;
+          knownImages.add(d.id);
+        } else if (!d.metadata.hasPendingWrites) {
+          remote[d.id] = d.data().json;
+        }
+      });
+      const first = !cloudReady;
+      const local = buildDocs();
+      const ids = Object.keys(remote);
+
+      if (first && !Object.keys(syncBase).length && ids.length) {
+        const localHasData = Object.keys(local).some(id => !isBlankDoc(id, local[id]));
+        if (localHasData) {
+          if (confirm('Na tym urządzeniu są inne dane niż w chmurze.\n\nOK: wczytaj dane z chmury (najpierw pobiorę kopię danych z urządzenia).\nAnuluj: wyloguj i niczego nie zmieniaj.')) {
+            exportFullBackupJSON();
+            appState.months = {};
+          } else {
+            fbAuth.signOut();
+            return;
+          }
+        }
+      } else if (first && !ids.length && Object.keys(local).some(id => !isBlankDoc(id, local[id]))) {
+        if (!confirm('Chmura jest pusta. Przenieść dane z tego urządzenia na Twoje konto?')) {
+          fbAuth.signOut();
+          return;
+        }
+      }
+
+      let changed = false;
+      ids.forEach(id => {
+        const h = hashText(remote[id]);
+        if (syncBase[id] === h) return;
+        const mine = appState.months[id.slice(2)] || id === 'meta' ? buildDocs()[id] : undefined;
+        const dirty = mine && (syncBase[id] ? hashText(mine) !== syncBase[id] : false);
+        if (dirty) return;
+        applyDoc(id, remote[id], images);
+        syncBase[id] = hashText(buildDocs()[id]);
+        changed = true;
+      });
+      if (!snap.metadata.fromCache) {
+        Object.keys(syncBase).forEach(id => {
+          if (id.startsWith('m_') && !(id in remote) && !snap.docs.some(d => d.id === id)) {
+            delete appState.months[id.slice(2)];
+            delete syncBase[id];
+            changed = true;
+          }
+        });
+      }
+
+      cloudReady = true;
+      if (changed || first) {
+        ensureMonth(appState.selectedYear, appState.selectedMonth);
+        saveBase();
+        saveState();
+        openApp();
+      }
+      if (first) {
+        pushNow().then(() => {
+          if (!rememberDevice() && !pushFailed) clearLocalData();
+        });
+        if (!appState.privateCfg.employer) showToast('Uzupełnij firmę od wypłaty w „Konto i hasło”');
+      }
+      updateStatus();
+    }
+
+    function clearLocalData() {
+      [STORAGE_KEY, BASE_KEY, ...LEGACY_KEYS].forEach(k => localStorage.removeItem(k));
+    }
+
+    function initCloud() {
+      const msg = document.getElementById('loginMsg');
+      if (!window.firebase) {
+        msg.textContent = 'Nie udało się połączyć z chmurą. Sprawdź internet i odśwież stronę.';
+        return;
+      }
+      firebase.initializeApp(firebaseConfig);
+      fbAuth = firebase.auth();
+      try { syncBase = JSON.parse(localStorage.getItem(BASE_KEY)) || {}; } catch (e) {}
+      document.getElementById('rememberChk').checked = rememberDevice();
+      fbAuth.onAuthStateChanged(user => {
+        if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+        cloudReady = false;
+        if (!user) {
+          document.getElementById('lockScreen').classList.remove('hidden');
+          document.body.classList.add('locked');
+          return;
+        }
+        msg.textContent = 'Pobieram Twoje dane…';
+        cloudCol = firebase.firestore().collection('users').doc(user.uid).collection('wydatki');
+        if (Object.keys(syncBase).length) openApp();
+        updateStatus();
+        cloudUnsub = cloudCol.onSnapshot({ includeMetadataChanges: true }, onCloudSnapshot, () => {
+          msg.textContent = 'Brak dostępu do danych. Sprawdź reguły Firestore.';
+          setSyncStatus('Błąd zapisu', 'bad');
+        });
+      });
+      window.addEventListener('online', () => { updateStatus(); pushNow(); });
+      window.addEventListener('offline', updateStatus);
+      window.addEventListener('beforeunload', e => { if (pending > 0 || pushFailed) e.preventDefault(); });
+    }
+
+    const AUTH_ERRORS = {
+      'auth/invalid-credential': 'Błędny e-mail lub hasło.',
+      'auth/wrong-password': 'Błędne hasło.',
+      'auth/invalid-email': 'Nieprawidłowy adres e-mail.',
+      'auth/too-many-requests': 'Za dużo prób. Spróbuj za kilka minut.',
+      'auth/network-request-failed': 'Brak połączenia z internetem.',
+      'auth/weak-password': 'Hasło jest za słabe.'
+    };
+    const authError = e => AUTH_ERRORS[e.code] || ('Nie udało się: ' + e.code);
+
+    async function loginCloud() {
+      if (!fbAuth) return;
+      const msg = document.getElementById('loginMsg');
+      const remember = document.getElementById('rememberChk').checked;
+      msg.textContent = 'Loguję…';
+      try {
+        localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+        await fbAuth.setPersistence(remember ? 'local' : 'session');
+        await fbAuth.signInWithEmailAndPassword(document.getElementById('loginEmail').value.trim(), document.getElementById('loginPass').value);
+        document.getElementById('loginPass').value = '';
+      } catch (e) {
+        msg.textContent = authError(e);
+      }
+    }
+
+    async function resetPassword() {
+      const msg = document.getElementById('loginMsg');
+      const email = document.getElementById('loginEmail').value.trim();
+      if (!email) { msg.textContent = 'Wpisz najpierw swój e-mail.'; return; }
+      try {
+        await fbAuth.sendPasswordResetEmail(email);
+        msg.textContent = 'Jeśli konto istnieje, wysłaliśmy link na e-mail. Sprawdź też spam.';
+      } catch (e) { msg.textContent = authError(e); }
+    }
+
+    async function logoutCloud() {
       closeSidebar();
-      document.getElementById('pinLoginInput').value = '';
-      document.getElementById('lockScreen').classList.remove('hidden');
+      await Promise.race([pushNow(), new Promise(r => setTimeout(r, 6000))]);
+      if ((!cloudReady || pending > 0 || pushFailed)
+        && !confirm('Część zmian nie zapisała się w chmurze. Po wylogowaniu przepadną. Wylogować mimo to?')) return;
+      cloudReady = false;
+      if (cloudUnsub) cloudUnsub();
+      clearLocalData();
+      localStorage.removeItem(REMEMBER_KEY);
+      await fbAuth.signOut();
+      location.reload();
     }
 
     function openPinSettingsModal() {
       closeSidebar();
-      document.getElementById('newPinInput').value = '';
+      ['curPass', 'newPass', 'newPass2'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('passMsg').textContent = '';
+      document.getElementById('accountEmail').textContent = fbAuth?.currentUser?.email || '';
+      document.getElementById('cfgEmployer').value = appState.privateCfg.employer || '';
+      document.getElementById('cfgOwner').value = appState.privateCfg.owner || '';
       document.getElementById('pinSettingsModal').classList.remove('hidden');
     }
 
@@ -1395,16 +1741,34 @@
       document.getElementById('pinSettingsModal').classList.add('hidden');
     }
 
-    function saveNewPin() {
-      const val = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4,8}$/.test(val)) {
-        showToast('PIN musi mieć od 4 do 8 cyfr');
-        return;
-      }
-      appState.pinCode = val;
+    async function changePassword() {
+      const [cur, next, next2] = ['curPass', 'newPass', 'newPass2'].map(id => document.getElementById(id).value);
+      const msg = document.getElementById('passMsg');
+      if (next.length < 8) { msg.textContent = 'Nowe hasło musi mieć co najmniej 8 znaków.'; return; }
+      if (next !== next2) { msg.textContent = 'Nowe hasła nie są takie same.'; return; }
+      try {
+        const user = fbAuth.currentUser;
+        await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, cur));
+        await user.updatePassword(next);
+        ['curPass', 'newPass', 'newPass2'].forEach(id => { document.getElementById(id).value = ''; });
+        msg.textContent = 'Hasło zmienione.';
+      } catch (e) { msg.textContent = authError(e); }
+    }
+
+    function savePrivateCfg() {
+      appState.privateCfg = {
+        employer: document.getElementById('cfgEmployer').value.trim(),
+        owner: document.getElementById('cfgOwner').value.trim()
+      };
       saveState();
-      closePinSettingsModal();
-      showToast('Zmieniono PIN');
+      renderAll();
+      showToast('Zapisano dane do wyciągu');
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('wydatki_theme', next);
     }
 
     function openSidebar() {
@@ -1447,6 +1811,7 @@
       };
       document.getElementById('topBarTitle').textContent = names[tab] || 'Wydatki';
       if (tab === 'receipt') initEntryForm();
+      document.querySelectorAll('#bottomNav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
       renderAll();
     }
 
@@ -2364,7 +2729,7 @@
         const [yy, mm] = tx.date.split('-').map(Number);
         const mRec = appState.months[getMonthKey(yy, mm)];
         if (!mRec) return false;
-        const fp = makeTxFingerprint(tx.date, tx.signedVal, 'paszkowski_cykl');
+        const fp = makeTxFingerprint(tx.date, tx.signedVal, payoutTag());
         if ((mRec.importedHashes || []).includes(fp)) return true;
         if (mRec.paydayStartDate === tx.date && Math.abs(sanitizeNumber(mRec.income) - tx.signedVal) < 0.01) return true;
         return false;
@@ -2625,20 +2990,20 @@
             .replace(/Nr\s*karty:?\s*[\d*xX]+/gi, '')
             .replace(/Nr\s*transakcji:?\s*\d+/gi, '')
             .replace(/Nr\s*zwrotu:?\s*\d+/gi, '')
-            .replace(/Od\s+ŁUKASZ\s+JAKUB\s+ZIELIŃSKI/gi, '')
+            .replace(ownerNameRegex(), '')
             .replace(/\+48[xX*\d]+/g, '')
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 120) || rawDesc.slice(0, 120) || 'Operacja z wyciągu';
 
           const combinedDesc = rawDesc + ' ' + wideDesc;
-          const isPaszkowskiPayout = anchor.signedVal > 0 && (
-            /paszkowski|wynagrodzeni|wypłata|wyplata/i.test(combinedDesc) ||
+          const isSalaryPayout = anchor.signedVal > 0 && (
+            (isEmployerText(combinedDesc) || /wynagrodzeni|wypłata|wyplata/i.test(combinedDesc)) ||
             anchor.signedVal >= 2500
           );
 
-          const displayPlace = isPaszkowskiPayout
-            ? (/paszkowski/i.test(combinedDesc) ? 'GRUPA PASZKOWSKI SP. Z O.O. (Wypłata)' : `${cleanPlace} (Wypłata)`)
+          const displayPlace = isSalaryPayout
+            ? (isEmployerText(combinedDesc) ? `${appState.privateCfg.employer.toUpperCase()} (Wypłata)` : `${cleanPlace} (Wypłata)`)
             : (anchor.signedVal > 0 ? classifySideIncomeLabel(combinedDesc, cleanPlace) : cleanPlace);
 
           let chosenColId = null;
@@ -2659,7 +3024,7 @@
             place: displayPlace,
             rawFull: rawDesc,
             signedVal: anchor.signedVal,
-            isGroupPayout: isPaszkowskiPayout,
+            isGroupPayout: isSalaryPayout,
             chosenColId,
             isUnknown,
             rememberRule: true,
@@ -2946,7 +3311,7 @@
       groupPayouts.forEach((gp, pIdx) => {
         if (!AVAILABLE_YEARS.includes(gp.year) || gp.month < 1 || gp.month > 12) return;
         const mRec = ensureMonth(gp.year, gp.month);
-        const gpFp = makeTxFingerprint(gp.date, gp.signedVal, 'paszkowski_cykl');
+        const gpFp = makeTxFingerprint(gp.date, gp.signedVal, payoutTag());
         const alreadyPaid = mRec.importedHashes.includes(gpFp)
           || (mRec.paydayStartDate === gp.date && Math.abs(sanitizeNumber(mRec.income) - gp.signedVal) < 0.01);
 
@@ -3067,7 +3432,7 @@
             monthKey: mKey,
             monthTitle: mTitle,
             date: rec.paydayStartDate || `${mKey}-01`,
-            note: 'Wypłata (Grupa Paszkowski)',
+            note: appState.privateCfg.employer ? `Wypłata (${appState.privateCfg.employer})` : 'Wypłata',
             amount: sanitizeNumber(rec.income),
             signedAmount: sanitizeNumber(rec.income),
             method: 'transfer',
@@ -4102,7 +4467,7 @@
     initMonthSelects();
     loadState();
     switchTab('dashboard');
+    initCloud();
   </script>
 </body>
 </html>
-
