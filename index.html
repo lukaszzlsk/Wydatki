@@ -3,20 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Wydatki — Rebranding v6.1</title>
-  <script>
-    window.tailwind = { config: { darkMode: 'class' } };
-  </script>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Wydatki v6.2</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #eef2f7;
@@ -30,7 +26,7 @@
       --ok: #059669;
       --warn: #d97706;
       --bad: #e11d48;
-      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
     html.dark {
       --bg: #070b14;
@@ -54,8 +50,9 @@
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
-      -webkit-text-size-adjust: 100%;
     }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -67,7 +64,6 @@
       border: 1px solid var(--border);
       border-radius: 12px;
     }
-    .muted { color: var(--muted); }
     .input, .select {
       background: var(--surface-2);
       color: var(--text);
@@ -76,22 +72,69 @@
       outline: none;
     }
     .input:focus, .select:focus { border-color: var(--accent); }
-    @media screen and (max-width: 768px) {
-      .input, .select, input, select, textarea { font-size: 16px !important; }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .topbar-sticky {
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-warn { background: var(--warn); color: #090d16; }
+    .btn-bad { background: var(--bad); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--bg);
+    }
+    .lock-card { width: 100%; max-width: 360px; padding: 24px; }
+
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .month-box {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .tab-bar {
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
     .tab-strip {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 12px;
       display: flex;
       gap: 6px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding: 6px 0;
     }
     .tab-strip::-webkit-scrollbar { display: none; }
     .tab-btn {
@@ -101,630 +144,546 @@
       font-size: 12px;
       font-weight: 700;
       border: 1px solid transparent;
-      color: var(--muted);
       background: transparent;
+      color: var(--muted);
       cursor: pointer;
       white-space: nowrap;
     }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #ffffff;
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 14px 12px 36px; display: grid; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .row-flex { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .stack { display: grid; gap: 10px; }
+
+    @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      input, select, textarea { font-size: 16px !important; }
     }
-    .sheet-table { width: 100%; border-collapse: collapse; }
-    .sheet-th, .sheet-td, .sheet-sum-td {
-      border-bottom: 1px solid var(--border);
-      padding: 9px 10px;
-      font-size: 13px;
-      vertical-align: middle;
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.6);
     }
-    .sheet-th {
-      background: var(--surface-2);
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      font-weight: 800;
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 61;
+      width: 270px;
+      max-width: 85vw;
+      border-radius: 0;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
     }
-    @media (max-width: 640px) {
-      .sheet-table thead { display: none; }
-      .sheet-table tr {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 6px 10px;
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--border);
-      }
-      .sheet-td, .sheet-sum-td { border: 0; padding: 0; }
-      .sheet-td-lp { display: none; }
-      .sheet-td-note { grid-column: 1 / -1; }
-      .sheet-td-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+    .drawer.open { transform: translateX(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
     }
-    .cash-badge {
-      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: var(--ok);
-    }
-    .card-badge {
-      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent);
+    .modal-card { width: 100%; max-width: 440px; padding: 16px; display: grid; gap: 10px; max-height: 90vh; overflow-y: auto; }
+
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { border-bottom: 1px solid var(--border); padding: 8px; }
+    .table th { background: var(--surface-2); color: var(--muted); font-size: 11px; text-transform: uppercase; text-align: left; }
+
+    .badge-cash { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: var(--ok); }
+    .badge-card { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 95;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
-  <div id="centerLoadedBanner" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
-    <div class="card px-6 py-4 text-center" style="border-color: var(--ok);">
-      <div class="text-base font-extrabold" style="color: var(--ok);">Dopisano brakujące dane</div>
-      <div id="centerLoadedSub" class="text-xs muted mt-0.5">Zachowano wszystkie wcześniejsze wpisy bez duplikatów</div>
-    </div>
-  </div>
+  <div id="toast" class="card toast hidden"></div>
 
   <!-- LOGOWANIE -->
-  <div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: var(--bg);">
-    <div class="card max-w-[360px] w-full p-7 text-center space-y-5">
-      <div class="mx-auto w-12 h-12 rounded-2xl flex items-center justify-center text-white text-xl font-extrabold" style="background: linear-gradient(135deg, #2563eb, #4f46e5);">⚡</div>
-      <div>
-        <h1 class="text-xl font-extrabold tracking-tight">Wydatki v6.1</h1>
-        <p class="text-xs muted mt-1">Logowanie do chmury</p>
+  <div id="lockScreen" class="lock-screen">
+    <div class="card lock-card stack">
+      <div style="text-align:center;">
+        <div style="font-size:20px;font-weight:800;">Wydatki v6.2</div>
+        <div class="muted" style="font-size:12px;margin-top:4px;">Logowanie do chmury</div>
       </div>
-      <div id="authCheckingMsg" class="text-xs font-semibold" style="color: var(--accent);">Sprawdzanie sesji...</div>
-      <div id="authFormBox" class="hidden space-y-3 text-left">
+      <div id="authCheckingMsg" style="font-size:12px;font-weight:700;color:var(--accent);text-align:center;">Sprawdzanie sesji...</div>
+      <div id="authFormBox" class="stack hidden">
         <div>
-          <label class="block text-[11px] font-bold muted mb-1">Login</label>
-          <input type="email" id="loginEmailInput" autocomplete="off" onkeydown="if(event.key==='Enter') document.getElementById('loginPasswordInput').focus()" class="input w-full h-11 px-3.5 text-sm font-semibold" />
+          <label class="muted" style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">E-mail</label>
+          <input id="loginEmailInput" type="email" class="input" style="width:100%;padding:10px 12px;" autocomplete="username" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold muted mb-1">Hasło</label>
-          <input type="password" id="loginPasswordInput" autocomplete="new-password" onkeydown="if(event.key==='Enter') loginWithFirebase()" class="input w-full h-11 px-3.5 text-sm font-semibold" />
+          <label class="muted" style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Hasło</label>
+          <input id="loginPasswordInput" type="password" class="input" style="width:100%;padding:10px 12px;" autocomplete="current-password" />
         </div>
-        <p id="authErrorMsg" class="hidden text-xs font-semibold text-center" style="color: var(--bad);"></p>
-        <button type="button" id="loginSubmitBtn" onclick="loginWithFirebase()" class="w-full py-3 rounded-xl text-white text-sm font-bold cursor-pointer" style="background: var(--accent);">Zaloguj się</button>
+        <div id="authErrorMsg" class="hidden" style="color:var(--bad);font-size:12px;font-weight:700;text-align:center;"></div>
+        <button id="loginSubmitBtn" type="button" class="btn btn-primary" style="width:100%;padding:11px;">Zaloguj się</button>
       </div>
     </div>
   </div>
 
   <!-- MENU BOCZNE -->
-  <div id="drawerBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 z-40 bg-black/60"></div>
-  <aside id="sidebarDrawer" class="card fixed top-0 left-0 bottom-0 z-40 w-[280px] max-w-[85vw] rounded-none border-y-0 border-l-0 transform -translate-x-full transition-transform duration-200 flex flex-col justify-between">
-    <div class="p-4 overflow-y-auto space-y-5">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-extrabold" style="background: var(--accent);">⚡</div>
-          <div>
-            <div class="text-sm font-extrabold">Wydatki v6.1</div>
-            <div class="text-[11px] muted">Kompaktowy budżet</div>
-          </div>
-        </div>
-        <button type="button" onclick="closeSidebar()" class="w-8 h-8 rounded-lg muted text-xl font-bold cursor-pointer">&times;</button>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="sidebarDrawer" class="card drawer">
+    <div class="stack">
+      <div class="row-flex">
+        <strong style="font-size:14px;">Menu</strong>
+        <button id="closeDrawerBtn" type="button" class="btn btn-ghost" style="padding:4px 9px;">&times;</button>
       </div>
-      <div class="space-y-1">
-        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>📊 Pulpit</span></button>
-        <button type="button" onclick="switchTab('categories')" id="nav-categories" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>🗂️ Kategorie</span><span id="badge-entries-count" class="px-2 py-0.5 rounded-full text-[11px] card-muted">0</span></button>
-        <button type="button" onclick="switchTab('history')" id="nav-history" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>🕒 Historia</span><span id="badge-history-count" class="px-2 py-0.5 rounded-full text-[11px] card-muted">0</span></button>
-        <button type="button" onclick="switchTab('receipt')" id="nav-receipt" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>🧾 Paragon</span></button>
-        <button type="button" onclick="switchTab('statement')" id="nav-statement" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>📄 PDF ING</span></button>
-        <button type="button" onclick="switchTab('legend')" id="nav-legend" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>🏷️ Legenda</span><span id="badge-rules-count" class="px-2 py-0.5 rounded-full text-[11px] card-muted">0</span></button>
-        <button type="button" onclick="switchTab('sums')" id="nav-sums" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><span>📈 Sumy</span></button>
+      <div class="stack" style="gap:4px;">
+        <button type="button" data-tab="dashboard" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">📊 Pulpit</button>
+        <button type="button" data-tab="categories" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">🗂️ Kategorie</button>
+        <button type="button" data-tab="history" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">🕒 Historia</button>
+        <button type="button" data-tab="receipt" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">🧾 Paragon</button>
+        <button type="button" data-tab="statement" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">📄 PDF ING</button>
+        <button type="button" data-tab="legend" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">🏷️ Legenda</button>
+        <button type="button" data-tab="sums" class="btn btn-ghost js-nav-tab" style="text-align:left;padding:8px 10px;">📈 Sumy</button>
       </div>
-      <div class="pt-3 border-t space-y-1.5" style="border-color: var(--border);">
-        <button type="button" onclick="openAddColumnModal()" class="card-muted w-full px-3 py-2 text-left text-xs font-bold cursor-pointer">✈️ Dodaj tabelę</button>
-        <button type="button" onclick="toggleThemeMode(); closeSidebar();" class="card-muted w-full px-3 py-2 text-left text-xs font-bold cursor-pointer"><span id="drawerThemeLabel">☀️ Przełącz na jasny</span></button>
-        <button type="button" onclick="openPasswordSettingsModal()" class="card-muted w-full px-3 py-2 text-left text-xs font-bold cursor-pointer">🔑 Zmień hasło</button>
+      <div class="stack" style="border-top:1px solid var(--border);padding-top:10px;">
+        <button id="openAddColumnBtn" type="button" class="btn btn-ghost" style="text-align:left;padding:8px 10px;">✈️ Dodaj tabelę</button>
+        <button id="openPasswordBtn" type="button" class="btn btn-ghost" style="text-align:left;padding:8px 10px;">🔑 Zmień hasło</button>
+        <button id="exportCsvBtn" type="button" class="btn btn-ghost" style="text-align:left;padding:8px 10px;">Eksport CSV</button>
+        <button id="exportJsonBtn" type="button" class="btn btn-ghost" style="text-align:left;padding:8px 10px;">Kopia JSON</button>
+        <label class="btn btn-ghost" style="text-align:left;padding:8px 10px;">
+          Wczytaj JSON
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
       </div>
     </div>
-    <div class="p-3 border-t space-y-2 text-xs" style="border-color: var(--border);">
-      <button type="button" onclick="exportMonthCSV()" class="card-muted w-full py-2 font-bold cursor-pointer">Eksport CSV</button>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" onclick="exportFullBackupJSON()" class="card-muted py-2 font-bold cursor-pointer">Kopia JSON</button>
-        <label class="card-muted py-2 font-bold text-center cursor-pointer">Wczytaj JSON<input type="file" accept=".json,application/json" onchange="importFullBackupJSON(event)" class="hidden" /></label>
-      </div>
-      <div class="flex justify-between px-1 pt-1 font-semibold">
-        <button type="button" onclick="lockPanel()" class="muted cursor-pointer">Wyloguj</button>
-        <button type="button" onclick="wipeAllSystemData()" class="cursor-pointer" style="color: var(--bad);">Wyzeruj</button>
-      </div>
+    <div class="row-flex" style="border-top:1px solid var(--border);padding-top:10px;font-size:12px;">
+      <button id="logoutBtn" type="button" class="btn btn-ghost" style="padding:6px 10px;">Wyloguj</button>
+      <button id="wipeBtn" type="button" class="btn btn-bad" style="padding:6px 10px;">Wyzeruj</button>
     </div>
   </aside>
 
-  <!-- KOMPAKTOWY NAGŁÓWEK -->
-  <header class="topbar-sticky">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <button type="button" onclick="openSidebar()" aria-label="Menu" class="card-muted w-9 h-9 flex items-center justify-center font-bold cursor-pointer shrink-0">☰</button>
-        <div class="min-w-0">
-          <div id="topBarTitle" class="text-sm sm:text-base font-extrabold truncate leading-tight">📊 Pulpit</div>
-          <div id="topBarSubtitle" class="text-[11px] muted truncate">0,00 zł</div>
+  <!-- NAGŁÓWEK -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button id="openDrawerBtn" type="button" class="btn btn-ghost" style="padding:7px 10px;">☰</button>
+        <div>
+          <div id="topBarTitle" style="font-size:14px;font-weight:800;">📊 Pulpit</div>
+          <div id="topBarSubtitle" class="muted" style="font-size:11px;">0,00 zł</div>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="themeToggleBtn" onclick="toggleThemeMode()" class="card-muted px-2.5 py-1.5 text-xs font-bold cursor-pointer">☀️ Jasny</button>
-        <div class="card-muted inline-flex items-center p-0.5">
-          <button type="button" onclick="stepMonth(-1)" class="w-7 h-7 rounded-lg font-bold cursor-pointer">&lt;</button>
-          <select id="monthSelect" onchange="onMonthYearChange()" class="select border-0 bg-transparent px-1.5 py-1 text-xs font-bold cursor-pointer"></select>
-          <select id="yearSelect" onchange="onMonthYearChange()" class="select border-0 bg-transparent px-1 py-1 text-xs font-bold cursor-pointer"></select>
-          <button type="button" onclick="stepMonth(1)" class="w-7 h-7 rounded-lg font-bold cursor-pointer">&gt;</button>
+      <div class="topbar-right">
+        <button id="themeToggleBtn" type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px;">☀️ Jasny</button>
+        <div class="month-box">
+          <button id="prevMonthBtn" type="button" class="btn btn-ghost" style="padding:4px 8px;border:0;">&lt;</button>
+          <select id="monthSelect" class="select" style="border:0;padding:4px 6px;font-size:12px;font-weight:700;"></select>
+          <select id="yearSelect" class="select" style="border:0;padding:4px 6px;font-size:12px;font-weight:700;"></select>
+          <button id="nextMonthBtn" type="button" class="btn btn-ghost" style="padding:4px 8px;border:0;">&gt;</button>
         </div>
-        <button type="button" onclick="switchTab('receipt')" class="px-3 py-1.5 rounded-xl text-white text-xs font-extrabold cursor-pointer" style="background: var(--ok);">+ Paragon</button>
+        <button id="headerAddReceiptBtn" type="button" class="btn btn-ok" style="padding:7px 11px;font-size:12px;">+ Paragon</button>
       </div>
     </div>
-    <div class="border-t" style="border-color: var(--border); background: var(--surface-2);">
-      <div class="max-w-6xl mx-auto px-3 sm:px-5 tab-strip">
-        <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="tab-btn active">📊 Pulpit</button>
-        <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="tab-btn">🗂️ Kategorie</button>
-        <button type="button" onclick="switchTab('history')" id="quicktab-history" class="tab-btn">🕒 Historia</button>
-        <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="tab-btn">🧾 Paragon</button>
-        <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="tab-btn">📄 PDF ING</button>
-        <button type="button" onclick="switchTab('legend')" id="quicktab-legend" class="tab-btn">🏷️ Legenda</button>
-        <button type="button" onclick="switchTab('sums')" id="quicktab-sums" class="tab-btn">📈 Sumy</button>
+    <div class="tab-bar">
+      <div class="tab-strip">
+        <button type="button" data-tab="dashboard" class="tab-btn active js-quick-tab">📊 Pulpit</button>
+        <button type="button" data-tab="categories" class="tab-btn js-quick-tab">🗂️ Kategorie</button>
+        <button type="button" data-tab="history" class="tab-btn js-quick-tab">🕒 Historia</button>
+        <button type="button" data-tab="receipt" class="tab-btn js-quick-tab">🧾 Paragon</button>
+        <button type="button" data-tab="statement" class="tab-btn js-quick-tab">📄 PDF ING</button>
+        <button type="button" data-tab="legend" class="tab-btn js-quick-tab">🏷️ Legenda</button>
+        <button type="button" data-tab="sums" class="tab-btn js-quick-tab">📈 Sumy</button>
       </div>
     </div>
   </header>
 
-  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 card px-4 py-2.5 text-xs font-bold"></div>
-
-  <main class="max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
-    <!-- 1. PULPIT -->
-    <section id="tab-dashboard" class="space-y-3.5">
-      <div class="card p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="min-w-0">
-          <span class="font-extrabold uppercase tracking-wider" style="color: var(--accent);">Cykl wypłaty</span>
-          <span id="cycleRangeText" class="ml-2 font-bold">Brak wypłaty</span>
+  <main class="container">
+    <!-- PULPIT -->
+    <section id="tab-dashboard" class="stack">
+      <div class="card row-flex" style="padding:12px 14px;font-size:12px;">
+        <div>
+          <strong style="color:var(--accent);">Cykl wypłaty:</strong>
+          <span id="cycleRangeText">Brak wypłaty</span>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <input type="date" id="cycleStartDateInput" onchange="updateManualCycleRange()" class="input px-2 py-1 text-xs font-bold" />
+        <div class="row-flex" style="gap:6px;">
+          <input id="cycleStartDateInput" type="date" class="input" style="padding:5px 8px;font-size:12px;" />
           <span class="muted">–</span>
-          <input type="date" id="cycleEndDateInput" onchange="updateManualCycleRange()" class="input px-2 py-1 text-xs font-bold" />
+          <input id="cycleEndDateInput" type="date" class="input" style="padding:5px 8px;font-size:12px;" />
         </div>
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="card p-3.5">
-          <div class="text-[11px] font-bold muted">💸 Wydatki</div>
-          <div id="dashTotalSpent" class="text-xl font-extrabold mt-1">0,00 zł</div>
-          <div id="dashSplitInfo" class="text-[11px] muted mt-0.5 truncate">Gotówka: 0 • Karta: 0</div>
+      <div class="grid-4">
+        <div class="card" style="padding:14px;">
+          <div class="muted" style="font-size:11px;font-weight:700;">💸 Wydatki</div>
+          <div id="dashTotalSpent" style="font-size:20px;font-weight:800;margin-top:4px;">0,00 zł</div>
+          <div id="dashSplitInfo" class="muted" style="font-size:11px;margin-top:2px;">Gotówka: 0 • Karta: 0</div>
         </div>
-        <div class="card p-3.5">
-          <div class="flex items-center justify-between text-[11px] font-bold muted">
-            <span>➕ Wpływy</span>
-            <button type="button" onclick="openSideInflowModal(-1)" class="font-extrabold cursor-pointer" style="color: var(--ok);">+ Dodaj</button>
+        <div class="card" style="padding:14px;">
+          <div class="row-flex" style="font-size:11px;font-weight:700;">
+            <span class="muted">➕ Wpływy</span>
+            <button id="addSideInflowBtn" type="button" class="btn btn-ghost" style="padding:2px 7px;font-size:11px;color:var(--ok);">+ Dodaj</button>
           </div>
-          <div id="dashCycleInflows" class="text-xl font-extrabold mt-1" style="color: var(--ok);">0,00 zł</div>
-          <div class="text-[11px] muted mt-0.5">BLIK, zwroty</div>
+          <div id="dashCycleInflows" style="font-size:20px;font-weight:800;margin-top:4px;color:var(--ok);">0,00 zł</div>
+          <div class="muted" style="font-size:11px;margin-top:2px;">BLIK, zwroty</div>
         </div>
-        <div class="card p-3.5">
-          <div class="text-[11px] font-bold muted">💼 Wypłata</div>
-          <div id="dashIncomeVal" class="text-xl font-extrabold mt-1" style="color: var(--accent);">0,00 zł</div>
-          <input type="text" id="dashIncomeInput" placeholder="Kwota + Enter" onblur="commitIncomeInput(this.value)" onkeydown="if(event.key==='Enter') commitIncomeInput(this.value)" class="input w-full px-2 py-1 text-xs font-bold mt-1" />
+        <div class="card" style="padding:14px;">
+          <div class="muted" style="font-size:11px;font-weight:700;">💼 Wypłata</div>
+          <div id="dashIncomeVal" style="font-size:20px;font-weight:800;margin-top:4px;color:var(--accent);">0,00 zł</div>
+          <input id="dashIncomeInput" type="text" placeholder="Kwota + Enter" class="input" style="width:100%;padding:5px 8px;font-size:12px;margin-top:6px;" />
         </div>
-        <div class="card p-3.5">
-          <div class="text-[11px] font-bold muted">⚖️ Bilans</div>
-          <div id="dashBalanceVal" class="text-xl font-extrabold mt-1">0,00 zł</div>
-          <div id="dashBalanceSub" class="text-[11px] muted mt-0.5">Brak wpisów</div>
+        <div class="card" style="padding:14px;">
+          <div class="muted" style="font-size:11px;font-weight:700;">⚖️ Bilans</div>
+          <div id="dashBalanceVal" style="font-size:20px;font-weight:800;margin-top:4px;">0,00 zł</div>
+          <div id="dashBalanceSub" class="muted" style="font-size:11px;margin-top:2px;">Brak wpisów</div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-        <div class="card p-4 flex flex-col items-center justify-center">
-          <div class="w-full flex items-center justify-between mb-2">
-            <span class="text-xs font-extrabold">🍩 Top kategorie</span>
-            <span class="text-[11px] muted">Wykres</span>
-          </div>
-          <div class="relative w-44 h-44 flex items-center justify-center">
+      <div class="grid-3">
+        <div class="card stack" style="padding:14px;align-items:center;justify-content:center;">
+          <div style="width:180px;height:180px;position:relative;display:flex;align-items:center;justify-content:center;">
             <canvas id="dashboardDonutChart"></canvas>
-            <div id="dashboardDonutEmpty" class="hidden text-xs muted text-center">Brak danych</div>
+            <div id="dashboardDonutEmpty" class="muted hidden" style="font-size:12px;">Brak danych</div>
           </div>
         </div>
-        <div class="card p-4 lg:col-span-2 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">📊 Struktura cyklu</span>
-            <span class="text-[11px] muted">Kliknij, aby otworzyć</span>
-          </div>
-          <div id="dashBreakdownBars" class="space-y-2"></div>
+        <div class="card stack" style="padding:14px;grid-column:span 2;">
+          <strong style="font-size:13px;">📊 Struktura cyklu</strong>
+          <div id="dashBreakdownBars" class="stack" style="gap:8px;"></div>
         </div>
       </div>
 
-      <div id="dashSideInflowsCard" class="card p-4 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold" style="color: var(--ok);">💰 Przychody poboczne</span>
-          <div class="flex items-center gap-2">
-            <span id="dashSideInflowsTotalBadge" class="text-xs font-extrabold" style="color: var(--ok);">+0,00 zł</span>
-            <button type="button" onclick="openSideInflowModal(-1)" class="px-2.5 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer" style="background: var(--ok);">+ Dodaj</button>
-          </div>
+      <div class="card stack" style="padding:14px;">
+        <div class="row-flex">
+          <strong style="font-size:13px;color:var(--ok);">💰 Przychody poboczne</strong>
+          <strong id="dashSideInflowsTotalBadge" style="font-size:13px;color:var(--ok);">+0,00 zł</strong>
         </div>
-        <div id="dashSideInflowsList" class="divide-y text-xs" style="border-color: var(--border);"></div>
+        <div id="dashSideInflowsList" class="stack" style="gap:6px;font-size:12px;"></div>
       </div>
     </section>
 
-    <!-- 2. KATEGORIE -->
-    <section id="tab-categories" class="hidden space-y-3.5">
-      <div class="card p-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="text-sm font-extrabold">🗂️ Paski kategorii i tabele</div>
-          <div id="categoriesCycleInfo" class="text-[11px] muted">Kliknij pasek, aby otworzyć tabelę.</div>
+    <!-- KATEGORIE -->
+    <section id="tab-categories" class="stack hidden">
+      <div class="card row-flex" style="padding:12px 14px;">
+        <strong style="font-size:14px;">🗂️ Kategorie i tabele</strong>
+        <button id="catAddColBtn" type="button" class="btn btn-warn" style="padding:7px 12px;font-size:12px;">+ Tabela</button>
+      </div>
+      <div id="categoryStripsContainer" class="grid-3"></div>
+      <div id="activeCategoryTableCard" class="card hidden" style="overflow:hidden;">
+        <div class="row-flex" style="padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);">
+          <strong id="activeTableTitle" style="font-size:14px;">Kategoria</strong>
+          <div class="row-flex" style="gap:6px;">
+            <button id="addRowBtn" type="button" class="btn btn-ok" style="padding:6px 10px;font-size:12px;">+ Wiersz</button>
+            <button id="renameColBtn" type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px;">Nazwa</button>
+            <button id="deleteColBtn" type="button" class="btn btn-bad" style="padding:6px 10px;font-size:12px;">Usuń</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="restoreDefaultTablesBtn" onclick="restoreMissingDefaultTables()" class="hidden card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Przywróć</button>
-          <button type="button" onclick="openAddColumnModal()" class="px-3 py-1.5 rounded-xl text-slate-950 text-xs font-extrabold cursor-pointer" style="background: var(--warn);">+ Tabela</button>
+        <div style="overflow-x:auto;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Lp.</th>
+                <th>Opis</th>
+                <th>Data</th>
+                <th>Metoda</th>
+                <th style="text-align:right;">Kwota</th>
+                <th style="text-align:center;">Akcje</th>
+              </tr>
+            </thead>
+            <tbody id="activeCategoryTbody"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4"><strong>Suma</strong></td>
+                <td id="activeCategorySumCell" style="text-align:right;font-weight:800;">0,00 zł</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       </div>
-      <div id="categoryStripsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-      <div id="activeCategoryTableCard" class="hidden card overflow-hidden">
-        <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b" style="border-color: var(--border); background: var(--surface-2);">
-          <div>
-            <div id="activeTableTitle" class="text-sm font-extrabold">Kategoria</div>
-            <div id="activeTableSubtitle" class="text-[11px] muted">Edycja na miejscu</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openAddCellForActiveColumn()" class="px-2.5 py-1.5 rounded-lg text-white text-xs font-bold cursor-pointer" style="background: var(--ok);">+ Wiersz</button>
-            <button type="button" onclick="openRenameTableModal(appState.activeStripId)" class="card-muted px-2.5 py-1.5 text-xs font-bold cursor-pointer">Nazwa</button>
-            <button type="button" onclick="openDeleteTableModal(appState.activeStripId)" class="card-muted px-2.5 py-1.5 text-xs font-bold cursor-pointer" style="color: var(--bad);">Usuń</button>
-          </div>
+    </section>
+
+    <!-- HISTORIA -->
+    <section id="tab-history" class="card stack hidden" style="padding:14px;">
+      <div class="row-flex">
+        <strong style="font-size:14px;">🕒 Historia</strong>
+        <div class="row-flex" style="gap:6px;">
+          <button id="histScopeCycleBtn" type="button" class="btn btn-primary" style="padding:5px 10px;font-size:12px;">Cykl</button>
+          <button id="histScopeAllBtn" type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;">Wszystkie</button>
         </div>
-        <table class="sheet-table">
-          <thead>
-            <tr>
-              <th class="sheet-th w-11 text-center">Lp.</th>
-              <th class="sheet-th text-left">Opis / Miejsce</th>
-              <th class="sheet-th text-left">Data</th>
-              <th class="sheet-th text-left">Metoda</th>
-              <th class="sheet-th text-right">Kwota</th>
-              <th class="sheet-th text-center">Akcje</th>
-            </tr>
-          </thead>
-          <tbody id="activeCategoryTbody"></tbody>
-          <tfoot>
-            <tr style="background: var(--surface-2);">
-              <td class="sheet-sum-td text-center font-extrabold">&Sigma;</td>
-              <td colspan="3" class="sheet-sum-td font-extrabold">Suma</td>
-              <td id="activeCategorySumCell" class="sheet-sum-td text-right font-extrabold">0,00 zł</td>
-              <td class="sheet-sum-td"></td>
-            </tr>
-          </tfoot>
+      </div>
+      <div class="grid-2">
+        <input id="historySearchInput" type="text" placeholder="Szukaj..." class="input" style="padding:8px 10px;" />
+        <select id="historyTypeFilter" class="select" style="padding:8px 10px;">
+          <option value="all">Wszystkie</option>
+          <option value="expenses">Wydatki</option>
+          <option value="inflows">Wpływy (+)</option>
+        </select>
+      </div>
+      <div id="historyTimelineContainer" class="stack" style="gap:6px;"></div>
+    </section>
+
+    <!-- PARAGON -->
+    <section id="tab-receipt" class="grid-2 hidden">
+      <div class="card stack" style="padding:14px;">
+        <strong style="font-size:14px;">📸 Paragon (OCR)</strong>
+        <label class="card-muted" style="padding:16px;text-align:center;cursor:pointer;border-style:dashed;">
+          <input id="receiptFileInput" type="file" accept="image/*" class="hidden" />
+          <div style="font-size:12px;font-weight:700;">Wybierz zdjęcie lub aparat</div>
+        </label>
+        <div id="receiptOcrProgress" class="card-muted hidden" style="padding:8px 10px;font-size:12px;"></div>
+        <div id="receiptPreviewWrapper" class="hidden stack">
+          <img id="receiptPreviewImg" src="" alt="Paragon" style="max-height:200px;object-fit:contain;border-radius:10px;" />
+          <button id="clearReceiptImgBtn" type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px;color:var(--bad);">Usuń zdjęcie</button>
+        </div>
+      </div>
+      <div class="card stack" style="padding:14px;">
+        <strong style="font-size:14px;">✍️ Nowy wpis</strong>
+        <input id="entryWhatPlace" type="text" placeholder="np. Biedronka, Orlen..." class="input" style="padding:9px 11px;" />
+        <div class="grid-2">
+          <input id="entryAmount" type="text" placeholder="Kwota (np. 34,50)" class="input" style="padding:9px 11px;text-align:right;font-weight:700;" />
+          <input id="entryDate" type="date" class="input" style="padding:9px 11px;" />
+        </div>
+        <div class="grid-2">
+          <button id="btnMethodCash" type="button" class="btn btn-ghost" style="padding:8px;">💵 Gotówka</button>
+          <button id="btnMethodCard" type="button" class="btn btn-ghost" style="padding:8px;">💳 Karta / BLIK</button>
+        </div>
+        <select id="entryColumnSelect" class="select" style="padding:9px 11px;"></select>
+        <button id="saveSmartEntryBtn" type="button" class="btn btn-ok" style="padding:10px;">Zapisz wydatek</button>
+      </div>
+    </section>
+
+    <!-- PDF ING -->
+    <section id="tab-statement" class="card stack hidden" style="padding:14px;">
+      <strong style="font-size:14px;">📄 Wyciąg PDF ING</strong>
+      <div class="row-flex">
+        <label class="btn btn-primary" style="padding:8px 14px;font-size:12px;">
+          Wybierz PDF
+          <input id="statementFileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+        </label>
+        <button id="importStatementBtn" type="button" class="btn btn-ok" style="padding:8px 14px;font-size:12px;">Dopisz brakujące dane</button>
+      </div>
+      <div id="statementPdfStatus" class="card-muted hidden" style="padding:8px 10px;font-size:12px;"></div>
+      <div id="detectedAllRowsWrap" class="card-muted hidden" style="overflow-x:auto;">
+        <table class="table">
+          <thead><tr><th>Data</th><th>Opis</th><th>Tabela</th><th style="text-align:right;">Kwota</th></tr></thead>
+          <tbody id="detectedAllRowsTbody"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- 3. HISTORIA -->
-    <section id="tab-history" class="hidden space-y-3.5">
-      <div class="card p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-sm font-extrabold">🕒 Historia transakcji</div>
-          <div class="card-muted inline-flex p-0.5 text-xs">
-            <button type="button" id="histScopeCycleBtn" onclick="setHistoryScope('cycle')" class="px-3 py-1 rounded-lg font-extrabold cursor-pointer">Cykl</button>
-            <button type="button" id="histScopeAllBtn" onclick="setHistoryScope('all')" class="px-3 py-1 rounded-lg font-extrabold cursor-pointer">Wszystkie</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input type="text" id="historySearchInput" oninput="renderHistoryTab()" placeholder="Szukaj..." class="input sm:col-span-2 px-3 py-2 text-xs font-semibold" />
-          <select id="historyTypeFilter" onchange="renderHistoryTab()" class="select px-3 py-2 text-xs font-bold cursor-pointer">
-            <option value="all">Wszystkie</option><option value="receipts">Paragony</option><option value="expenses">Wydatki</option><option value="inflows">Wpływy (+)</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <div class="card-muted px-3 py-2 flex justify-between"><span class="muted">Pozycje</span><strong id="histStatCount">0</strong></div>
-          <div class="card-muted px-3 py-2 flex justify-between"><span class="muted">Wydatki</span><strong id="histStatExpenses" style="color: var(--bad);">0,00 zł</strong></div>
-          <div class="card-muted px-3 py-2 flex justify-between"><span class="muted">Wpływy</span><strong id="histStatInflows" style="color: var(--ok);">+0,00 zł</strong></div>
-        </div>
-        <div id="historyTimelineContainer" class="space-y-2"></div>
+    <!-- LEGENDA -->
+    <section id="tab-legend" class="card stack hidden" style="padding:14px;">
+      <strong style="font-size:14px;">🏷️ Reguły legendy</strong>
+      <div class="grid-3">
+        <input id="legendKeywordInput" type="text" placeholder="Słowo kluczowe..." class="input" style="padding:8px 10px;" />
+        <select id="legendCategorySelect" class="select" style="padding:8px 10px;"></select>
+        <button id="addLegendRuleBtn" type="button" class="btn btn-primary" style="padding:8px 12px;">+ Dodaj regułę</button>
       </div>
+      <table class="table">
+        <thead><tr><th>Nazwa</th><th>Tabela</th><th style="text-align:right;">Akcja</th></tr></thead>
+        <tbody id="customLegendRulesTbody"></tbody>
+      </table>
     </section>
 
-    <!-- 4. PARAGON -->
-    <section id="tab-receipt" class="hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        <div class="card p-4 space-y-3">
-          <div class="text-sm font-extrabold">📸 Zdjęcie paragonu (OCR)</div>
-          <label class="card-muted block border-2 border-dashed p-4 text-center cursor-pointer">
-            <input type="file" id="receiptFileInput" accept="image/*" onchange="handleReceiptUpload(event)" class="hidden" />
-            <div class="text-xs font-bold">Wybierz zdjęcie lub aparat</div>
-          </label>
-          <div id="receiptOcrProgress" class="hidden card-muted p-2.5 text-xs font-semibold"></div>
-          <div id="receiptPointsCard" class="hidden card-muted p-3 text-xs"><ul id="receiptPointsList" class="list-disc pl-4 space-y-0.5"></ul></div>
-          <div class="card-muted p-3 space-y-2">
-            <div class="flex items-center justify-between text-xs font-extrabold">
-              <span>Pozycje paragonu</span>
-              <button type="button" onclick="addDraftReceiptItem()" class="px-2 py-1 rounded-lg text-white text-[11px] cursor-pointer" style="background: var(--accent);">+ Pozycja</button>
-            </div>
-            <div id="draftReceiptItemsList" class="space-y-1.5"></div>
-          </div>
-          <div id="receiptPreviewWrapper" class="hidden space-y-1.5">
-            <div class="flex justify-between text-xs font-semibold"><span>Podgląd</span><button type="button" onclick="clearReceiptImage()" class="cursor-pointer" style="color: var(--bad);">Usuń</button></div>
-            <img id="receiptPreviewImg" src="" alt="Paragon" class="max-h-48 rounded-xl mx-auto object-contain" />
-          </div>
-        </div>
-        <div class="card p-4 space-y-3">
-          <div class="text-sm font-extrabold">✍️ Wpis ręczny / Gotówka</div>
-          <input type="text" id="entryWhatPlace" oninput="autoSortEntry()" placeholder="np. Biedronka, Orlen, Rata..." class="input w-full px-3 py-2 text-sm font-medium" />
-          <div id="unknownEntryAskCard" class="hidden card-muted p-3 space-y-2" style="border-color: var(--warn);">
-            <div class="text-xs font-extrabold" style="color: var(--warn);">Nieznany sklep — wybierz tabelę:</div>
-            <div id="unknownEntryQuickButtons" class="flex flex-wrap gap-1.5"></div>
-            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" id="unknownEntryRememberChk" checked /><span>Zapamiętaj w Legendzie</span></label>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="entryAmount" placeholder="Kwota (np. 34,50)" class="input px-3 py-2 text-sm font-extrabold text-right" />
-            <input type="date" id="entryDate" onchange="onEntryDateChanged()" class="input px-3 py-2 text-xs font-semibold" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnMethodCash" onclick="setEntryMethod('cash')" class="py-2 rounded-xl text-xs font-bold border cursor-pointer">💵 Gotówka</button>
-            <button type="button" id="btnMethodCard" onclick="setEntryMethod('card')" class="py-2 rounded-xl text-xs font-bold border cursor-pointer">💳 Karta / BLIK</button>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="entryColumnSelect" onchange="onManualEntryColumnChanged()" class="select px-3 py-2 text-xs font-bold"></select>
-            <div id="entrySubcatWrapper" class="hidden">
-              <select id="entrySubcatSelect" class="select w-full px-3 py-2 text-xs font-bold">
-                <option value="Paliwo">Paliwo</option><option value="Jedzenie">Jedzenie</option><option value="Atrakcje">Atrakcje</option><option value="Zabawa">Zabawa</option><option value="Alkohol">Alkohol</option><option value="Inne">Inne</option>
-              </select>
-            </div>
-          </div>
-          <div class="card-muted flex items-center justify-between px-3 py-2 text-xs">
-            <span>Zapamiętać w Legendzie?</span>
-            <button type="button" onclick="saveRuleFromReceiptForm()" class="px-2.5 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer" style="background: var(--accent);">+ Reguła</button>
-          </div>
-          <div id="entryAutoSummary" class="text-xs muted">Automatyczne przypisanie do cyklu.</div>
-          <button type="button" onclick="saveSmartEntry()" class="w-full py-2.5 rounded-xl text-white text-sm font-extrabold cursor-pointer" style="background: var(--ok);">Zapisz wydatek</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. PDF ING -->
-    <section id="tab-statement" class="hidden">
-      <div class="card p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-sm font-extrabold">📄 Wyciąg z banku (PDF ING)</div>
-          <button type="button" id="toggleRawDebugBtn" onclick="toggleRawPdfTextBox()" class="hidden card-muted px-3 py-1 text-xs font-bold cursor-pointer">Surowy tekst</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="px-4 py-2 rounded-xl text-white text-xs font-extrabold cursor-pointer" style="background: var(--accent);">
-            <span id="choosePdfBtnLabel">Wybierz PDF</span>
-            <input type="file" id="statementFileInput" accept=".pdf,application/pdf" onchange="handleStatementFile(event)" class="hidden" />
-          </label>
-          <span id="pendingFileBadge" class="hidden card-muted px-3 py-1.5 text-xs font-bold"></span>
-          <button type="button" id="clearLoadedPdfBtn" onclick="clearLoadedStatementFile()" class="hidden card-muted px-3 py-1.5 text-xs font-bold cursor-pointer" style="color: var(--bad);">&times; Usuń</button>
-        </div>
-        <div id="statementPdfStatus" class="hidden card-muted p-2.5 text-xs font-semibold"></div>
-        <div id="periodDiffAnalysisBox" class="hidden card-muted p-3 space-y-2 text-xs">
-          <div id="periodDiffRangeText" class="font-bold"></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="card p-2.5"><span class="muted">Brakujące</span><div id="diffMissingCountVal" class="font-extrabold" style="color: var(--ok);">0</div></div>
-            <div class="card p-2.5"><span class="muted">Już w systemie</span><div id="diffExistingCountVal" class="font-extrabold">0</div></div>
-          </div>
-        </div>
-        <div id="rawPdfTextWrap" class="hidden card-muted p-3 text-xs">
-          <div class="flex justify-between mb-1"><span class="font-bold">Operacje</span><span id="rawPdfLinesCount">0</span></div>
-          <pre id="rawPdfTextContent" class="max-h-48 overflow-y-auto text-[11px] whitespace-pre-wrap"></pre>
-        </div>
-        <div id="detectedInflowsBox" class="hidden space-y-1.5"><div id="detectedInflowsList" class="space-y-1.5"></div></div>
-        <div id="unknownPdfExpensesBox" class="hidden card-muted p-3 space-y-2" style="border-color: var(--warn);">
-          <div class="flex justify-between text-xs font-extrabold"><span>Nieznani odbiorcy</span><span id="unknownPdfCountBadge">0</span></div>
-          <div id="unknownPdfExpensesList" class="space-y-1.5"></div>
-        </div>
-        <div id="detectedAllRowsWrap" class="hidden card-muted overflow-hidden">
-          <div class="px-3 py-2 flex justify-between text-xs font-bold border-b" style="border-color: var(--border);"><span>Podgląd</span><span id="pdfParsedSummaryChip"></span></div>
-          <div class="max-h-80 overflow-auto">
-            <table class="w-full text-left text-xs"><thead><tr><th class="py-2 px-2.5">Status</th><th class="py-2 px-2.5">Data</th><th class="py-2 px-2.5">Opis</th><th class="py-2 px-2.5">Tabela</th><th class="py-2 px-2.5 text-right">Kwota</th><th class="py-2 px-2.5"></th></tr></thead><tbody id="detectedAllRowsTbody"></tbody></table>
-          </div>
-        </div>
-        <button type="button" onclick="parseAndImportStatement()" class="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold cursor-pointer" style="background: var(--ok);">Zatwierdź i dopisz brakujące dane</button>
-        <div id="statementResultInfo" class="text-xs muted"></div>
-      </div>
-    </section>
-
-    <!-- 6. LEGENDA -->
-    <section id="tab-legend" class="hidden">
-      <div class="card p-4 space-y-3">
-        <div class="text-sm font-extrabold">🏷️ Legenda / Reguły</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 card-muted p-3">
-          <input type="text" id="legendKeywordInput" placeholder="Nazwa lub fragment..." class="input px-3 py-2 text-xs font-bold" />
-          <select id="legendCategorySelect" class="select px-3 py-2 text-xs font-bold"></select>
-          <button type="button" onclick="addCustomLegendRuleFromTab()" class="py-2 px-3 rounded-xl text-white text-xs font-extrabold cursor-pointer" style="background: var(--accent);">+ Dodaj regułę</button>
-        </div>
-        <div class="flex justify-between text-xs"><span class="font-bold">Twoje reguły</span><span id="customRulesCountLabel" class="muted">0 reguł</span></div>
-        <div class="card-muted overflow-hidden">
-          <table class="w-full text-left text-xs"><thead><tr><th class="py-2 px-3">Nazwa</th><th class="py-2 px-3">Tabela</th><th class="py-2 px-3 text-right">Akcja</th></tr></thead><tbody id="customLegendRulesTbody"></tbody></table>
-        </div>
-        <div id="builtInLegendList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
-      </div>
-    </section>
-
-    <!-- 7. SUMY -->
-    <section id="tab-sums" class="hidden">
-      <div class="card p-4 space-y-3">
-        <div class="flex justify-between items-center"><div class="text-sm font-extrabold">📈 Podsumowanie sum</div><button type="button" onclick="exportMonthCSV()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Eksport CSV</button></div>
-        <div id="sumsTableWrap" class="overflow-x-auto"></div>
-      </div>
+    <!-- SUMY -->
+    <section id="tab-sums" class="card stack hidden" style="padding:14px;">
+      <strong style="font-size:14px;">📈 Podsumowanie sum</strong>
+      <div id="sumsTableWrap" style="overflow-x:auto;"></div>
     </section>
   </main>
 
   <!-- MODALE -->
-  <div id="renameTableModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span class="text-sm font-extrabold">Edytuj nazwę tabeli</span><button type="button" onclick="closeRenameTableModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <input type="text" id="renameTableInput" onkeydown="if(event.key==='Enter') confirmRenameTable()" class="input w-full px-3 py-2 text-sm font-bold" />
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeRenameTableModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="confirmRenameTable()" class="px-3.5 py-1.5 rounded-xl text-slate-950 text-xs font-extrabold cursor-pointer" style="background: var(--warn);">Zapisz</button></div>
-    </div>
-  </div>
-
-  <div id="deleteTableModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span id="deleteTableModalTitle" class="text-sm font-extrabold" style="color: var(--bad);">Usuń tabelę</span><button type="button" onclick="closeDeleteTableModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <p id="deleteTableInfoText" class="text-xs muted"></p>
-      <div id="deleteTableMigrationBox" class="hidden card-muted p-2.5 space-y-2 text-xs">
-        <label class="flex items-center gap-2 font-bold cursor-pointer"><input type="radio" name="deleteTableMode" value="move" checked /><span>Przenieś wpisy do:</span></label>
-        <select id="deleteTableTargetSelect" class="select w-full px-2.5 py-1.5 text-xs font-bold"></select>
-        <label class="flex items-center gap-2 font-bold cursor-pointer" style="color: var(--bad);"><input type="radio" name="deleteTableMode" value="wipe" /><span>Usuń razem z wpisami</span></label>
+  <div id="sideInflowModal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <strong style="font-size:14px;">Przychód poboczny</strong>
+      <input id="siNoteInput" type="text" placeholder="Źródło / opis" class="input" style="padding:8px 10px;" />
+      <div class="grid-2">
+        <input id="siDateInput" type="date" class="input" style="padding:8px 10px;" />
+        <input id="siAmountInput" type="text" placeholder="Kwota" class="input" style="padding:8px 10px;text-align:right;" />
       </div>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeDeleteTableModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="confirmDeleteTable()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-extrabold cursor-pointer" style="background: var(--bad);">Usuń</button></div>
-    </div>
-  </div>
-
-  <div id="sideInflowModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span id="sideInflowModalTitle" class="text-sm font-extrabold">Przychód poboczny</span><button type="button" onclick="closeSideInflowModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <input type="text" id="siNoteInput" placeholder="Źródło / opis..." class="input w-full px-3 py-2 text-xs font-bold" />
-      <div class="grid grid-cols-2 gap-2">
-        <input type="date" id="siDateInput" class="input px-2.5 py-2 text-xs font-semibold" />
-        <input type="text" id="siAmountInput" onkeydown="if(event.key==='Enter') saveSideInflowModal()" class="input px-3 py-2 text-sm font-extrabold text-right" />
-      </div>
-      <div class="flex justify-between pt-2 border-t" style="border-color: var(--border);">
-        <button type="button" id="siDeleteBtn" onclick="deleteSideInflowItem()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer" style="color: var(--bad);">Usuń</button>
-        <div class="flex gap-1.5"><button type="button" onclick="closeSideInflowModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="saveSideInflowModal()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold cursor-pointer" style="background: var(--ok);">Zapisz</button></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="quickRuleModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span class="text-sm font-extrabold">Zapamiętaj regułę</span><button type="button" onclick="closeQuickRuleModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <input type="text" id="quickRuleKeywordInput" class="input w-full px-3 py-2 text-xs font-bold" />
-      <select id="quickRuleCategorySelect" class="select w-full px-3 py-2 text-xs font-bold"></select>
-      <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input type="checkbox" id="quickRuleMoveExisting" checked /><span>Przenieś w bieżącym cyklu</span></label>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeQuickRuleModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="saveQuickRuleModal()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold cursor-pointer" style="background: var(--accent);">Zapisz</button></div>
-    </div>
-  </div>
-
-  <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span class="text-sm font-extrabold">Dodaj tabelę</span><button type="button" onclick="closeAddColumnModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <input type="text" id="newColumnNameInput" placeholder="np. Wakacje" onkeydown="if(event.key==='Enter') createCustomColumn()" class="input w-full px-3 py-2 text-sm font-bold" />
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeAddColumnModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="createCustomColumn()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold cursor-pointer" style="background: var(--accent);">Dodaj</button></div>
-    </div>
-  </div>
-
-  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-md w-full p-4 space-y-3 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between"><span id="cellModalTitle" class="text-sm font-extrabold">Edytuj wpis</span><button type="button" onclick="closeCellModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <div class="grid grid-cols-2 gap-2">
-        <select id="mTargetColSelect" onchange="onModalTargetColChange()" class="select px-2.5 py-2 text-xs font-bold"></select>
-        <select id="mTargetMonthKeySelect" class="select px-2.5 py-2 text-xs font-bold"></select>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" id="mCashBtn" onclick="setModalMethod('cash')" class="py-2 rounded-xl text-xs font-bold border cursor-pointer">💵 Gotówka</button>
-        <button type="button" id="mCardBtn" onclick="setModalMethod('card')" class="py-2 rounded-xl text-xs font-bold border cursor-pointer">💳 Karta</button>
-      </div>
-      <div id="mSubcatWrap" class="hidden"><select id="mSubcatSelect" class="select w-full px-3 py-2 text-xs font-bold"><option value="Paliwo">Paliwo</option><option value="Jedzenie">Jedzenie</option><option value="Atrakcje">Atrakcje</option><option value="Zabawa">Zabawa</option><option value="Alkohol">Alkohol</option><option value="Inne">Inne</option></select></div>
-      <input type="text" id="mNoteInput" class="input w-full px-3 py-2 text-xs font-bold" />
-      <div class="grid grid-cols-2 gap-2">
-        <input type="date" id="mDateInput" class="input px-2.5 py-2 text-xs font-semibold" />
-        <input type="text" id="mAmountInput" onkeydown="if(event.key==='Enter') saveCellModal()" class="input px-3 py-2 text-sm font-extrabold text-right" />
-      </div>
-      <div class="card-muted p-2.5 space-y-1.5">
-        <div class="flex justify-between text-xs font-bold"><span>Pozycje</span><button type="button" onclick="addModalReceiptItem()" class="px-2 py-0.5 rounded text-white text-[11px] cursor-pointer" style="background: var(--accent);">+ Pozycja</button></div>
-        <div id="mReceiptItemsList" class="space-y-1"></div>
-      </div>
-      <div class="card-muted p-2.5 space-y-2">
-        <div class="flex justify-between items-center text-xs font-bold">
-          <span>Paragon</span>
-          <div class="flex gap-1.5">
-            <label class="px-2.5 py-1 rounded-lg text-white text-[11px] cursor-pointer" style="background: var(--accent);">Zdjęcie<input type="file" accept="image/*" onchange="handleModalReceiptPhotoChange(event)" class="hidden" /></label>
-            <button type="button" id="mRemovePhotoBtn" onclick="removeModalReceiptPhoto()" class="hidden px-2 py-1 rounded-lg text-[11px] cursor-pointer" style="color: var(--bad);">Usuń</button>
-          </div>
+      <div class="row-flex">
+        <button id="siDeleteBtn" type="button" class="btn btn-bad" style="padding:7px 12px;">Usuń</button>
+        <div class="row-flex" style="gap:6px;">
+          <button id="siCancelBtn" type="button" class="btn btn-ghost" style="padding:7px 12px;">Anuluj</button>
+          <button id="siSaveBtn" type="button" class="btn btn-ok" style="padding:7px 12px;">Zapisz</button>
         </div>
-        <div id="mReceiptPreviewBox" class="hidden"><img id="mReceiptPreviewImg" src="" alt="Paragon" class="max-h-40 w-full object-contain rounded-lg" /></div>
-      </div>
-      <div class="flex justify-between pt-2 border-t" style="border-color: var(--border);">
-        <button type="button" id="mDeleteBtn" onclick="deleteCellItem()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer" style="color: var(--bad);">Usuń</button>
-        <div class="flex gap-1.5"><button type="button" onclick="closeCellModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" onclick="saveCellModal()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold cursor-pointer" style="background: var(--accent);">Zapisz</button></div>
       </div>
     </div>
   </div>
 
-  <div id="passwordSettingsModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="card max-w-sm w-full p-4 space-y-3">
-      <div class="flex justify-between"><span class="text-sm font-extrabold">🔑 Zmień hasło</span><button type="button" onclick="closePasswordSettingsModal()" class="muted text-xl font-bold cursor-pointer">&times;</button></div>
-      <input type="password" id="currentPasswordInput" autocomplete="current-password" placeholder="Obecne hasło" class="input w-full px-3 py-2 text-sm font-semibold" />
-      <input type="password" id="newPasswordInput" autocomplete="new-password" placeholder="Nowe hasło (min. 6 znaków)" class="input w-full px-3 py-2 text-sm font-semibold" />
-      <input type="password" id="confirmPasswordInput" autocomplete="new-password" placeholder="Powtórz nowe hasło" onkeydown="if(event.key==='Enter') saveNewPassword()" class="input w-full px-3 py-2 text-sm font-semibold" />
-      <p id="passwordErrorMsg" class="hidden text-xs font-semibold text-center" style="color: var(--bad);"></p>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closePasswordSettingsModal()" class="card-muted px-3 py-1.5 text-xs font-bold cursor-pointer">Anuluj</button><button type="button" id="savePasswordBtn" onclick="saveNewPassword()" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold cursor-pointer" style="background: var(--accent);">Zapisz</button></div>
+  <div id="addColumnModal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <strong style="font-size:14px;">Nowa tabela</strong>
+      <input id="newColumnNameInput" type="text" placeholder="np. Wakacje" class="input" style="padding:8px 10px;" />
+      <div class="row-flex" style="justify-content:flex-end;">
+        <button id="addColCancelBtn" type="button" class="btn btn-ghost" style="padding:7px 12px;">Anuluj</button>
+        <button id="addColSaveBtn" type="button" class="btn btn-primary" style="padding:7px 12px;">Dodaj</button>
+      </div>
     </div>
-  </div><script>
+  </div>
+
+  <div id="passwordModal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <strong style="font-size:14px;">🔑 Zmień hasło</strong>
+      <input id="currentPasswordInput" type="password" placeholder="Obecne hasło" class="input" style="padding:8px 10px;" />
+      <input id="newPasswordInput" type="password" placeholder="Nowe hasło (min. 6 znaków)" class="input" style="padding:8px 10px;" />
+      <input id="confirmPasswordInput" type="password" placeholder="Powtórz nowe hasło" class="input" style="padding:8px 10px;" />
+      <div id="passwordErrorMsg" class="hidden" style="color:var(--bad);font-size:12px;font-weight:700;"></div>
+      <div class="row-flex" style="justify-content:flex-end;">
+        <button id="pwdCancelBtn" type="button" class="btn btn-ghost" style="padding:7px 12px;">Anuluj</button>
+        <button id="pwdSaveBtn" type="button" class="btn btn-primary" style="padding:7px 12px;">Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    const THEME_STORAGE_KEY = 'wydatki_theme_v6_1';
-    let currentTheme = 'dark';
-    try { currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch (e) {}
-    let donutChartInstance = null;
-
-    function applyThemeMode(mode) {
-      currentTheme = mode === 'light' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_STORAGE_KEY, currentTheme); } catch (e) {}
-      document.documentElement.classList.toggle('dark', currentTheme === 'dark');
-      const btn = document.getElementById('themeToggleBtn');
-      const drawerLbl = document.getElementById('drawerThemeLabel');
-      if (btn) btn.textContent = currentTheme === 'dark' ? '☀️ Jasny' : '🌙 Ciemny';
-      if (drawerLbl) drawerLbl.textContent = currentTheme === 'dark' ? '☀️ Przełącz na jasny' : '🌙 Przełącz na ciemny';
-      if (typeof renderAll === 'function') renderAll();
-    }
-
-    function toggleThemeMode() {
-      applyThemeMode(currentTheme === 'dark' ? 'light' : 'dark');
-    }
-
+    const THEME_KEY = 'wydatki_theme_v6_2';
     const MONTH_NAMES = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
-    const AVAILABLE_YEARS = [2025, 2026, 2027, 2028];
-    const BASE_CATEGORIES = [
-      { id: 'jedzenie', name: '🍔 Jedzenie', hex: '#10b981', keywords: 'Biedronka, Dino, Lidl, Auchan, Kaufland, Żabka, McDonald, KFC, kebab, pizza' },
-      { id: 'paliwo', name: '⛽ Paliwo', hex: '#f59e0b', keywords: 'Orlen, BP, Shell, Circle K, Avia, Moya, MOL, tankowanie, diesel, LPG' },
-      { id: 'kredyty', name: '🏦 Kredyty i raty', hex: '#f43f5e', keywords: 'Kredyt, rata, pożyczka, Alior, Santander, Provident, PayPo, Klarna' },
-      { id: 'auto', name: '🚗 Auto', hex: '#0ea5e9', keywords: 'Myjnia, mechanik, olej, opony, OC/AC, parking' },
-      { id: 'zdrowie', name: '💊 Zdrowie', hex: '#ec4899', keywords: 'Apteka, lekarz, stomatolog, leki, Medicover, Luxmed' },
-      { id: 'alkohol', name: '🍺 Alkohol', hex: '#a855f7', keywords: 'Piwo, wódka, wino, whisky, alkohol, monopolowy' },
-      { id: 'akcesoria', name: '🛍️ Akcesoria', hex: '#06b6d4', keywords: 'Rossmann, Hebe, Pepco, Action, Dealz, Sinsay, Empik' },
-      { id: 'rozrywka', name: '🎮 Rozrywka', hex: '#6366f1', keywords: 'Netflix, Spotify, YouTube, PlayStation, Apple, kino' },
-      { id: 'zakupy_przelewy', name: '💳 Zakupy i przelewy', hex: '#3b82f6', keywords: 'Allegro, InPost, Vinted, PayU, Przelewy24, BLIK' }
+    const YEARS = [2025, 2026, 2027, 2028];
+    const BASE_CATS = [
+      { id: 'jedzenie', name: '🍔 Jedzenie', hex: '#10b981' },
+      { id: 'paliwo', name: '⛽ Paliwo', hex: '#f59e0b' },
+      { id: 'kredyty', name: '🏦 Kredyty i raty', hex: '#f43f5e' },
+      { id: 'auto', name: '🚗 Auto', hex: '#0ea5e9' },
+      { id: 'zdrowie', name: '💊 Zdrowie', hex: '#ec4899' },
+      { id: 'alkohol', name: '🍺 Alkohol', hex: '#a855f7' },
+      { id: 'akcesoria', name: '🛍️ Akcesoria', hex: '#06b6d4' },
+      { id: 'rozrywka', name: '🎮 Rozrywka', hex: '#6366f1' },
+      { id: 'zakupy_przelewy', name: '💳 Zakupy i przelewy', hex: '#3b82f6' }
     ];
-    const MAX_REASONABLE_PLN = 80000;
-    const NOW = new Date();
-    const DEFAULT_YEAR = AVAILABLE_YEARS.includes(NOW.getFullYear()) ? NOW.getFullYear() : 2026;
-    const DEFAULT_MONTH = NOW.getMonth() + 1;
 
-    let appState = {
-      pinCode: '1234', activeTab: 'dashboard', activeStripId: 'jedzenie',
-      selectedYear: DEFAULT_YEAR, selectedMonth: DEFAULT_MONTH,
-      customRules: [], categoryNames: {}, hiddenBaseCategories: [], months: {}
+    let currentTheme = 'dark';
+    try { currentTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (_) {}
+
+    const now = new Date();
+    const appState = {
+      activeTab: 'dashboard',
+      activeStripId: 'jedzenie',
+      selectedYear: YEARS.includes(now.getFullYear()) ? now.getFullYear() : 2026,
+      selectedMonth: now.getMonth() + 1,
+      customRules: [],
+      categoryNames: {},
+      hiddenBaseCategories: [],
+      months: {}
     };
-    let entryMethod = 'cash', receiptImageData = null, draftReceiptItems = [], userEditedEntryDate = false;
-    let currentEntryIsUnknown = false, userPickedEntryCategory = false, historyScope = 'cycle';
-    let parsedStatementBuffer = [], rawDebugLinesBuffer = [], sideInflowEditIdx = -1, sideInflowEditMonthKey = null, tableActionTargetId = null;
-    let modalCtx = { srcMonthKey: null, colId: null, idx: null, isNew: false, method: 'cash', items: [], receiptImg: null };
 
-    function getTodayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-    function getMonthKey(y, m) { return `${y}-${String(m).padStart(2,'0')}`; }
-    function getMonthTitle(y, m) { return `${MONTH_NAMES[m-1]} ${y}`; }
-    function sanitizeNumber(v) { const n = Number(v); return (!isFinite(n) || Math.abs(n) > MAX_REASONABLE_PLN) ? 0 : Math.round(n*100)/100; }
-    function createEmptyMonth() { const e = {}; BASE_CATEGORIES.forEach(b => e[b.id] = []); return { income: 0, cycleInflows: 0, sideInflowsList: [], paydayStartDate: null, nextPaydayDate: null, importedHashes: [], customColumns: [], entries: e }; }
-    function ensureMonth(y, m) {
-      const k = getMonthKey(y, m);
-      if (!appState.months[k]) appState.months[k] = createEmptyMonth();
-      const o = appState.months[k];
-      o.income = sanitizeNumber(o.income);
-      if (!Array.isArray(o.sideInflowsList)) o.sideInflowsList = [];
-      o.cycleInflows = sanitizeNumber(o.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0));
-      if (!Array.isArray(o.customColumns)) o.customColumns = [];
-      if (!Array.isArray(o.importedHashes)) o.importedHashes = [];
-      if (!o.entries) o.entries = createEmptyMonth().entries;
-      BASE_CATEGORIES.forEach(b => { if (!Array.isArray(o.entries[b.id])) o.entries[b.id] = []; });
-      return o;
+    let entryMethod = 'cash';
+    let receiptImageData = null;
+    let historyScope = 'cycle';
+    let parsedStatementBuffer = [];
+    let sideInflowEditIdx = -1;
+    let donutChart = null;
+
+    function applyTheme(mode) {
+      currentTheme = mode === 'light' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, currentTheme); } catch (_) {}
+      document.documentElement.classList.toggle('dark', currentTheme === 'dark');
+      document.getElementById('themeToggleBtn').textContent = currentTheme === 'dark' ? '☀️ Jasny' : '🌙 Ciemny';
+      renderAll();
     }
-    function getCurrentMonth() { return ensureMonth(appState.selectedYear, appState.selectedMonth); }
-    function getCategoryDisplayName(bc) { const l = appState.categoryNames?.[bc.id]; return (l && l.trim()) ? l.trim() : bc.name; }
-    function getAllColumns(rec) {
-      const h = new Set(appState.hiddenBaseCategories || []);
-      const base = BASE_CATEGORIES.filter(b => !h.has(b.id)).map(b => ({ id: b.id, name: getCategoryDisplayName(b), isCustom: false, hex: b.hex, keywords: b.keywords }));
-      const custom = (rec?.customColumns || []).map(c => ({ id: c.id, name: '✈️ ' + c.name, isCustom: true, hex: '#f59e0b' }));
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2500);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function sanitizeNum(v) {
+      const n = Number(v);
+      return (!Number.isFinite(n) || Math.abs(n) > 80000) ? 0 : Math.round(n * 100) / 100;
+    }
+
+    function formatPLN(v) {
+      return sanitizeNum(v).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
+    }
+
+    function parseAmount(raw) {
+      if (typeof raw === 'number') return Number.isFinite(raw) ? sanitizeNum(Math.max(0, raw)) : null;
+      const cleaned = String(raw || '').replace(/zł|pln/gi, '').replace(/\s+/g, '').replace(',', '.');
+      if (!/^[+-]?\d{1,5}(?:\.\d{1,2})?$/.test(cleaned)) return null;
+      return Math.max(0, sanitizeNum(parseFloat(cleaned)));
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function monthKey(y, m) { return `${y}-${String(m).padStart(2, '0')}`; }
+
+    function ensureMonth(y, m) {
+      const k = monthKey(y, m);
+      if (!appState.months[k]) {
+        const entries = {};
+        BASE_CATS.forEach(b => { entries[b.id] = []; });
+        appState.months[k] = { income: 0, cycleInflows: 0, sideInflowsList: [], paydayStartDate: null, nextPaydayDate: null, importedHashes: [], customColumns: [], entries };
+      }
+      const rec = appState.months[k];
+      rec.entries = rec.entries || {};
+      BASE_CATS.forEach(b => { if (!Array.isArray(rec.entries[b.id])) rec.entries[b.id] = []; });
+      rec.customColumns = Array.isArray(rec.customColumns) ? rec.customColumns : [];
+      rec.sideInflowsList = Array.isArray(rec.sideInflowsList) ? rec.sideInflowsList : [];
+      rec.importedHashes = Array.isArray(rec.importedHashes) ? rec.importedHashes : [];
+      rec.cycleInflows = sanitizeNum(rec.sideInflowsList.reduce((a, s) => a + sanitizeNum(s.amount), 0));
+      return rec;
+    }
+
+    function currentMonth() { return ensureMonth(appState.selectedYear, appState.selectedMonth); }
+
+    function getColumns(rec) {
+      const hidden = new Set(appState.hiddenBaseCategories || []);
+      const base = BASE_CATS.filter(b => !hidden.has(b.id)).map(b => ({
+        id: b.id,
+        name: (appState.categoryNames?.[b.id] || '').trim() || b.name,
+        hex: b.hex,
+        isCustom: false
+      }));
+      const custom = (rec.customColumns || []).map(c => ({ id: c.id, name: '✈️ ' + c.name, hex: '#f59e0b', isCustom: true }));
       return [...base, ...custom];
     }
-    function resolveColumnLabelForMonth(rec, colId) { const f = getAllColumns(rec).find(c => c.id === colId); if (f) return f.name; const b = BASE_CATEGORIES.find(x => x.id === colId); return b ? getCategoryDisplayName(b) : colId; }
-    function formatPLN(v) { return sanitizeNumber(v).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
-    function parseAmount(raw) {
-      if (typeof raw === 'number') return isFinite(raw) ? sanitizeNumber(Math.max(0, raw)) : null;
-      const c = String(raw||'').replace(/zł|pln/gi,'').replace(/\s+/g,'').replace(',','.');
-      if (!/^[+-]?\d{1,5}(?:\.\d{1,2})?$/.test(c)) return null;
-      const v = parseFloat(c); return (isNaN(v) || Math.abs(v) > MAX_REASONABLE_PLN) ? null : Math.max(0, Math.round(v*100)/100);
-    }
-    function escapeHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); clearTimeout(window._t); window._t = setTimeout(()=>el.classList.add('hidden'), 2800); }
-    function showFileLoadedAndRefresh(sub) { const b = document.getElementById('centerLoadedBanner'); if (sub) document.getElementById('centerLoadedSub').textContent = sub; b.classList.remove('hidden'); renderAll(); clearTimeout(window._lt); window._lt = setTimeout(()=>b.classList.add('hidden'), 2000); }
 
+    function colSum(rec, colId) {
+      return sanitizeNum((rec.entries[colId] || []).reduce((a, it) => a + sanitizeNum(it.amount), 0));
+    }
+
+    function classify(text) {
+      const s = String(text || '').toLowerCase();
+      for (let i = appState.customRules.length - 1; i >= 0; i--) {
+        const kw = String(appState.customRules[i].keyword || '').toLowerCase();
+        if (kw && s.includes(kw)) return appState.customRules[i].colId;
+      }
+      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|mcdonald|kfc|pizza/.test(s)) return 'jedzenie';
+      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow/.test(s)) return 'paliwo';
+      if (/kredyt|rata|santander|alior|provident/.test(s)) return 'kredyty';
+      if (/rossmann|hebe|pepco|action|sinsay/.test(s)) return 'akcesoria';
+      return 'zakupy_przelewy';
+    }
+
+    // FIREBASE
     const firebaseConfig = {
       apiKey: "AIzaSyCRTObKZ3K2SNCz66KEgMJgd92LWyBtyw8",
       authDomain: "wydatki-712c9.firebaseapp.com",
@@ -734,334 +693,486 @@
       appId: "1:520594225589:web:d72deff359c01b471841fc",
       measurementId: "G-JNDT3T3CSS"
     };
+
     firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth(), db = firebase.firestore();
-    let currentUser = null, isRemoteUpdate = false, unsubscribeSnapshot = null;
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    let currentUser = null;
+    let isRemoteUpdate = false;
+    let unsubDoc = null;
 
-    function revealAuthForm() {
-      document.getElementById('authCheckingMsg')?.classList.add('hidden');
-      document.getElementById('authFormBox')?.classList.remove('hidden');
+    function revealLoginForm() {
+      document.getElementById('authCheckingMsg').classList.add('hidden');
+      document.getElementById('authFormBox').classList.remove('hidden');
     }
-    setTimeout(revealAuthForm, 2000);
 
-    function getUserDocRef() { return currentUser ? db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState') : null; }
     function saveState() {
       if (!currentUser || isRemoteUpdate) return;
-      getUserDocRef()?.set({ pinCode: appState.pinCode, selectedYear: appState.selectedYear, selectedMonth: appState.selectedMonth, customRules: appState.customRules||[], categoryNames: appState.categoryNames||{}, hiddenBaseCategories: appState.hiddenBaseCategories||[], months: appState.months||{}, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(()=>showToast('Błąd zapisu'));
+      db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState').set({
+        selectedYear: appState.selectedYear,
+        selectedMonth: appState.selectedMonth,
+        customRules: appState.customRules,
+        categoryNames: appState.categoryNames,
+        hiddenBaseCategories: appState.hiddenBaseCategories,
+        months: appState.months,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => showToast('Błąd zapisu do chmury'));
     }
-    function subscribeToCloudState() {
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
-      const ref = getUserDocRef(); if (!ref) return;
-      unsubscribeSnapshot = ref.onSnapshot(doc => {
-        isRemoteUpdate = true;
-        try {
-          if (doc.exists && doc.data()) {
-            const p = doc.data();
-            if (p.pinCode) appState.pinCode = String(p.pinCode);
-            if (AVAILABLE_YEARS.includes(p.selectedYear)) appState.selectedYear = p.selectedYear;
-            if (p.selectedMonth >= 1 && p.selectedMonth <= 12) appState.selectedMonth = p.selectedMonth;
-            if (Array.isArray(p.customRules)) appState.customRules = p.customRules;
-            if (p.categoryNames) appState.categoryNames = p.categoryNames;
-            if (Array.isArray(p.hiddenBaseCategories)) appState.hiddenBaseCategories = p.hiddenBaseCategories;
-            if (p.months) appState.months = p.months;
+
+    function subscribeCloud() {
+      if (unsubDoc) unsubDoc();
+      unsubDoc = db.collection('users').doc(currentUser.uid).collection('budget').doc('mainState')
+        .onSnapshot(doc => {
+          isRemoteUpdate = true;
+          try {
+            if (doc.exists && doc.data()) {
+              const d = doc.data();
+              if (YEARS.includes(d.selectedYear)) appState.selectedYear = d.selectedYear;
+              if (d.selectedMonth >= 1 && d.selectedMonth <= 12) appState.selectedMonth = d.selectedMonth;
+              if (Array.isArray(d.customRules)) appState.customRules = d.customRules;
+              if (d.categoryNames) appState.categoryNames = d.categoryNames;
+              if (Array.isArray(d.hiddenBaseCategories)) appState.hiddenBaseCategories = d.hiddenBaseCategories;
+              if (d.months) appState.months = d.months;
+            }
+            ensureMonth(appState.selectedYear, appState.selectedMonth);
+            renderAll();
+          } finally {
+            isRemoteUpdate = false;
           }
-          ensureMonth(appState.selectedYear, appState.selectedMonth); renderAll();
-        } finally { isRemoteUpdate = false; }
-      }, () => showToast('Błąd połączenia z chmurą'));
+        }, err => showToast('Błąd chmury: ' + (err.code || 'sync')));
     }
-    function loginWithFirebase() {
-      const email = document.getElementById('loginEmailInput').value.trim(), pass = document.getElementById('loginPasswordInput').value, err = document.getElementById('authErrorMsg');
-      err.classList.add('hidden');
-      if (!email || !pass) { err.textContent = 'Wpisz login i hasło'; err.classList.remove('hidden'); return; }
-      auth.signInWithEmailAndPassword(email, pass).then(()=>{ document.getElementById('loginPasswordInput').value=''; }).catch((e)=>{ err.textContent = e?.message || 'Błędny login lub hasło'; err.classList.remove('hidden'); });
-    }
-    function lockPanel() { closeSidebar(); if (unsubscribeSnapshot) unsubscribeSnapshot(); auth.signOut(); }
-    auth.onAuthStateChanged(u => {
-      revealAuthForm();
-      if (u) { currentUser = u; document.getElementById('lockScreen').classList.add('hidden'); subscribeToCloudState(); }
-      else { currentUser = null; document.getElementById('lockScreen').classList.remove('hidden'); }
+
+    auth.onAuthStateChanged(user => {
+      revealLoginForm();
+      if (user) {
+        currentUser = user;
+        document.getElementById('lockScreen').classList.add('hidden');
+        subscribeCloud();
+      } else {
+        currentUser = null;
+        document.getElementById('lockScreen').classList.remove('hidden');
+      }
     });
 
-    function openPasswordSettingsModal() { closeSidebar(); ['currentPasswordInput','newPasswordInput','confirmPasswordInput'].forEach(id=>document.getElementById(id).value=''); document.getElementById('passwordErrorMsg').classList.add('hidden'); document.getElementById('passwordSettingsModal').classList.remove('hidden'); }
-    function closePasswordSettingsModal() { document.getElementById('passwordSettingsModal').classList.add('hidden'); }
-    function saveNewPassword() {
-      const u = auth.currentUser, cur = document.getElementById('currentPasswordInput').value, n1 = document.getElementById('newPasswordInput').value, n2 = document.getElementById('confirmPasswordInput').value, err = document.getElementById('passwordErrorMsg');
-      if (!u?.email || !cur || n1.length < 6 || n1 !== n2) { err.textContent = 'Sprawdź hasła (min. 6 znaków)'; err.classList.remove('hidden'); return; }
-      u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur)).then(()=>u.updatePassword(n1)).then(()=>{ closePasswordSettingsModal(); showToast('Zmieniono hasło'); }).catch(()=>{ err.textContent='Błąd zmiany hasła'; err.classList.remove('hidden'); });
-    }
+    setTimeout(revealLoginForm, 2000);
 
-    function openSidebar() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('sidebarDrawer').classList.remove('-translate-x-full'); }
-    function closeSidebar() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('sidebarDrawer').classList.add('-translate-x-full'); }
+    document.getElementById('loginSubmitBtn').addEventListener('click', () => {
+      const email = document.getElementById('loginEmailInput').value.trim();
+      const pass = document.getElementById('loginPasswordInput').value;
+      const errEl = document.getElementById('authErrorMsg');
+      errEl.classList.add('hidden');
+      if (!email || !pass) {
+        errEl.textContent = 'Wpisz e-mail i hasło';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      auth.signInWithEmailAndPassword(email, pass).catch(e => {
+        errEl.textContent = e.message || 'Błąd logowania';
+        errEl.classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      closeDrawer();
+      if (unsubDoc) unsubDoc();
+      auth.signOut();
+    });
+
+    // NAWIGACJA
+    function openDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('sidebarDrawer').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('sidebarDrawer').classList.remove('open');
+    }
     function switchTab(tab) {
-      appState.activeTab = tab; closeSidebar();
+      appState.activeTab = tab;
+      closeDrawer();
       ['dashboard','categories','history','receipt','statement','legend','sums'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`quicktab-${t}`)?.classList.toggle('active', t === tab);
-        const nav = document.getElementById(`nav-${t}`);
-        if (nav) nav.style.background = t === tab ? 'var(--accent-soft)' : 'transparent';
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
-      const titles = { dashboard:'📊 Pulpit', categories:'🗂️ Kategorie', history:'🕒 Historia', receipt:'🧾 Paragon', statement:'📄 PDF ING', legend:'🏷️ Legenda', sums:'📈 Sumy' };
-      document.getElementById('topBarTitle').textContent = titles[tab] || 'Wydatki';
-      if (tab === 'receipt') initEntryForm();
+      document.querySelectorAll('.js-quick-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      const labels = { dashboard:'📊 Pulpit', categories:'🗂️ Kategorie', history:'🕒 Historia', receipt:'🧾 Paragon', statement:'📄 PDF ING', legend:'🏷️ Legenda', sums:'📈 Sumy' };
+      document.getElementById('topBarTitle').textContent = labels[tab] || 'Wydatki';
       renderAll();
     }
 
-    function initMonthSelects() {
-      document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
-      document.getElementById('yearSelect').innerHTML = AVAILABLE_YEARS.map(y=>`<option value="${y}">${y}</option>`).join('');
-    }
-    function onMonthYearChange() { appState.selectedMonth = Number(document.getElementById('monthSelect').value); appState.selectedYear = Number(document.getElementById('yearSelect').value); ensureMonth(appState.selectedYear, appState.selectedMonth); saveState(); renderAll(); }
-    function stepMonth(d) { let m = appState.selectedMonth+d, y = appState.selectedYear; if (m<1){m=12;y--;} if (m>12){m=1;y++;} if (!AVAILABLE_YEARS.includes(y)) return; appState.selectedYear=y; appState.selectedMonth=m; ensureMonth(y,m); saveState(); renderAll(); }
-    function commitIncomeInput(raw) { const v = parseAmount(raw); if (v !== null) { getCurrentMonth().income = v; saveState(); renderAll(); showToast(`Wypłata: ${formatPLN(v)}`); } }
-    function updateManualCycleRange() { const r = getCurrentMonth(); r.paydayStartDate = document.getElementById('cycleStartDateInput').value || null; r.nextPaydayDate = document.getElementById('cycleEndDateInput').value || null; saveState(); renderAll(); }
-    function findTargetCycleForDate(iso) { const [yy,mm] = iso.split('-').map(Number); return { year: AVAILABLE_YEARS.includes(yy)?yy:appState.selectedYear, month: (mm>=1&&mm<=12)?mm:appState.selectedMonth }; }
-
-    function openSideInflowModal(idx, mk=null) { sideInflowEditIdx=idx; sideInflowEditMonthKey=mk||getMonthKey(appState.selectedYear,appState.selectedMonth); const [y,m]=sideInflowEditMonthKey.split('-').map(Number), it=ensureMonth(y,m).sideInflowsList?.[idx]; document.getElementById('siNoteInput').value=it?.note||''; document.getElementById('siDateInput').value=it?.date||getTodayISO(); document.getElementById('siAmountInput').value=it?sanitizeNumber(it.amount).toFixed(2).replace('.',','):''; document.getElementById('siDeleteBtn').classList.toggle('hidden', idx<0); document.getElementById('sideInflowModal').classList.remove('hidden'); }
-    function closeSideInflowModal() { document.getElementById('sideInflowModal').classList.add('hidden'); }
-    function saveSideInflowModal() { const amt = parseAmount(document.getElementById('siAmountInput').value); if (!amt) return; const [y,m]=sideInflowEditMonthKey.split('-').map(Number), r=ensureMonth(y,m), obj={ note: document.getElementById('siNoteInput').value.trim()||'Wpływ', date: document.getElementById('siDateInput').value||getTodayISO(), amount: amt }; if (sideInflowEditIdx>=0) r.sideInflowsList[sideInflowEditIdx]=obj; else r.sideInflowsList.push(obj); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); closeSideInflowModal(); saveState(); renderAll(); }
-    function deleteSideInflowItem() { const [y,m]=sideInflowEditMonthKey.split('-').map(Number), r=ensureMonth(y,m); r.sideInflowsList.splice(sideInflowEditIdx,1); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); closeSideInflowModal(); saveState(); renderAll(); }
-
-    function openAddColumnModal() { closeSidebar(); document.getElementById('newColumnNameInput').value=''; document.getElementById('addColumnModal').classList.remove('hidden'); }
-    function closeAddColumnModal() { document.getElementById('addColumnModal').classList.add('hidden'); }
-    function createCustomColumn() { const n = document.getElementById('newColumnNameInput').value.trim(); if (!n) return; const id='custom_'+Date.now(), r=getCurrentMonth(); r.customColumns.push({id,name:n}); r.entries[id]=[]; appState.activeStripId=id; closeAddColumnModal(); saveState(); switchTab('categories'); }
-    function openRenameTableModal(id) { const c = getAllColumns(getCurrentMonth()).find(x=>x.id===id); if (!c) return; tableActionTargetId=id; document.getElementById('renameTableInput').value=c.name.replace(/^✈️\s*/,''); document.getElementById('renameTableModal').classList.remove('hidden'); }
-    function closeRenameTableModal() { document.getElementById('renameTableModal').classList.add('hidden'); }
-    function confirmRenameTable() { const n=document.getElementById('renameTableInput').value.trim(); if (!n||!tableActionTargetId) return; if (tableActionTargetId.startsWith('custom_')) { const c=getCurrentMonth().customColumns.find(x=>x.id===tableActionTargetId); if (c) c.name=n; } else appState.categoryNames[tableActionTargetId]=n; closeRenameTableModal(); saveState(); renderAll(); }
-    function openDeleteTableModal(id) { const r=getCurrentMonth(), cols=getAllColumns(r); if (cols.length<=1) return; tableActionTargetId=id; const cnt=(r.entries[id]||[]).length; document.getElementById('deleteTableInfoText').textContent=`Wpisów w tabeli: ${cnt}`; document.getElementById('deleteTableMigrationBox').classList.toggle('hidden', cnt===0); document.getElementById('deleteTableTargetSelect').innerHTML=cols.filter(c=>c.id!==id).map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); document.getElementById('deleteTableModal').classList.remove('hidden'); }
-    function closeDeleteTableModal() { document.getElementById('deleteTableModal').classList.add('hidden'); }
-    function confirmDeleteTable() { const id=tableActionTargetId, r=getCurrentMonth(), others=getAllColumns(r).filter(c=>c.id!==id); if (!others.length) return; const tgt=document.getElementById('deleteTableTargetSelect').value||others[0].id; if ((document.querySelector('input[name="deleteTableMode"]:checked')?.value||'move')==='move') r.entries[tgt].push(...(r.entries[id]||[])); if (id.startsWith('custom_')) { r.customColumns=r.customColumns.filter(c=>c.id!==id); delete r.entries[id]; } else { appState.hiddenBaseCategories.push(id); r.entries[id]=[]; } appState.activeStripId=others[0].id; closeDeleteTableModal(); saveState(); renderAll(); }
-    function restoreMissingDefaultTables() { appState.hiddenBaseCategories=[]; saveState(); renderAll(); }
-
-    function resolveValidColId(id) { const cols=getAllColumns(getCurrentMonth()); return cols.some(c=>c.id===id)?id:(cols[0]?.id||'jedzenie'); }
-    function classifyPurchase(t) {
-      const s=(t||'').toLowerCase();
-      for (let i=appState.customRules.length-1;i>=0;i--) { const kw=(appState.customRules[i].keyword||'').toLowerCase(); if (kw && s.includes(kw)) return { col: resolveValidColId(appState.customRules[i].colId), isUnknown:false }; }
-      if (/biedronka|dino|lidl|auchan|kaufland|żabka|zabka|mcdonald|kfc|kebab|pizza/.test(s)) return { col:resolveValidColId('jedzenie'), isUnknown:false };
-      if (/orlen|bp|shell|circle|avia|moya|paliw|tankow/.test(s)) return { col:resolveValidColId('paliwo'), isUnknown:false };
-      if (/kredyt|rata|santander|alior|provident/.test(s)) return { col:resolveValidColId('kredyty'), isUnknown:false };
-      if (/rossmann|hebe|pepco|action|sinsay/.test(s)) return { col:resolveValidColId('akcesoria'), isUnknown:false };
-      if (/allegro|inpost|vinted|blik/.test(s)) return { col:resolveValidColId('zakupy_przelewy'), isUnknown:false };
-      return { col:resolveValidColId('zakupy_przelewy'), isUnknown:s.trim().length>1 };
-    }
-    function upsertCustomLegendRule(kw, colId, move=true, silent=false) {
-      const k=(kw||'').trim(); if (!k||!colId) return;
-      const i=appState.customRules.findIndex(r=>r.keyword.toLowerCase()===k.toLowerCase());
-      if (i>=0) appState.customRules[i].colId=colId; else appState.customRules.push({ id:'r_'+Date.now(), keyword:k, colId });
-      if (move) { const r=getCurrentMonth(); Object.keys(r.entries).forEach(src=>{ if (src===colId) return; r.entries[src]=(r.entries[src]||[]).filter(it=>{ if ((it.note||'').toLowerCase().includes(k.toLowerCase())){ r.entries[colId].push(it); return false; } return true; }); }); }
-      saveState(); renderAll(); if (!silent) showToast(`Reguła: ${k}`);
-    }
-    function addCustomLegendRuleFromTab() { const kw=document.getElementById('legendKeywordInput').value.trim(); if (!kw) return; document.getElementById('legendKeywordInput').value=''; upsertCustomLegendRule(kw, document.getElementById('legendCategorySelect').value); }
-    function deleteCustomLegendRule(id) { appState.customRules=appState.customRules.filter(x=>x.id!==id); saveState(); renderAll(); }
-    function openQuickRuleModal(kw, col) { document.getElementById('quickRuleCategorySelect').innerHTML=getAllColumns(getCurrentMonth()).map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); if (col) document.getElementById('quickRuleCategorySelect').value=col; document.getElementById('quickRuleKeywordInput').value=kw||''; document.getElementById('quickRuleModal').classList.remove('hidden'); }
-    function closeQuickRuleModal() { document.getElementById('quickRuleModal').classList.add('hidden'); }
-    function saveQuickRuleModal() { const kw=document.getElementById('quickRuleKeywordInput').value.trim(); if (!kw) return; closeQuickRuleModal(); upsertCustomLegendRule(kw, document.getElementById('quickRuleCategorySelect').value, document.getElementById('quickRuleMoveExisting').checked); }
-    function saveRuleFromReceiptForm() { const p=document.getElementById('entryWhatPlace').value.trim(); if (!p) return; openQuickRuleModal(p, document.getElementById('entryColumnSelect').value); }
-
-    function initEntryForm() { if (!document.getElementById('entryDate').value && !userEditedEntryDate) document.getElementById('entryDate').value=getTodayISO(); setEntryMethod(entryMethod); populateEntryColumns(); renderDraftReceiptItems(); }
-    function onEntryDateChanged() { userEditedEntryDate=true; }
-    function populateEntryColumns() { const cols=getAllColumns(getCurrentMonth()), sel=document.getElementById('entryColumnSelect'), prev=sel.value; sel.innerHTML=cols.map(c=>`<option value="${c.id}" data-custom="${c.isCustom?'1':'0'}">${c.name}</option>`).join(''); if (cols.some(c=>c.id===prev)) sel.value=prev; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function renderUnknownEntryQuickButtons() { const w=document.getElementById('unknownEntryQuickButtons'), sel=document.getElementById('entryColumnSelect').value; w.innerHTML=getAllColumns(getCurrentMonth()).map(c=>`<button type="button" onclick="pickUnknownEntryCategory('${c.id}')" class="card-muted px-2.5 py-1 text-xs font-bold cursor-pointer" style="${userPickedEntryCategory&&sel===c.id?'background:var(--warn);color:#090d16':''}">${c.name}</button>`).join(''); }
-    function pickUnknownEntryCategory(id) { userPickedEntryCategory=true; document.getElementById('entryColumnSelect').value=id; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function onManualEntryColumnChanged() { userPickedEntryCategory=true; toggleSubcatSelect(); renderUnknownEntryQuickButtons(); }
-    function toggleSubcatSelect() { const s=document.getElementById('entryColumnSelect'), o=s.options[s.selectedIndex]; document.getElementById('entrySubcatWrapper').classList.toggle('hidden', o?.getAttribute('data-custom')!=='1'); }
-    function setEntryMethod(m) { entryMethod=m==='card'?'card':'cash'; document.getElementById('btnMethodCash').style.borderColor=entryMethod==='cash'?'var(--ok)':'var(--border)'; document.getElementById('btnMethodCard').style.borderColor=entryMethod==='card'?'var(--accent)':'var(--border)'; }
-    function autoSortEntry() { const t=document.getElementById('entryWhatPlace').value, r=classifyPurchase(t); currentEntryIsUnknown=r.isUnknown; document.getElementById('unknownEntryAskCard').classList.toggle('hidden', !(r.isUnknown && t.trim().length>1)); if (r.isUnknown) renderUnknownEntryQuickButtons(); else document.getElementById('entryColumnSelect').value=r.col; toggleSubcatSelect(); }
-    function renderDraftReceiptItems() { const w=document.getElementById('draftReceiptItemsList'); w.innerHTML=!draftReceiptItems.length?`<div class="text-[11px] muted">Brak pozycji</div>`:draftReceiptItems.map((it,i)=>`<div class="flex gap-1.5"><input type="text" value="${escapeHtml(it.name)}" onchange="draftReceiptItems[${i}].name=this.value" class="input flex-1 px-2 py-1 text-xs" /><input type="text" value="${it.price}" onchange="draftReceiptItems[${i}].price=parseAmount(this.value)||0" class="input w-20 px-2 py-1 text-xs text-right" /><button type="button" onclick="draftReceiptItems.splice(${i},1);renderDraftReceiptItems();" class="px-2 text-xs font-bold cursor-pointer" style="color:var(--bad);">&times;</button></div>`).join(''); }
-    function addDraftReceiptItem() { draftReceiptItems.push({name:'',price:0}); renderDraftReceiptItems(); }
-    function compressReceiptImage(src, maxW=800, q=0.6) { return new Promise(res=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; if(w>maxW){h=Math.round(h*maxW/w);w=maxW;} const c=document.createElement('canvas'); c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h); res(c.toDataURL('image/jpeg',q)); }; img.onerror=()=>res(src); img.src=src; }); }
-    async function handleReceiptUpload(ev) { const f=ev.target.files?.[0]; if(!f) return; const reader=new FileReader(); reader.onload=async e=>{ const p=document.getElementById('receiptOcrProgress'); p.classList.remove('hidden'); p.textContent='OCR...'; receiptImageData=await compressReceiptImage(e.target.result); document.getElementById('receiptPreviewImg').src=receiptImageData; document.getElementById('receiptPreviewWrapper').classList.remove('hidden'); try{ if(window.Tesseract){ const {data:{text}}=await Tesseract.recognize(e.target.result,'pol+eng'); const nums=[...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)].map(m=>parseFloat(m[1].replace(',','.'))).filter(n=>n>0&&n<=MAX_REASONABLE_PLN); if(nums.length && !document.getElementById('entryAmount').value) document.getElementById('entryAmount').value=Math.max(...nums).toFixed(2).replace('.',','); } }catch(_){} p.classList.add('hidden'); }; reader.readAsDataURL(f); }
-    function clearReceiptImage() { receiptImageData=null; document.getElementById('receiptFileInput').value=''; document.getElementById('receiptPreviewWrapper').classList.add('hidden'); }
-    function saveSmartEntry() { const amt=parseAmount(document.getElementById('entryAmount').value); if(!amt) return showToast('Podaj kwotę'); const note=document.getElementById('entryWhatPlace').value.trim()||'Wydatek', date=document.getElementById('entryDate').value||getTodayISO(), colId=document.getElementById('entryColumnSelect').value; if(currentEntryIsUnknown&&userPickedEntryCategory&&document.getElementById('unknownEntryRememberChk').checked) upsertCustomLegendRule(note,colId,false,true); const tgt=findTargetCycleForDate(date); appState.selectedYear=tgt.year; appState.selectedMonth=tgt.month; const r=ensureMonth(tgt.year,tgt.month); r.entries[colId].push({ amount:amt, note, method:entryMethod, date, subCategory:colId.startsWith('custom_')?document.getElementById('entrySubcatSelect').value:null, receiptImg:receiptImageData||null, receiptItems:[...draftReceiptItems] }); document.getElementById('entryWhatPlace').value=''; document.getElementById('entryAmount').value=''; draftReceiptItems=[]; clearReceiptImage(); appState.activeStripId=colId; saveState(); switchTab('categories'); }
-
-    function makeTxFingerprint(d,v,p){ return `${d}|${v.toFixed(2)}|${(p||'').toLowerCase().replace(/[^a-z0-9ąęćłńóśźż]/g,'').slice(0,28)}`; }
-    function clearLoadedStatementFile(s=false){ parsedStatementBuffer=[]; rawDebugLinesBuffer=[]; ['pendingFileBadge','clearLoadedPdfBtn','toggleRawDebugBtn','statementPdfStatus','periodDiffAnalysisBox','rawPdfTextWrap','detectedInflowsBox','unknownPdfExpensesBox','detectedAllRowsWrap'].forEach(id=>document.getElementById(id).classList.add('hidden')); if(!s) showToast('Usunięto PDF'); }
-    function toggleRawPdfTextBox(){ document.getElementById('rawPdfTextWrap').classList.toggle('hidden'); }
-    function updatePdfTxCategory(id,c){ const t=parsedStatementBuffer.find(x=>x.id===id); if(t){t.chosenColId=c;t.isUnknown=false;renderDetectedInflowsAndPreview();} }
-    function toggleInflowAsSalary(id,chk){ const t=parsedStatementBuffer.find(x=>x.id===id); if(t) t.isGroupPayout=!!chk; }
-    function removePdfTransactionBeforeImport(id){ parsedStatementBuffer=parsedStatementBuffer.filter(x=>x.id!==id); if(!parsedStatementBuffer.length) return clearLoadedStatementFile(true); renderDetectedInflowsAndPreview(); }
-    async function extractIngPdfTransactions(file){
-      const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise, out=[]; rawDebugLinesBuffer=[];
-      for(let p=1;p<=pdf.numPages;p++){
-        const page=await pdf.getPage(p), content=await page.getTextContent();
-        const items=content.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str.trim()}));
-        const amtToks=items.filter(i=>i.x>=360&&i.x<485).sort((a,b)=>Math.abs(b.y-a.y)>4?b.y-a.y:a.x-b.x);
-        const lines=[]; for(const t of amtToks){ const last=lines[lines.length-1]; if(last&&Math.abs(last.y-t.y)<=4.5) last.toks.push(t); else lines.push({y:t.y,toks:[t]}); }
-        for(const l of lines){
-          const m=l.toks.map(x=>x.str).join(' ').replace(/([+-]?\d)\s+(?=\d{3}[.,]\d{2})/g,'$1').match(/([+-]?\d{1,6}[.,]\d{2})\s*(?:PLN|zł)\b/i);
-          if(!m) continue; const val=parseFloat(m[1].replace(',','.')); if(!isFinite(val)||!val) continue;
-          const dm=items.filter(i=>i.x<100&&Math.abs(i.y-l.y)<=26).map(i=>i.str.match(/\b(\d{2})\.(\d{2})\.(\d{4})\b/)).find(Boolean); if(!dm) continue;
-          const date=`${dm[3]}-${dm[2]}-${dm[1]}`, desc=items.filter(i=>i.x>=100&&i.x<350&&Math.abs(i.y-l.y)<=24).map(i=>i.str).join(' ').trim()||'Operacja';
-          const isPay=val>0&&(val>=2500||/paszkowski|wynagrodzeni|wypłata/i.test(desc)), cls=val<0?classifyPurchase(desc):{col:null,isUnknown:false};
-          rawDebugLinesBuffer.push(`${date} | ${val} | ${desc}`);
-          out.push({ id:'tx_'+p+'_'+Math.random().toString(36).slice(2,6), date, place:isPay?desc+' (Wypłata)':desc, signedVal:val, isGroupPayout:isPay, chosenColId:cls.col, isUnknown:cls.isUnknown, alreadyInSystem:false, occurrenceIndex:0 });
-        }
+    // RENDER
+    function renderDonut(active, total) {
+      const cv = document.getElementById('dashboardDonutChart');
+      const empty = document.getElementById('dashboardDonutEmpty');
+      if (!window.Chart) return;
+      if (!active.length || total <= 0) {
+        if (donutChart) { donutChart.destroy(); donutChart = null; }
+        cv.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
       }
-      return out;
-    }
-    function renderDetectedInflowsAndPreview(){
-      const allCols=getAllColumns(getCurrentMonth());
-      document.getElementById('periodDiffAnalysisBox').classList.remove('hidden');
-      document.getElementById('periodDiffRangeText').textContent=`Pozycji w PDF: ${parsedStatementBuffer.length}`;
-      document.getElementById('diffMissingCountVal').textContent=String(parsedStatementBuffer.length);
-      document.getElementById('diffExistingCountVal').textContent='0';
-      const wrap=document.getElementById('detectedAllRowsWrap'); wrap.classList.remove('hidden');
-      document.getElementById('detectedAllRowsTbody').innerHTML=parsedStatementBuffer.map(tx=>`<tr class="border-t" style="border-color:var(--border)"><td class="py-1.5 px-2.5">${tx.isGroupPayout?'WYPŁATA':(tx.signedVal>0?'WPŁYW':'WYDATEK')}</td><td class="py-1.5 px-2.5">${tx.date}</td><td class="py-1.5 px-2.5 font-bold">${escapeHtml(tx.place)}</td><td class="py-1.5 px-2.5">${tx.signedVal>0?`<label><input type="checkbox" ${tx.isGroupPayout?'checked':''} onchange="toggleInflowAsSalary('${tx.id}',this.checked)" /> Wypłata</label>`:`<select onchange="updatePdfTxCategory('${tx.id}',this.value)" class="select px-2 py-1">${allCols.map(c=>`<option value="${c.id}" ${c.id===tx.chosenColId?'selected':''}>${c.name}</option>`).join('')}</select>`}</td><td class="py-1.5 px-2.5 text-right font-extrabold">${tx.signedVal>0?'+':''}${formatPLN(Math.abs(tx.signedVal))}</td><td class="py-1.5 px-2.5"><button type="button" onclick="removePdfTransactionBeforeImport('${tx.id}')" class="cursor-pointer" style="color:var(--bad);">&times;</button></td></tr>`).join('');
-    }
-    async function handleStatementFile(ev){ const f=ev.target.files?.[0]; if(!f) return; const st=document.getElementById('statementPdfStatus'); st.classList.remove('hidden'); st.textContent='Odczytuję...'; parsedStatementBuffer=await extractIngPdfTransactions(f); ['toggleRawDebugBtn','clearLoadedPdfBtn','pendingFileBadge'].forEach(id=>document.getElementById(id).classList.remove('hidden')); document.getElementById('pendingFileBadge').textContent=f.name; document.getElementById('rawPdfLinesCount').textContent=String(rawDebugLinesBuffer.length); document.getElementById('rawPdfTextContent').textContent=rawDebugLinesBuffer.join('\n'); renderDetectedInflowsAndPreview(); st.textContent=`Wczytano ${parsedStatementBuffer.length} pozycji.`; ev.target.value=''; }
-    function parseAndImportStatement(){
-      let added=0;
-      parsedStatementBuffer.forEach(tx=>{
-        const [y,m]=tx.date.split('-').map(Number), r=ensureMonth(AVAILABLE_YEARS.includes(y)?y:appState.selectedYear, (m>=1&&m<=12)?m:appState.selectedMonth);
-        const fp=makeTxFingerprint(tx.date,tx.signedVal,tx.place); if(r.importedHashes.includes(fp)) return; r.importedHashes.push(fp);
-        if(tx.isGroupPayout&&tx.signedVal>0){ r.income=sanitizeNumber(r.income+tx.signedVal); r.paydayStartDate=r.paydayStartDate||tx.date; added++; }
-        else if(tx.signedVal>0){ r.sideInflowsList.push({date:tx.date,note:tx.place,amount:tx.signedVal}); r.cycleInflows=sanitizeNumber(r.sideInflowsList.reduce((a,s)=>a+sanitizeNumber(s.amount),0)); added++; }
-        else { r.entries[resolveValidColId(tx.chosenColId)].push({amount:Math.abs(tx.signedVal),note:tx.place,method:'card',date:tx.date}); added++; }
+      cv.classList.remove('hidden');
+      empty.classList.add('hidden');
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(cv, {
+        type: 'doughnut',
+        data: {
+          labels: active.slice(0, 7).map(c => c.name),
+          datasets: [{
+            data: active.slice(0, 7).map(c => c.sum),
+            backgroundColor: active.slice(0, 7).map(c => c.hex),
+            borderWidth: 2,
+            borderColor: currentTheme === 'dark' ? '#111827' : '#ffffff'
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
       });
-      saveState(); showFileLoadedAndRefresh(`Dopisano: ${added}`);
     }
 
-    function getColSum(r,id){ return sanitizeNumber((r.entries[id]||[]).reduce((a,b)=>a+sanitizeNumber(b.amount),0)); }
-    function setHistoryScope(s){ historyScope=s; renderHistoryTab(); }
-    function collectAllHistoryRecords(scope){
-      const keys=scope==='all'?Object.keys(appState.months).sort().reverse():[getMonthKey(appState.selectedYear,appState.selectedMonth)], list=[];
-      keys.forEach(mk=>{ const [y,m]=mk.split('-').map(Number); if(!y||!m) return; const r=ensureMonth(y,m);
-        if(r.income>0) list.push({uid:'p_'+mk,kind:'payout',monthKey:mk,date:r.paydayStartDate||mk+'-01',note:'Wypłata',amount:r.income,signedAmount:r.income,colLabel:'Wypłata'});
-        (r.sideInflowsList||[]).forEach((si,i)=>list.push({uid:'s_'+mk+'_'+i,kind:'side_inflow',monthKey:mk,idx:i,date:si.date,note:si.note,amount:si.amount,signedAmount:si.amount,colLabel:'Wpływ'}));
-        Object.keys(r.entries).forEach(cid=>(r.entries[cid]||[]).forEach((it,i)=>list.push({uid:'e_'+mk+'_'+cid+'_'+i,kind:'expense',monthKey:mk,colId:cid,idx:i,date:it.date,note:it.note,amount:it.amount,signedAmount:-it.amount,colLabel:resolveColumnLabelForMonth(r,cid),receiptImg:it.receiptImg})));
-      });
-      return list.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-    }
-    function renderHistoryTab(){
-      document.getElementById('histScopeCycleBtn').className=historyScope==='cycle'?'px-3 py-1 rounded-lg font-extrabold cursor-pointer bg-blue-600 text-white':'px-3 py-1 rounded-lg font-extrabold cursor-pointer';
-      document.getElementById('histScopeAllBtn').className=historyScope==='all'?'px-3 py-1 rounded-lg font-extrabold cursor-pointer bg-blue-600 text-white':'px-3 py-1 rounded-lg font-extrabold cursor-pointer';
-      const q=(document.getElementById('historySearchInput')?.value||'').toLowerCase(), tf=document.getElementById('historyTypeFilter')?.value||'all';
-      let list=collectAllHistoryRecords(historyScope);
-      if(tf==='receipts') list=list.filter(x=>x.receiptImg); else if(tf==='expenses') list=list.filter(x=>x.kind==='expense'); else if(tf==='inflows') list=list.filter(x=>x.signedAmount>0);
-      if(q) list=list.filter(x=>`${x.note} ${x.colLabel} ${x.date}`.toLowerCase().includes(q));
-      let eSum=0,iSum=0; list.forEach(x=>x.signedAmount<0?eSum+=x.amount:iSum+=x.amount);
-      document.getElementById('histStatCount').textContent=String(list.length);
-      document.getElementById('histStatExpenses').textContent=formatPLN(eSum);
-      document.getElementById('histStatInflows').textContent='+'+formatPLN(iSum);
-      document.getElementById('historyTimelineContainer').innerHTML=!list.length?`<div class="card-muted p-4 text-center text-xs muted">Brak wpisów</div>`:list.map(x=>`<div class="card-muted p-3 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-extrabold truncate">${escapeHtml(x.note)} <span class="muted font-semibold">• ${escapeHtml(x.colLabel)}</span></div><div class="muted text-[11px]">${x.date}</div></div><div class="flex items-center gap-2 shrink-0"><span class="font-extrabold" style="color:${x.signedAmount>0?'var(--ok)':'var(--text)'}">${x.signedAmount>0?'+':'-'}${formatPLN(x.amount)}</span>${x.kind==='expense'?`<button type="button" onclick="openEditCellItem('${x.colId}',${x.idx})" class="px-2.5 py-1 rounded-lg text-white font-bold cursor-pointer" style="background:var(--accent)">Edytuj</button>`:''}</div></div>`).join('');
-    }
-    function renderLegendTab(r,cols){
-      document.getElementById('legendCategorySelect').innerHTML=cols.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-      document.getElementById('customRulesCountLabel').textContent=`${appState.customRules.length} reguł`;
-      document.getElementById('customLegendRulesTbody').innerHTML=!appState.customRules.length?`<tr><td colspan="3" class="p-3 text-center muted">Brak reguł</td></tr>`:appState.customRules.map(x=>`<tr class="border-t" style="border-color:var(--border)"><td class="p-2 font-bold">${escapeHtml(x.keyword)}</td><td class="p-2">${escapeHtml(resolveColumnLabelForMonth(r,x.colId))}</td><td class="p-2 text-right"><button type="button" onclick="deleteCustomLegendRule('${x.id}')" class="cursor-pointer" style="color:var(--bad)">Usuń</button></td></tr>`).join('');
-      document.getElementById('builtInLegendList').innerHTML=BASE_CATEGORIES.map(b=>`<div class="card-muted p-2.5"><div class="font-extrabold">${escapeHtml(getCategoryDisplayName(b))}</div><div class="text-[11px] muted">${b.keywords}</div></div>`).join('');
-    }
-    function renderDonutChart(active,total){
-      const cv=document.getElementById('dashboardDonutChart'), em=document.getElementById('dashboardDonutEmpty');
-      if(!cv||!window.Chart) return;
-      if(!active.length||total<=0){ if(donutChartInstance){donutChartInstance.destroy();donutChartInstance=null;} cv.classList.add('hidden'); em.classList.remove('hidden'); return; }
-      cv.classList.remove('hidden'); em.classList.add('hidden');
-      if(donutChartInstance) donutChartInstance.destroy();
-      donutChartInstance=new Chart(cv,{type:'doughnut',data:{labels:active.slice(0,7).map(c=>c.name),datasets:[{data:active.slice(0,7).map(c=>c.sum),backgroundColor:active.slice(0,7).map(c=>c.hex||'#3b82f6'),borderWidth:2,borderColor:currentTheme==='dark'?'#111827':'#ffffff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}});
-    }
+    function renderAll() {
+      const rec = currentMonth();
+      const cols = getColumns(rec);
+      document.getElementById('monthSelect').value = String(appState.selectedMonth);
+      document.getElementById('yearSelect').value = String(appState.selectedYear);
+      document.getElementById('cycleStartDateInput').value = rec.paydayStartDate || '';
+      document.getElementById('cycleEndDateInput').value = rec.nextPaydayDate || '';
+      document.getElementById('cycleRangeText').textContent = rec.paydayStartDate
+        ? ` ${MONTH_NAMES[appState.selectedMonth - 1]} ${appState.selectedYear}: od ${rec.paydayStartDate}`
+        : ` ${MONTH_NAMES[appState.selectedMonth - 1]} ${appState.selectedYear}`;
 
-    function updateCategoryEntryField(colId, idx, field, value) {
-      const item = getCurrentMonth().entries[colId]?.[idx];
-      if (!item) return;
-      if (field === 'note') item.note = String(value || '').trim();
-      if (field === 'date') item.date = value;
-      if (field === 'amount') {
-        const parsed = parseAmount(value);
-        if (parsed !== null) item.amount = parsed;
+      let total = 0, cash = 0, card = 0, count = 0;
+      cols.forEach(c => (rec.entries[c.id] || []).forEach(it => {
+        const v = sanitizeNum(it.amount);
+        total += v;
+        if (it.method === 'cash') cash += v; else card += v;
+        count++;
+      }));
+
+      document.getElementById('topBarSubtitle').textContent = `${MONTH_NAMES[appState.selectedMonth - 1]} ${appState.selectedYear} • ${formatPLN(total)}`;
+      document.getElementById('dashTotalSpent').textContent = formatPLN(total);
+      document.getElementById('dashSplitInfo').textContent = `Gotówka: ${formatPLN(cash)} • Karta: ${formatPLN(card)}`;
+      document.getElementById('dashCycleInflows').textContent = formatPLN(rec.cycleInflows);
+      document.getElementById('dashIncomeVal').textContent = formatPLN(rec.income);
+      const bal = sanitizeNum(rec.income + rec.cycleInflows - total);
+      const balEl = document.getElementById('dashBalanceVal');
+      balEl.textContent = (bal >= 0 ? '+' : '-') + formatPLN(Math.abs(bal));
+      balEl.style.color = bal >= 0 ? 'var(--ok)' : 'var(--bad)';
+      document.getElementById('dashBalanceSub').textContent = `Wpisów: ${count}`;
+
+      document.getElementById('dashSideInflowsTotalBadge').textContent = '+' + formatPLN(rec.cycleInflows);
+      const siList = document.getElementById('dashSideInflowsList');
+      siList.innerHTML = rec.sideInflowsList.length
+        ? rec.sideInflowsList.map((s, i) => `<div class="card-muted row-flex" style="padding:8px 10px;cursor:pointer;" data-si-idx="${i}"><span><strong>${escapeHtml(s.note)}</strong> <span class="muted">${escapeHtml(s.date)}</span></span><strong style="color:var(--ok);">+${formatPLN(s.amount)}</strong></div>`).join('')
+        : '<div class="muted">Brak wpływów pobocznych</div>';
+      siList.querySelectorAll('[data-si-idx]').forEach(el => el.addEventListener('click', () => openSideInflow(Number(el.dataset.siIdx))));
+
+      const active = cols.map(c => ({ ...c, sum: colSum(rec, c.id) })).filter(c => c.sum > 0).sort((a, b) => b.sum - a.sum);
+      renderDonut(active, total);
+      document.getElementById('dashBreakdownBars').innerHTML = active.length && total > 0
+        ? active.map(c => {
+            const pct = Math.min(100, Math.round(c.sum / total * 100));
+            return `<div class="js-bar-cat" data-cat="${escapeHtml(c.id)}" style="cursor:pointer;"><div class="row-flex" style="font-size:12px;margin-bottom:3px;"><strong>${escapeHtml(c.name)}</strong><strong>${formatPLN(c.sum)} (${pct}%)</strong></div><div style="height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;"><div style="height:100%;width:${pct}%;background:${c.hex};"></div></div></div>`;
+          }).join('')
+        : '<div class="muted" style="font-size:12px;">Brak wydatków w tym cyklu</div>';
+      document.querySelectorAll('.js-bar-cat').forEach(el => el.addEventListener('click', () => { appState.activeStripId = el.dataset.cat; switchTab('categories'); }));
+
+      if (!cols.some(c => c.id === appState.activeStripId)) appState.activeStripId = cols[0]?.id || '';
+      const strips = document.getElementById('categoryStripsContainer');
+      strips.innerHTML = cols.map(c => `<div class="card row-flex js-strip" data-cat="${escapeHtml(c.id)}" style="padding:12px;cursor:pointer;${appState.activeStripId === c.id ? 'border-color:var(--accent);' : ''}"><div><div style="font-size:13px;font-weight:800;">${escapeHtml(c.name)}</div><div class="muted" style="font-size:11px;">${(rec.entries[c.id] || []).length} poz.</div></div><strong style="font-size:13px;">${formatPLN(colSum(rec, c.id))}</strong></div>`).join('');
+      strips.querySelectorAll('.js-strip').forEach(el => el.addEventListener('click', () => { appState.activeStripId = el.dataset.cat; renderAll(); }));
+
+      const activeCol = cols.find(c => c.id === appState.activeStripId);
+      const tableCard = document.getElementById('activeCategoryTableCard');
+      if (!activeCol) {
+        tableCard.classList.add('hidden');
+      } else {
+        tableCard.classList.remove('hidden');
+        document.getElementById('activeTableTitle').textContent = activeCol.name;
+        const rows = rec.entries[activeCol.id] || [];
+        const tbody = document.getElementById('activeCategoryTbody');
+        tbody.innerHTML = rows.length ? rows.map((it, i) => `
+          <tr data-idx="${i}">
+            <td class="muted">${i + 1}</td>
+            <td><input type="text" class="input js-note" value="${escapeHtml(it.note || '')}" style="width:100%;padding:5px 8px;" /></td>
+            <td><input type="date" class="input js-date" value="${escapeHtml(it.date || '')}" style="padding:5px 7px;" /></td>
+            <td><button type="button" class="btn btn-ghost js-method" style="padding:2px 6px;">${it.method === 'cash' ? '<span class="badge-cash">Gotówka</span>' : '<span class="badge-card">Karta</span>'}</button></td>
+            <td style="text-align:right;"><input type="text" class="input js-amt" value="${sanitizeNum(it.amount).toFixed(2).replace('.', ',')}" style="width:92px;padding:5px 8px;text-align:right;font-weight:700;" /></td>
+            <td style="text-align:center;"><button type="button" class="btn btn-bad js-del" style="padding:4px 8px;font-size:11px;">&times;</button></td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Brak wpisów</td></tr>';
+        tbody.querySelectorAll('tr[data-idx]').forEach(tr => {
+          const i = Number(tr.dataset.idx);
+          tr.querySelector('.js-note').addEventListener('change', e => { rows[i].note = e.target.value.trim(); saveState(); renderAll(); });
+          tr.querySelector('.js-date').addEventListener('change', e => { rows[i].date = e.target.value; saveState(); renderAll(); });
+          tr.querySelector('.js-method').addEventListener('click', () => { rows[i].method = rows[i].method === 'cash' ? 'card' : 'cash'; saveState(); renderAll(); });
+          tr.querySelector('.js-amt').addEventListener('change', e => { const p = parseAmount(e.target.value); if (p !== null) { rows[i].amount = p; saveState(); renderAll(); } });
+          tr.querySelector('.js-del').addEventListener('click', () => { rows.splice(i, 1); saveState(); renderAll(); });
+        });
+        document.getElementById('activeCategorySumCell').textContent = formatPLN(colSum(rec, activeCol.id));
       }
-      saveState();
-      renderAll();
-    }
-    function toggleCategoryEntryMethod(colId, idx) {
-      const item = getCurrentMonth().entries[colId]?.[idx];
-      if (!item) return;
-      item.method = item.method === 'cash' ? 'card' : 'cash';
-      saveState();
-      renderAll();
-    }
-    function deleteCategoryEntryRow(colId, idx) {
-      const list = getCurrentMonth().entries[colId];
-      if (!list) return;
-      list.splice(idx, 1);
-      saveState();
-      renderAll();
-    }
 
-    function renderAll(){
-      const r=getCurrentMonth(), cols=getAllColumns(r), mTitle=getMonthTitle(appState.selectedYear,appState.selectedMonth);
-      document.getElementById('monthSelect').value=String(appState.selectedMonth); document.getElementById('yearSelect').value=String(appState.selectedYear);
-      document.getElementById('cycleStartDateInput').value=r.paydayStartDate||''; document.getElementById('cycleEndDateInput').value=r.nextPaydayDate||'';
-      document.getElementById('cycleRangeText').textContent=r.paydayStartDate?`${mTitle}: od ${r.paydayStartDate}${r.nextPaydayDate?' do '+r.nextPaydayDate:''}`:`${mTitle}`;
-      let total=0,cash=0,card=0,cnt=0;
-      cols.forEach(c=>(r.entries[c.id]||[]).forEach(it=>{const v=sanitizeNumber(it.amount);total+=v;if(it.method==='cash')cash+=v;else card+=v;cnt++;}));
-      document.getElementById('badge-entries-count').textContent=String(cnt);
-      document.getElementById('badge-history-count').textContent=String(collectAllHistoryRecords('all').length);
-      document.getElementById('badge-rules-count').textContent=String(appState.customRules.length);
-      document.getElementById('topBarSubtitle').textContent=`${mTitle} • ${formatPLN(total)}`;
-      document.getElementById('dashTotalSpent').textContent=formatPLN(total);
-      document.getElementById('dashSplitInfo').textContent=`Gotówka: ${formatPLN(cash)} • Karta: ${formatPLN(card)}`;
-      document.getElementById('dashCycleInflows').textContent=formatPLN(r.cycleInflows||0);
-      document.getElementById('dashIncomeVal').textContent=formatPLN(r.income);
-      const bal=sanitizeNumber((r.income||0)+(r.cycleInflows||0)-total);
-      document.getElementById('dashBalanceVal').textContent=(bal>=0?'+':'-')+formatPLN(Math.abs(bal));
-      document.getElementById('dashBalanceVal').style.color=bal>=0?'var(--ok)':'var(--bad)';
-      document.getElementById('dashBalanceSub').textContent=`Wpisów: ${cnt}`;
-      document.getElementById('dashSideInflowsTotalBadge').textContent='+'+formatPLN(r.cycleInflows||0);
-      document.getElementById('dashSideInflowsList').innerHTML=!(r.sideInflowsList||[]).length?`<div class="py-1.5 muted">Brak wpływów</div>`:r.sideInflowsList.map((s,i)=>`<div onclick="openSideInflowModal(${i})" class="py-1.5 flex justify-between cursor-pointer"><span><strong>${escapeHtml(s.note)}</strong> <span class="muted">${s.date}</span></span><span class="font-extrabold" style="color:var(--ok)">+${formatPLN(s.amount)}</span></div>`).join('');
-      const active=cols.map(c=>({...c,sum:getColSum(r,c.id)})).filter(c=>c.sum>0).sort((a,b)=>b.sum-a.sum);
-      renderDonutChart(active,total);
-      document.getElementById('dashBreakdownBars').innerHTML=!active.length||total<=0?`<div class="text-xs muted">Brak wydatków</div>`:active.map(c=>{const pct=Math.min(100,Math.round(c.sum/total*100));return`<div data-strip-id="${escapeHtml(c.id)}" class="cursor-pointer js-open-strip"><div class="flex justify-between text-xs mb-1"><span class="font-bold">${escapeHtml(c.name)}</span><span class="font-extrabold">${formatPLN(c.sum)} (${pct}%)</span></div><div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--surface-2)"><div class="h-full rounded-full" style="width:${pct}%;background:${c.hex}"></div></div></div>`;}).join('');
-      if(!cols.some(c=>c.id===appState.activeStripId)) appState.activeStripId=cols[0]?.id||'';
-      const stripsEl=document.getElementById('categoryStripsContainer');
-      stripsEl.innerHTML=cols.map(c=>`<div data-strip-id="${escapeHtml(c.id)}" class="card p-3 flex items-center justify-between gap-2 cursor-pointer js-select-strip" style="${appState.activeStripId===c.id?'border-color:var(--accent)':''}"><div class="min-w-0"><div class="text-xs font-extrabold truncate">${escapeHtml(c.name)}</div><div class="text-[11px] muted">${(r.entries[c.id]||[]).length} poz.</div></div><div class="flex items-center gap-1.5 shrink-0"><span class="text-xs font-extrabold">${formatPLN(getColSum(r,c.id))}</span><button type="button" data-col-id="${escapeHtml(c.id)}" class="card-muted w-7 h-7 text-xs cursor-pointer js-rename-col">&#9998;</button><button type="button" data-col-id="${escapeHtml(c.id)}" class="card-muted w-7 h-7 text-xs cursor-pointer js-delete-col" style="color:var(--bad)">&times;</button></div></div>`).join('');
-      const col=cols.find(c=>c.id===appState.activeStripId), cardEl=document.getElementById('activeCategoryTableCard'), tbodyEl=document.getElementById('activeCategoryTbody');
-      if(!col) cardEl.classList.add('hidden'); else {
-        cardEl.classList.remove('hidden'); document.getElementById('activeTableTitle').textContent=col.name;
-        const items=r.entries[col.id]||[];
-        tbodyEl.innerHTML=!items.length?`<tr><td colspan="6" class="sheet-td text-center muted">Brak wpisów</td></tr>`:items.map((it,i)=>{
-          const badge=it.method==='cash'?'<span class="cash-badge">Gotówka</span>':'<span class="card-badge">Karta</span>';
-          const amtStr=sanitizeNumber(it.amount).toFixed(2).replace('.',',');
-          return `<tr data-col-id="${escapeHtml(col.id)}" data-idx="${i}"><td class="sheet-td sheet-td-lp text-center muted">${i+1}</td><td class="sheet-td sheet-td-note"><input type="text" value="${escapeHtml(it.note||'')}" class="input w-full px-2 py-1 text-xs font-bold js-row-note" /></td><td class="sheet-td"><input type="date" value="${escapeHtml(it.date||'')}" class="input px-2 py-1 text-xs js-row-date" /></td><td class="sheet-td"><button type="button" class="cursor-pointer js-row-method">${badge}</button></td><td class="sheet-td text-right"><input type="text" value="${amtStr}" class="input w-24 px-2 py-1 text-right text-xs font-extrabold js-row-amount" /></td><td class="sheet-td sheet-td-actions text-center"><button type="button" class="px-2 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer js-row-edit" style="background:var(--accent)">Edytuj</button><button type="button" class="card-muted px-2 py-1 text-xs font-bold cursor-pointer js-row-del" style="color:var(--bad)">&times;</button></td></tr>`;
-        }).join('');
-        document.getElementById('activeCategorySumCell').textContent=formatPLN(items.reduce((a,b)=>a+sanitizeNumber(b.amount),0));
-      }
-      document.querySelectorAll('.js-open-strip').forEach(el=>{ el.onclick=()=>{ appState.activeStripId=el.dataset.stripId; switchTab('categories'); }; });
-      stripsEl.querySelectorAll('.js-select-strip').forEach(el=>{ el.onclick=()=>{ appState.activeStripId=el.dataset.stripId; renderAll(); }; });
-      stripsEl.querySelectorAll('.js-rename-col').forEach(el=>{ el.onclick=e=>{ e.stopPropagation(); openRenameTableModal(el.dataset.colId); }; });
-      stripsEl.querySelectorAll('.js-delete-col').forEach(el=>{ el.onclick=e=>{ e.stopPropagation(); openDeleteTableModal(el.dataset.colId); }; });
-      tbodyEl.querySelectorAll('tr[data-col-id]').forEach(tr=>{
-        const cId=tr.dataset.colId, idx=Number(tr.dataset.idx);
-        tr.querySelector('.js-row-note')?.addEventListener('change',e=>updateCategoryEntryField(cId,idx,'note',e.target.value));
-        tr.querySelector('.js-row-date')?.addEventListener('change',e=>updateCategoryEntryField(cId,idx,'date',e.target.value));
-        tr.querySelector('.js-row-method')?.addEventListener('click',()=>toggleCategoryEntryMethod(cId,idx));
-        tr.querySelector('.js-row-amount')?.addEventListener('change',e=>updateCategoryEntryField(cId,idx,'amount',e.target.value));
-        tr.querySelector('.js-row-edit')?.addEventListener('click',()=>openEditCellItem(cId,idx));
-        tr.querySelector('.js-row-del')?.addEventListener('click',()=>deleteCategoryEntryRow(cId,idx));
+      document.getElementById('entryColumnSelect').innerHTML = cols.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('legendCategorySelect').innerHTML = cols.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('customLegendRulesTbody').innerHTML = appState.customRules.length
+        ? appState.customRules.map((r, i) => `<tr><td><strong>${escapeHtml(r.keyword)}</strong></td><td>${escapeHtml(r.colId)}</td><td style="text-align:right;"><button type="button" class="btn btn-bad js-del-rule" data-i="${i}" style="padding:3px 8px;font-size:11px;">Usuń</button></td></tr>`).join('')
+        : '<tr><td colspan="3" class="muted">Brak reguł</td></tr>';
+      document.querySelectorAll('.js-del-rule').forEach(b => b.addEventListener('click', () => { appState.customRules.splice(Number(b.dataset.i), 1); saveState(); renderAll(); }));
+
+      const q = (document.getElementById('historySearchInput').value || '').toLowerCase();
+      const tf = document.getElementById('historyTypeFilter').value;
+      const hist = [];
+      const keys = historyScope === 'all' ? Object.keys(appState.months).sort().reverse() : [monthKey(appState.selectedYear, appState.selectedMonth)];
+      keys.forEach(k => {
+        const mRec = appState.months[k];
+        if (!mRec) return;
+        (mRec.sideInflowsList || []).forEach(s => hist.push({ type: 'inflow', date: s.date, note: s.note, amount: s.amount, cat: 'Wpływ' }));
+        Object.keys(mRec.entries || {}).forEach(cid => (mRec.entries[cid] || []).forEach(it => hist.push({ type: 'expense', date: it.date, note: it.note, amount: it.amount, cat: cid })));
       });
-      renderHistoryTab(); renderLegendTab(r,cols);
-      document.getElementById('sumsTableWrap').innerHTML=`<table class="w-full text-xs"><thead><tr><th class="py-2 px-3 text-left muted">Tabela</th><th class="py-2 px-3 text-right muted">Suma</th></tr></thead><tbody>${cols.map(c=>`<tr class="border-t" style="border-color:var(--border)"><td class="py-2 px-3 font-bold">${escapeHtml(c.name)}</td><td class="py-2 px-3 text-right font-extrabold">${formatPLN(getColSum(r,c.id))}</td></tr>`).join('')}</tbody></table>`;
+      const filtered = hist.filter(h => (tf === 'all' || (tf === 'expenses' && h.type === 'expense') || (tf === 'inflows' && h.type === 'inflow')) && (!q || `${h.note} ${h.cat} ${h.date}`.toLowerCase().includes(q))).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      document.getElementById('historyTimelineContainer').innerHTML = filtered.length
+        ? filtered.map(h => `<div class="card-muted row-flex" style="padding:9px 12px;font-size:12px;"><div><strong>${escapeHtml(h.note)}</strong> <span class="muted">• ${escapeHtml(h.cat)} • ${escapeHtml(h.date || '')}</span></div><strong style="color:${h.type === 'inflow' ? 'var(--ok)' : 'var(--text)'};">${h.type === 'inflow' ? '+' : '-'}${formatPLN(h.amount)}</strong></div>`).join('')
+        : '<div class="muted" style="font-size:12px;">Brak wpisów</div>';
+
+      document.getElementById('sumsTableWrap').innerHTML = `<table class="table"><thead><tr><th>Tabela</th><th style="text-align:right;">Suma</th></tr></thead><tbody>${cols.map(c => `<tr><td>${escapeHtml(c.name)}</td><td style="text-align:right;font-weight:700;">${formatPLN(colSum(rec, c.id))}</td></tr>`).join('')}</tbody></table>`;
     }
 
-    function setModalMethod(m){ modalCtx.method=m==='card'?'card':'cash'; document.getElementById('mCashBtn').style.borderColor=modalCtx.method==='cash'?'var(--ok)':'var(--border)'; document.getElementById('mCardBtn').style.borderColor=modalCtx.method==='card'?'var(--accent)':'var(--border)'; }
-    function populateModalTargets(colId,mk){ const [y,m]=mk.split('-').map(Number); document.getElementById('mTargetColSelect').innerHTML=getAllColumns(ensureMonth(y,m)).map(c=>`<option value="${c.id}" ${c.id===colId?'selected':''}>${c.name}</option>`).join(''); const ks=new Set(Object.keys(appState.months)); ks.add(mk); document.getElementById('mTargetMonthKeySelect').innerHTML=Array.from(ks).sort().map(k=>{const[yy,mm]=k.split('-').map(Number);return`<option value="${k}" ${k===mk?'selected':''}>${getMonthTitle(yy,mm)}</option>`;}).join(''); onModalTargetColChange(); }
-    function onModalTargetColChange(){ document.getElementById('mSubcatWrap').classList.toggle('hidden',!document.getElementById('mTargetColSelect').value.startsWith('custom_')); }
-    function renderModalReceiptItems(){ document.getElementById('mReceiptItemsList').innerHTML=(modalCtx.items||[]).map((it,i)=>`<div class="flex gap-1"><input type="text" value="${escapeHtml(it.name)}" onchange="modalCtx.items[${i}].name=this.value" class="input flex-1 px-2 py-1 text-xs" /><input type="text" value="${it.price}" onchange="modalCtx.items[${i}].price=parseAmount(this.value)||0" class="input w-20 px-2 py-1 text-xs text-right" /></div>`).join(''); }
-    function addModalReceiptItem(){ modalCtx.items.push({name:'',price:0}); renderModalReceiptItems(); }
-    function refreshModalReceiptPhotoUI(){ const b=document.getElementById('mReceiptPreviewBox'), r=document.getElementById('mRemovePhotoBtn'); if(modalCtx.receiptImg){ document.getElementById('mReceiptPreviewImg').src=modalCtx.receiptImg; b.classList.remove('hidden'); r.classList.remove('hidden'); } else { b.classList.add('hidden'); r.classList.add('hidden'); } }
-    async function handleModalReceiptPhotoChange(ev){ const f=ev.target.files?.[0]; if(!f) return; const reader=new FileReader(); reader.onload=async e=>{ modalCtx.receiptImg=await compressReceiptImage(e.target.result); refreshModalReceiptPhotoUI(); }; reader.readAsDataURL(f); ev.target.value=''; }
-    function removeModalReceiptPhoto(){ modalCtx.receiptImg=null; refreshModalReceiptPhotoUI(); }
-    function openAddCellForActiveColumn(){ const mk=getMonthKey(appState.selectedYear,appState.selectedMonth); modalCtx={srcMonthKey:mk,colId:appState.activeStripId,idx:null,isNew:true,method:'cash',items:[],receiptImg:null}; setModalMethod('cash'); populateModalTargets(appState.activeStripId,mk); document.getElementById('mNoteInput').value=''; document.getElementById('mDateInput').value=getTodayISO(); document.getElementById('mAmountInput').value=''; refreshModalReceiptPhotoUI(); renderModalReceiptItems(); document.getElementById('mDeleteBtn').classList.add('hidden'); document.getElementById('cellModal').classList.remove('hidden'); }
-    function openEditCellItem(colId,idx){ const it=getCurrentMonth().entries[colId]?.[idx]; if(!it) return; const mk=getMonthKey(appState.selectedYear,appState.selectedMonth); modalCtx={srcMonthKey:mk,colId,idx,isNew:false,method:it.method==='card'?'card':'cash',items:[...(it.receiptItems||[])],receiptImg:it.receiptImg||null}; setModalMethod(modalCtx.method); populateModalTargets(colId,mk); document.getElementById('mNoteInput').value=it.note||''; document.getElementById('mDateInput').value=it.date||''; document.getElementById('mAmountInput').value=sanitizeNumber(it.amount).toFixed(2).replace('.',','); refreshModalReceiptPhotoUI(); renderModalReceiptItems(); document.getElementById('mDeleteBtn').classList.remove('hidden'); document.getElementById('cellModal').classList.remove('hidden'); }
-    function closeCellModal(){ document.getElementById('cellModal').classList.add('hidden'); }
-    function saveCellModal(){ const amt=parseAmount(document.getElementById('mAmountInput').value); if(!amt) return; const tCol=document.getElementById('mTargetColSelect').value, tMk=document.getElementById('mTargetMonthKeySelect').value, [tY,tM]=tMk.split('-').map(Number), tRec=ensureMonth(tY,tM); const obj={amount:amt,note:document.getElementById('mNoteInput').value.trim()||'Wydatek',date:document.getElementById('mDateInput').value||getTodayISO(),method:modalCtx.method,subCategory:tCol.startsWith('custom_')?document.getElementById('mSubcatSelect').value:null,receiptItems:modalCtx.items||[],receiptImg:modalCtx.receiptImg||null}; if(modalCtx.isNew) tRec.entries[tCol].push(obj); else{ const [sY,sM]=modalCtx.srcMonthKey.split('-').map(Number), sRec=ensureMonth(sY,sM); sRec.entries[modalCtx.colId].splice(modalCtx.idx,1); tRec.entries[tCol].push(obj); } closeCellModal(); saveState(); renderAll(); }
-    function deleteCellItem(){ const [sY,sM]=modalCtx.srcMonthKey.split('-').map(Number); ensureMonth(sY,sM).entries[modalCtx.colId].splice(modalCtx.idx,1); closeCellModal(); saveState(); renderAll(); }
-    function exportFullBackupJSON(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({version:'6.1',data:appState},null,2)],{type:'application/json'})); a.download=`Wydatki_v6_1_${getTodayISO()}.json`; a.click(); }
-    function importFullBackupJSON(ev){ const f=ev.target.files?.[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{ try{ const p=JSON.parse(e.target.result), d=p.data||p; if(d.months){ appState={...appState,...d}; saveState(); renderAll(); showToast('Wczytano kopię'); } }catch(_){} }; r.readAsText(f); ev.target.value=''; }
-    function wipeAllSystemData(){ if(!confirm('Wyzerować wszystko?')) return; appState.months={}; ensureMonth(appState.selectedYear,appState.selectedMonth); saveState(); renderAll(); }
-    function exportMonthCSV(){ const r=getCurrentMonth(), cols=getAllColumns(r), rows=[['Tabela','Kwota','Metoda','Opis','Data']]; cols.forEach(c=>(r.entries[c.id]||[]).forEach(it=>rows.push([c.name,sanitizeNumber(it.amount).toFixed(2).replace('.',','),it.method,`"${(it.note||'').replace(/"/g,'""')}"`,it.date||''])); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(x=>x.join(';')).join('\n')],{type:'text/csv;charset=utf-8;'})); a.download=`Wydatki_v6_1_${appState.selectedYear}_${appState.selectedMonth}.csv`; a.click(); }
+    // ZDARZENIA
+    document.getElementById('monthSelect').innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+    document.getElementById('yearSelect').innerHTML = YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
+    document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark'));
+    document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+    document.querySelectorAll('.js-nav-tab, .js-quick-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('headerAddReceiptBtn').addEventListener('click', () => switchTab('receipt'));
+    document.getElementById('prevMonthBtn').addEventListener('click', () => { if (appState.selectedMonth > 1) appState.selectedMonth--; else if (appState.selectedYear > YEARS[0]) { appState.selectedYear--; appState.selectedMonth = 12; } saveState(); renderAll(); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => { if (appState.selectedMonth < 12) appState.selectedMonth++; else if (appState.selectedYear < YEARS[YEARS.length - 1]) { appState.selectedYear++; appState.selectedMonth = 1; } saveState(); renderAll(); });
+    document.getElementById('monthSelect').addEventListener('change', e => { appState.selectedMonth = Number(e.target.value); saveState(); renderAll(); });
+    document.getElementById('yearSelect').addEventListener('change', e => { appState.selectedYear = Number(e.target.value); saveState(); renderAll(); });
+    document.getElementById('cycleStartDateInput').addEventListener('change', e => { currentMonth().paydayStartDate = e.target.value || null; saveState(); renderAll(); });
+    document.getElementById('cycleEndDateInput').addEventListener('change', e => { currentMonth().nextPaydayDate = e.target.value || null; saveState(); renderAll(); });
+    document.getElementById('dashIncomeInput').addEventListener('keydown', e => { if (e.key === 'Enter') { const p = parseAmount(e.target.value); if (p !== null) { currentMonth().income = p; e.target.value = ''; saveState(); renderAll(); showToast('Zapisano wypłatę'); } } });
 
-    initMonthSelects();
-    applyThemeMode(currentTheme);
-    switchTab('dashboard');
+    function openSideInflow(idx) {
+      sideInflowEditIdx = idx;
+      const it = currentMonth().sideInflowsList[idx];
+      document.getElementById('siNoteInput').value = it?.note || '';
+      document.getElementById('siDateInput').value = it?.date || todayISO();
+      document.getElementById('siAmountInput').value = it ? sanitizeNum(it.amount).toFixed(2).replace('.', ',') : '';
+      document.getElementById('siDeleteBtn').classList.toggle('hidden', idx < 0);
+      document.getElementById('sideInflowModal').classList.remove('hidden');
+    }
+    document.getElementById('addSideInflowBtn').addEventListener('click', () => openSideInflow(-1));
+    document.getElementById('siCancelBtn').addEventListener('click', () => document.getElementById('sideInflowModal').classList.add('hidden'));
+    document.getElementById('siSaveBtn').addEventListener('click', () => {
+      const amt = parseAmount(document.getElementById('siAmountInput').value);
+      if (!amt) return showToast('Podaj kwotę');
+      const obj = { note: document.getElementById('siNoteInput').value.trim() || 'Wpływ', date: document.getElementById('siDateInput').value || todayISO(), amount: amt };
+      const list = currentMonth().sideInflowsList;
+      if (sideInflowEditIdx >= 0) list[sideInflowEditIdx] = obj; else list.push(obj);
+      document.getElementById('sideInflowModal').classList.add('hidden');
+      saveState(); renderAll();
+    });
+    document.getElementById('siDeleteBtn').addEventListener('click', () => {
+      currentMonth().sideInflowsList.splice(sideInflowEditIdx, 1);
+      document.getElementById('sideInflowModal').classList.add('hidden');
+      saveState(); renderAll();
+    });
+
+    document.getElementById('openAddColumnBtn').addEventListener('click', () => { closeDrawer(); document.getElementById('newColumnNameInput').value = ''; document.getElementById('addColumnModal').classList.remove('hidden'); });
+    document.getElementById('catAddColBtn').addEventListener('click', () => { document.getElementById('newColumnNameInput').value = ''; document.getElementById('addColumnModal').classList.remove('hidden'); });
+    document.getElementById('addColCancelBtn').addEventListener('click', () => document.getElementById('addColumnModal').classList.add('hidden'));
+    document.getElementById('addColSaveBtn').addEventListener('click', () => {
+      const name = document.getElementById('newColumnNameInput').value.trim();
+      if (!name) return;
+      const id = 'custom_' + Date.now();
+      const rec = currentMonth();
+      rec.customColumns.push({ id, name });
+      rec.entries[id] = [];
+      appState.activeStripId = id;
+      document.getElementById('addColumnModal').classList.add('hidden');
+      saveState(); switchTab('categories');
+    });
+
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      const rec = currentMonth();
+      (rec.entries[appState.activeStripId] || []).push({ amount: 0, note: 'Nowy wpis', date: todayISO(), method: 'cash' });
+      saveState(); renderAll();
+    });
+    document.getElementById('renameColBtn').addEventListener('click', () => {
+      const name = prompt('Nowa nazwa tabeli:');
+      if (!name || !name.trim()) return;
+      const id = appState.activeStripId;
+      if (id.startsWith('custom_')) {
+        const c = currentMonth().customColumns.find(x => x.id === id);
+        if (c) c.name = name.trim();
+      } else {
+        appState.categoryNames[id] = name.trim();
+      }
+      saveState(); renderAll();
+    });
+    document.getElementById('deleteColBtn').addEventListener('click', () => {
+      const cols = getColumns(currentMonth());
+      if (cols.length <= 1) return showToast('Musi zostać min. 1 tabela');
+      const id = appState.activeStripId;
+      if (!confirm('Usunąć tę tabelę?')) return;
+      const rec = currentMonth();
+      if (id.startsWith('custom_')) { rec.customColumns = rec.customColumns.filter(c => c.id !== id); delete rec.entries[id]; }
+      else { appState.hiddenBaseCategories.push(id); rec.entries[id] = []; }
+      appState.activeStripId = cols.find(c => c.id !== id)?.id || '';
+      saveState(); renderAll();
+    });
+
+    document.getElementById('btnMethodCash').addEventListener('click', () => { entryMethod = 'cash'; document.getElementById('btnMethodCash').style.borderColor = 'var(--ok)'; document.getElementById('btnMethodCard').style.borderColor = 'var(--border)'; });
+    document.getElementById('btnMethodCard').addEventListener('click', () => { entryMethod = 'card'; document.getElementById('btnMethodCard').style.borderColor = 'var(--accent)'; document.getElementById('btnMethodCash').style.borderColor = 'var(--border)'; });
+    document.getElementById('entryDate').value = todayISO();
+    document.getElementById('entryWhatPlace').addEventListener('input', e => { document.getElementById('entryColumnSelect').value = classify(e.target.value); });
+    document.getElementById('saveSmartEntryBtn').addEventListener('click', () => {
+      const amt = parseAmount(document.getElementById('entryAmount').value);
+      if (!amt) return showToast('Podaj kwotę');
+      const note = document.getElementById('entryWhatPlace').value.trim() || 'Wydatek';
+      const date = document.getElementById('entryDate').value || todayISO();
+      const colId = document.getElementById('entryColumnSelect').value || 'jedzenie';
+      const rec = currentMonth();
+      rec.entries[colId] = rec.entries[colId] || [];
+      rec.entries[colId].push({ amount: amt, note, date, method: entryMethod, receiptImg: receiptImageData });
+      document.getElementById('entryWhatPlace').value = '';
+      document.getElementById('entryAmount').value = '';
+      receiptImageData = null;
+      document.getElementById('receiptPreviewWrapper').classList.add('hidden');
+      appState.activeStripId = colId;
+      saveState(); switchTab('categories');
+    });
+
+    document.getElementById('receiptFileInput').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        receiptImageData = ev.target.result;
+        document.getElementById('receiptPreviewImg').src = receiptImageData;
+        document.getElementById('receiptPreviewWrapper').classList.remove('hidden');
+        const prog = document.getElementById('receiptOcrProgress');
+        prog.classList.remove('hidden');
+        prog.textContent = 'Odczyt OCR...';
+        try {
+          if (window.Tesseract) {
+            const { data: { text } } = await Tesseract.recognize(file, 'pol+eng');
+            const nums = [...text.matchAll(/\b(\d{1,4}[.,]\d{2})\b/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(n => n > 0 && n < 50000);
+            if (nums.length && !document.getElementById('entryAmount').value) {
+              document.getElementById('entryAmount').value = Math.max(...nums).toFixed(2).replace('.', ',');
+            }
+          }
+        } catch (_) {}
+        prog.classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('clearReceiptImgBtn').addEventListener('click', () => { receiptImageData = null; document.getElementById('receiptPreviewWrapper').classList.add('hidden'); });
+
+    document.getElementById('statementFileInput').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file || !window.pdfjsLib) return;
+      const status = document.getElementById('statementPdfStatus');
+      status.classList.remove('hidden');
+      status.textContent = 'Analiza PDF...';
+      parsedStatementBuffer = [];
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const text = content.items.map(i => i.str).join(' ');
+        const matches = [...text.matchAll(/(\d{2}\.\d{2}\.\d{4})\s+(.+?)\s+([+-]?\d{1,5}[.,]\d{2})\s*(?:PLN|zł)/gi)];
+        matches.forEach(m => {
+          const [d, mo, y] = m[1].split('.');
+          const val = parseFloat(m[3].replace(',', '.'));
+          if (Number.isFinite(val) && val !== 0) {
+            parsedStatementBuffer.push({ date: `${y}-${mo}-${d}`, place: m[2].trim().slice(0, 60), signedVal: val, colId: classify(m[2]) });
+          }
+        });
+      }
+      status.textContent = `Znaleziono pozycji: ${parsedStatementBuffer.length}`;
+      const wrap = document.getElementById('detectedAllRowsWrap');
+      wrap.classList.toggle('hidden', !parsedStatementBuffer.length);
+      document.getElementById('detectedAllRowsTbody').innerHTML = parsedStatementBuffer.map(tx => `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(tx.place)}</td><td>${escapeHtml(tx.colId)}</td><td style="text-align:right;font-weight:700;">${formatPLN(Math.abs(tx.signedVal))}</td></tr>`).join('');
+    });
+
+    document.getElementById('importStatementBtn').addEventListener('click', () => {
+      if (!parsedStatementBuffer.length) return showToast('Najpierw wybierz PDF');
+      const rec = currentMonth();
+      parsedStatementBuffer.forEach(tx => {
+        if (tx.signedVal > 0) rec.sideInflowsList.push({ date: tx.date, note: tx.place, amount: tx.signedVal });
+        else { rec.entries[tx.colId] = rec.entries[tx.colId] || []; rec.entries[tx.colId].push({ date: tx.date, note: tx.place, amount: Math.abs(tx.signedVal), method: 'card' }); }
+      });
+      parsedStatementBuffer = [];
+      document.getElementById('detectedAllRowsWrap').classList.add('hidden');
+      saveState(); renderAll(); showToast('Dopisano dane z PDF');
+    });
+
+    document.getElementById('addLegendRuleBtn').addEventListener('click', () => {
+      const kw = document.getElementById('legendKeywordInput').value.trim();
+      const colId = document.getElementById('legendCategorySelect').value;
+      if (!kw) return;
+      appState.customRules.push({ keyword: kw, colId });
+      document.getElementById('legendKeywordInput').value = '';
+      saveState(); renderAll(); showToast('Dodano regułę');
+    });
+
+    document.getElementById('historyScopeCycleBtn').addEventListener('click', () => { historyScope = 'cycle'; renderAll(); });
+    document.getElementById('historyScopeAllBtn').addEventListener('click', () => { historyScope = 'all'; renderAll(); });
+    document.getElementById('historySearchInput').addEventListener('input', renderAll);
+    document.getElementById('historyTypeFilter').addEventListener('change', renderAll);
+
+    document.getElementById('openPasswordBtn').addEventListener('click', () => { closeDrawer(); document.getElementById('passwordErrorMsg').classList.add('hidden'); document.getElementById('passwordModal').classList.remove('hidden'); });
+    document.getElementById('pwdCancelBtn').addEventListener('click', () => document.getElementById('passwordModal').classList.add('hidden'));
+    document.getElementById('pwdSaveBtn').addEventListener('click', () => {
+      const u = auth.currentUser;
+      const cur = document.getElementById('currentPasswordInput').value;
+      const n1 = document.getElementById('newPasswordInput').value;
+      const n2 = document.getElementById('confirmPasswordInput').value;
+      const err = document.getElementById('passwordErrorMsg');
+      if (!u?.email || !cur || n1.length < 6 || n1 !== n2) { err.textContent = 'Sprawdź hasła (min. 6 znaków)'; err.classList.remove('hidden'); return; }
+      u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur))
+        .then(() => u.updatePassword(n1))
+        .then(() => { document.getElementById('passwordModal').classList.add('hidden'); showToast('Zmieniono hasło'); })
+        .catch(() => { err.textContent = 'Błąd zmiany hasła'; err.classList.remove('hidden'); });
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rec = currentMonth();
+      const rows = [['Tabela','Kwota','Metoda','Opis','Data']];
+      getColumns(rec).forEach(c => (rec.entries[c.id] || []).forEach(it => rows.push([c.name, sanitizeNum(it.amount).toFixed(2).replace('.', ','), it.method || '', `"${String(it.note || '').replace(/"/g, '""')}"`, it.date || '']));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.join(';')).join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Wydatki_${appState.selectedYear}_${appState.selectedMonth}.csv`;
+      a.click();
+    });
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
+      a.download = `Wydatki_backup_${todayISO()}.json`;
+      a.click();
+    });
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          if (d.months) { Object.assign(appState, d); saveState(); renderAll(); showToast('Wczytano kopię'); }
+        } catch (_) { showToast('Niepoprawny JSON'); }
+      };
+      r.readAsText(f);
+    });
+    document.getElementById('wipeBtn').addEventListener('click', () => {
+      if (!confirm('Wyzerować wszystkie miesiące?')) return;
+      appState.months = {};
+      ensureMonth(appState.selectedYear, appState.selectedMonth);
+      saveState(); renderAll(); showToast('Wyzerowano');
+    });
+
+    ensureMonth(appState.selectedYear, appState.selectedMonth);
+    applyTheme(currentTheme);
   </script>
 </body>
 </html>
