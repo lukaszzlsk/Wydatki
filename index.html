@@ -4091,6 +4091,45 @@ function logoutFirebase() {
       showToast('Wyeksportowano CSV');
     }
 
+    function openPasswordModal() {
+  if (typeof closeSidebar === 'function') closeSidebar();
+  document.getElementById('passwordErrorMsg').classList.add('hidden');
+  document.getElementById('currentPasswordInput').value = '';
+  document.getElementById('newPasswordInput').value = '';
+  document.getElementById('confirmPasswordInput').value = '';
+  document.getElementById('passwordModal').classList.remove('hidden');
+}
+
+function closePasswordModal() {
+  document.getElementById('passwordModal').classList.add('hidden');
+}
+
+function saveNewPassword() {
+  const u = auth.currentUser;
+  const cur = document.getElementById('currentPasswordInput').value;
+  const n1 = document.getElementById('newPasswordInput').value;
+  const n2 = document.getElementById('confirmPasswordInput').value;
+  const err = document.getElementById('passwordErrorMsg');
+  err.classList.add('hidden');
+
+  if (!u || !u.email || !cur || n1.length < 6 || n1 !== n2) {
+    err.textContent = 'Sprawdź hasła (min. 6 znaków i zgodność)';
+    err.classList.remove('hidden');
+    return;
+  }
+
+  const cred = firebase.auth.EmailAuthProvider.credential(u.email, cur);
+  u.reauthenticateWithCredential(cred)
+    .then(() => u.updatePassword(n1))
+    .then(() => {
+      closePasswordModal();
+      if (typeof showToast === 'function') showToast('Zmieniono hasło');
+    })
+    .catch(() => {
+      err.textContent = 'Błędne obecne hasło lub błąd zmiany';
+      err.classList.remove('hidden');
+    });
+}
     initMonthSelects();
     loadState();
     switchTab('dashboard');
