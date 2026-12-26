@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Wydatki — System Budżetu v5.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -162,6 +162,90 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script>document.documentElement.dataset.theme=(function(){try{return localStorage.getItem('wydatki_theme')||'dark'}catch(e){return 'dark'}})();</script>
+<style id="wyglad-v7">
+/* ===== Wygląd v7: v7 ===== */
+:root{--bg:#f4f5f3;--card:#fff;--soft:#f0f2f1;--line:#dfe3e1;--ink:#1d2326;--mute:#5c6669;--accent:#2f6f66}
+:root[data-theme="dark"]{--bg:#16191b;--card:#1e2225;--soft:#262b2f;--line:#333a3f;--ink:#e4e7e6;--mute:#9ea8aa;--accent:#4f9d90}
+
+html,body{max-width:100%;overflow-x:clip}
+body{background:var(--bg)!important;line-height:1.5}
+html body .font-extrabold{font-weight:700}
+html body .text-xs{font-size:13.5px;line-height:1.5}
+html body :is(.text-\[10px\],.text-\[11px\]){font-size:12px}
+html body .uppercase{text-transform:none;letter-spacing:0}
+
+/* Karty i przyciski */
+main section .rounded-2xl{border-radius:14px}
+main>section>div{box-shadow:none!important}
+header{background:var(--card)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+header>div+div{display:none!important}   /* koniec przewijanych zakładek */
+main button,.login-btn{min-height:36px}
+main input:not([type=checkbox]):not([type=radio]),main select{min-height:40px}
+html body :is(.bg-blue-600,.bg-emerald-600,.bg-emerald-700,.bg-indigo-600,.bg-sky-600,.bg-violet-600,.bg-teal-600,.bg-amber-500){background-color:var(--accent)!important;color:#fff!important}
+main{padding-top:24px}
+main>section>*+*{margin-top:18px}
+
+/* Pulpit */
+#tab-dashboard>div:nth-child(2)>div:nth-child(4){background:#285d56!important}
+#dashBreakdownBars .h-2{height:10px}
+#dashBreakdownBars>div{padding:6px 0}
+
+/* Menu boczne */
+#sidebarDrawer{background:var(--card)!important}
+#sidebarDrawer button[id^=nav-]{min-height:44px;text-align:left}
+#sidebarDrawer button[id^=nav-].bg-blue-50{background:var(--soft)!important;color:var(--ink)!important;box-shadow:inset 3px 0 var(--accent)}
+
+/* Laptop: menu zawsze widoczne */
+@media (min-width:1024px){
+  body{padding-left:270px}
+  body.locked{padding-left:0}
+  #sidebarDrawer{width:270px;transform:none!important;box-shadow:none!important}
+  #drawerBackdrop,header button[aria-label=Menu],#sidebarDrawer button[onclick="closeSidebar()"]{display:none!important}
+}
+
+/* Telefon */
+@media (max-width:700px){
+  main{padding:14px 10px}
+  main section .p-5{padding:14px}
+  main input,main select{max-width:100%}
+  #activeCategoryTbody input{min-width:0!important}
+  #activeCategoryTbody td:nth-child(2) input{width:100%;flex-basis:100%}
+
+  /* Daty cyklu jedna pod drugą */
+  #tab-dashboard>div:first-child>div:last-child{display:grid;grid-template-columns:1fr;width:100%}
+  #tab-dashboard input[type=date]{width:100%}
+
+  /* Historia i wyciąg: przyciski pod opisem */
+  #historyTimelineContainer .shrink-0.gap-2{width:100%;justify-content:flex-end;flex-wrap:wrap}
+  #detectedInflowsList>div{flex-wrap:wrap}
+  #detectedInflowsList>div>div:last-child{margin-left:auto}
+
+  /* Tabele wyciągu i legendy jako karty */
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody),:is(#detectedAllRowsTbody,#customLegendRulesTbody) td{display:block;width:100%}
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody) tr{display:block;padding:8px 0;border-bottom:4px solid var(--line)}
+  :is(#detectedAllRowsTbody,#customLegendRulesTbody) td{text-align:left;white-space:normal;padding-top:4px;padding-bottom:4px}
+  #detectedAllRowsWrap thead,#tab-legend thead{display:none}
+  #detectedAllRowsTbody select{max-width:100%}
+
+  /* Okienka wysuwane od dołu */
+  [id$=Modal]{align-items:flex-end!important;padding:0!important}
+  [id$=Modal]>div{max-width:100%!important;max-height:90vh;max-height:90dvh;overflow-y:auto;border-radius:20px 20px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  #bottomNav button{font-size:12.5px}
+  #bottomNav button.on{background:var(--soft);border-radius:12px}
+}
+
+/* Ikony w dolnym menu i spokojniejszy ekran logowania */
+.login-bg{background:var(--bg)}
+.login-card{box-shadow:0 12px 40px -20px #0006;border-radius:18px}
+@media (max-width:700px){
+  #bottomNav button:not(.plus){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #bottomNav button:not(.plus)::before{font-size:18px;line-height:1}
+  #bottomNav [data-t=dashboard]::before{content:"⌂"}
+  #bottomNav [data-t=categories]::before{content:"▦"}
+  #bottomNav [data-t=history]::before{content:"↺"}
+  #bottomNav button:last-child::before{content:"☰"}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col locked">
 
@@ -358,18 +442,7 @@
       </div>
     </div>
 
-    <div class="bg-slate-50 border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
-        <button type="button" onclick="switchTab('dashboard')" id="quicktab-dashboard" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Pulpit</button>
-        <button type="button" onclick="switchTab('categories')" id="quicktab-categories" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Kategorie i Tabelki</button>
-        <button type="button" onclick="switchTab('history')" id="quicktab-history" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Historia</button>
-        <button type="button" onclick="switchTab('receipt')" id="quicktab-receipt" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Paragon / Gotówka</button>
-        <button type="button" onclick="switchTab('statement')" id="quicktab-statement" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Wyciąg z banku (PDF)</button>
-        <button type="button" onclick="switchTab('legend')" id="quicktab-legend" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Legenda / Reguły</button>
-        <button type="button" onclick="switchTab('sums')" id="quicktab-sums" class="px-3 py-1.5 rounded-lg font-bold whitespace-nowrap cursor-pointer">Sumy</button>
-      </div>
-    </div>
-  </header>
+    </header>
 
   <nav id="bottomNav">
     <button type="button" data-t="dashboard" onclick="switchTab('dashboard')">Pulpit</button>
@@ -4486,4 +4559,3 @@
   </script>
 </body>
 </html>
-
