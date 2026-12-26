@@ -96,44 +96,20 @@
     </div>
   </div>
 
-  <!-- EKRAN LOGOWANIA -->
-  <div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[28px] shadow-2xl max-w-[360px] w-full px-7 py-9 text-center space-y-6">
-      <div class="mx-auto w-14 h-14 rounded-2xl bg-[#1d63ed] shadow-lg shadow-blue-600/30 flex items-center justify-center text-white">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-        </svg>
-      </div>
-
-      <div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Wydatki</h1>
-        <p class="text-xs font-medium text-slate-400 mt-1">System v5.5</p>
-      </div>
-
-      <div class="space-y-3">
-        <input
-          type="password"
-          id="pinLoginInput"
-          inputmode="numeric"
-          maxlength="8"
-          placeholder="••••"
-          autocomplete="off"
-          onkeydown="if(event.key==='Enter') unlockPanel()"
-          class="pin-dots-input w-full h-14 rounded-2xl border border-slate-200 focus:border-[#1d63ed] focus:outline-none text-center text-2xl font-bold text-slate-800 bg-white"
-        />
-
-        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600">Błędny PIN</p>
-
-        <button
-          type="button"
-          onclick="unlockPanel()"
-          class="w-full py-3.5 rounded-2xl bg-[#0b1324] hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
-        >
-          Odblokuj panel
-        </button>
-      </div>
+ <!-- EKRAN LOGOWANIA (FIREBASE) -->
+<div id="lockScreen" class="fixed inset-0 z-50 bg-[#0b1324] flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl max-w-[380px] w-full px-7 py-8 text-center space-y-5">
+    <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Wydatki</h1>
+    <p class="text-xs font-medium text-slate-400">System v5.5 • Firebase Auth</p>
+    <div id="authCheckingMsg" class="text-xs font-semibold text-slate-500">Sprawdzanie sesji...</div>
+    <div id="authFormBox" class="hidden space-y-3 text-left">
+      <input type="email" id="loginEmailInput" placeholder="E-mail" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+      <input type="password" id="loginPasswordInput" placeholder="Hasło" onkeydown="if(event.key==='Enter') loginWithFirebase()" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+      <p id="authErrorMsg" class="hidden text-xs font-semibold text-rose-600"></p>
+      <button type="button" onclick="loginWithFirebase()" class="w-full py-3 rounded-xl bg-[#0b1324] hover:bg-slate-800 text-white text-sm font-bold cursor-pointer">Zaloguj się</button>
     </div>
   </div>
+</div>
 
   <!-- TŁO I BOCZNE MENU -->
   <div id="drawerBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/40"></div>
